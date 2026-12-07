@@ -2894,5 +2894,99 @@ class OneLineOrderAndFormatCharacters(Served):
         self.assertEqual(self.lines(plan, clear, harden), [])
 
 
+class HardenTechniquesAndBlankExit(Served):
+    """`handover.harden[].techniques` is read when `undetected` is a list too (F5); a blank exit sentence is dropped with a
+    count in `non-text-dropped` (F6) (design 1.3, 1.4.2)."""
+
+    def lines(self, plan, clear, harden):
+        return lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)
+
+    def clear_with(self, techniques):
+        clear = copy.deepcopy(P.clear_doc())
+        clear["handover"]["harden"][0]["techniques"] += techniques
+        clear = P.seal(clear)
+        return clear, P.harden_doc(clear)
+
+    def test_an_unknown_or_wrong_form_technique_of_the_harden_list_is_a_row_where_undetected_is_a_list(self):
+        clear, harden = self.clear_with(["T9999", "T1O03"])
+        self.assertIsInstance(clear["handover"]["assess"]["undetected"], list)
+        plan = P.build(clear, harden, index=P.INDEX)
+        self.assertEqual(sorted(r["subject"] for r in plan["not_assessed"] if r["why"] == "unknown-id"), ["T1O03", "T9999"])
+        got = self.lines(plan, clear, harden)
+        self.assertEqual(lint.verdict(got), "incomplete", [str(x) for x in got[:5]])
+        self.assertEqual(sorted(x.target for x in got), ["T1O03", "T9999"])
+        self.assertEqual([t for t in {s["item"] or "" for s in plan["steps"]} if "T9999" in t], [])
+
+    def test_a_plan_that_ignores_them_is_refused(self):
+        clear, harden = self.clear_with(["T9999"])
+        plan = P.build(clear, harden, index=P.INDEX)
+        plan["not_assessed"] = [r for r in plan["not_assessed"] if r["subject"] != "T9999"]
+        plan["incomplete"] = [r for r in plan["incomplete"] if r["target"] != "T9999"]
+        plan["decisions"] = [d for d in plan["decisions"] if d["id"] != "decision:unhandled:T9999"]
+        plan["edges"] = [e for e in plan["edges"] if "decision:unhandled:T9999" not in (e["from"], e["to"])]
+        for st in plan["steps"]:
+            st["after"] = [a for a in st["after"] if a != "decision:unhandled:T9999"]
+        plan = P.seal(plan)
+        got = self.lines(plan, clear, harden)
+        self.assertTrue(any(isinstance(x, lint.Missing) and x.target == "T9999" for x in got), [str(x) for x in got[:5]])
+        self.assertEqual(lint.verdict(got), "refused")
+
+    def test_a_non_text_technique_of_the_harden_list_is_counted_where_undetected_is_a_list(self):
+        clear, harden = self.clear_with([7, None, ["T1003.001"]])
+        plan = P.build(clear, harden, index=P.INDEX)
+        row = [d for d in plan["defaults"] if d["what"] == "non-text-dropped"][0]
+        self.assertEqual(row["used"], 3)
+        self.assertEqual([str(x) for x in self.lines(plan, clear, harden)], [])
+        for wrong in (0, 2, 4):
+            bad = copy.deepcopy(plan)
+            [d for d in bad["defaults"] if d["what"] == "non-text-dropped"][0]["used"] = wrong
+            got = [str(x) for x in self.lines(P.seal(bad), clear, harden)]
+            self.assertTrue(any(x.startswith("I29 ") for x in got), (wrong, got[:5]))
+        bad = copy.deepcopy(plan)
+        bad["defaults"] = [d for d in bad["defaults"] if d["what"] != "non-text-dropped"]
+        self.assertTrue(any(str(x).startswith("I29 ") for x in self.lines(P.seal(bad), clear, harden)))
+
+    def test_a_known_technique_of_the_harden_list_that_undetected_leaves_out_is_not_planned(self):
+        clear, harden = self.clear_with(["T1053.005"])
+        plan = P.build(clear, harden, index=P.INDEX)
+        self.assertNotIn("detect:T1053.005", [s["item"] for s in plan["steps"]])
+        self.assertEqual([str(x) for x in self.lines(plan, clear, harden)], [])
+
+    def blank(self, *sentences):
+        clear = copy.deepcopy(P.clear_doc())
+        clear["handover"]["assess"]["monitor"]["exit"] += list(sentences)
+        clear = P.seal(clear)
+        return clear, P.harden_doc(clear)
+
+    def test_a_blank_exit_sentence_is_counted_and_makes_no_check(self):
+        for blank in ("   ", "", "\u200b", " \t\n ", "\u2060 \u200b"):
+            with self.subTest(blank=blank):
+                clear, harden = self.blank(blank)
+                plan = P.build(clear, harden)
+                self.assertEqual(len([s for s in plan["steps"] if s["item"] == "sustain:exit"]), 2)
+                self.assertEqual([d["used"] for d in plan["defaults"] if d["what"] == "non-text-dropped"], [1])
+                self.assertEqual([str(x) for x in self.lines(plan, clear, harden)], [])
+
+    def test_a_blank_exit_sentence_counted_with_the_non_text_ones(self):
+        clear, harden = self.blank("  ", 5, None)
+        plan = P.build(clear, harden)
+        self.assertEqual([d["used"] for d in plan["defaults"] if d["what"] == "non-text-dropped"], [3])
+        self.assertEqual([str(x) for x in self.lines(plan, clear, harden)], [])
+
+    def test_a_plan_that_drops_it_in_silence_or_checks_it_is_refused(self):
+        clear, harden = self.blank("   ")
+        plan = P.build(clear, harden)
+        silent = copy.deepcopy(plan)
+        silent["defaults"] = [d for d in silent["defaults"] if d["what"] != "non-text-dropped"]
+        self.assertTrue(any(str(x).startswith("I29 ") for x in self.lines(P.seal(silent), clear, harden)))
+        wrong = copy.deepcopy(plan)
+        [d for d in wrong["defaults"] if d["what"] == "non-text-dropped"][0]["used"] = 2
+        self.assertTrue(any(str(x).startswith("I29 ") for x in self.lines(P.seal(wrong), clear, harden)))
+        ok, c2, h2 = P.build(*P.inputs()), *P.inputs()
+        self.assertEqual([d for d in ok["defaults"] if d["what"] == "non-text-dropped"], [])
+        ok["defaults"].append({"what": "non-text-dropped", "used": 1, "why": "w", "closes": "c"})
+        self.assertTrue(any(str(x).startswith("I29 ") for x in self.lines(P.seal(ok), c2, h2)))
+
+
 if __name__ == "__main__":
     unittest.main()

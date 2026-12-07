@@ -662,6 +662,10 @@ class Inputs:
         techs = []
         if isinstance(und, list):
             techs = self._texts(und)
+            for hrow in _l(handover.get("harden")):       # read all the same: unknown IDs are rows, non-text is counted
+                if isinstance(hrow, dict):
+                    for t in self._texts(hrow.get("techniques")):
+                        self._technique(t)
         else:
             self.undetected_stated = False
             for hrow in _l(handover.get("harden")):
@@ -690,7 +694,9 @@ class Inputs:
         ex = {}
         for x in self._texts(mon.get("exit")):
             r = read_text(x)
-            if r is not None and (r[0], r[3]) not in ex:
+            if r is None:
+                self.nontext += 1          # a blank sentence is dropped with a count (design 1.3)
+            elif (r[0], r[3]) not in ex:
                 ex[(r[0], r[3])] = r[1]
         keys = sorted(ex)
         if len(keys) > ITEM_CAP:

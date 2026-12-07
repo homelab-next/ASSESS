@@ -83,3 +83,8 @@ Dated 2026-12-07.
   name without the character (design 1.3, 7.3, I23).
 - **F9. A HARDEN step matches by exact equality.** `verify-rollout@M` names the step whose written ID is exactly that
   text; a format character or a space makes another ID that matches nothing (design 1.3, 2.5, I10, I13).
+- **F5. `handover.harden[].techniques` of CLEAR is read when `undetected` is a list too.** What it names is not planned
+  (the list says which are undetected), but an unknown or wrong-form ID is an `unknown-id` row and an `incomplete[]` row,
+  and a non-text entry is counted in `non-text-dropped`; the linter requires them (design 1.3, 1.4.2).
+- **F6. A blank exit sentence is dropped with a count.** Empty, or only white space and format characters once read: no
+  check, no `incomplete[]` row, one more in the `non-text-dropped` count; the linter requires the count (design 1.3, 1.4.2).

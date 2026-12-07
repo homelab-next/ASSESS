@@ -151,6 +151,7 @@ It never raises on content.
 | `after_step` absent, `null`, not text, not **exactly** the written ID of a step of that document (no folding, no stripping: a look-alike character names no step; any text that equals a step's written ID names it, whatever its form) | `after_step = null` in the claims register and `not_before.step = null`: the check waits for the whole plan it came from, the most cautious. The register holds **one form**: the **form** (below) of the step's ID where `after_step` names a step of that document, else `null`; so inputs that differ only in a dangling `after_step` give one claim | on the step, `labels_defaulted` |
 | `target` absent or not text | `incident` (CLEAR's own word for "the whole incident") | on the step |
 | `undetected` absent, `null` or not a list | **every** technique named in `handover.harden[].techniques` is planned as undetected | default `undetected-not-stated` |
+| `undetected` is a list, and `handover.harden[].techniques` names one the skeleton does not have, one of a wrong form, or an entry that is no text | the list of `handover.harden[]` is **read all the same**: what it names is not planned (the list `undetected` says which are), but an unknown or wrong-form ID is a `not_assessed[]` row `unknown-id` and an `incomplete[]` row like the same ID in any other list, and a non-text entry is counted in `non-text-dropped` (1.4.2) | incomplete; default `non-text-dropped` |
 | a technique or mitigation ID the skeleton does not have, or one of a wrong form, in any list that names one (`undetected[]`, `handover.harden[].techniques[]`, **`measures[].techniques[]`**, `measures[].mitigation`, `handover.assess[].subject`, `not_planned[]`, `if_confirmed[]`) | `not_assessed[]` with the nearest ID as a hint, never substituted; the rows of 5.5 are the only ones accepted | incomplete |
 | `monitor` absent or not an object, or `days` absent | 30 days (CLEAR's own default) | default `monitor-days` |
 | `monitor.days` present and not a whole number (a boolean, a float, text, `null`, a number below 1) | 90 days: a damaged value is read cautiously, and the longer watch is the cautious one | default `monitor-days` |
@@ -160,6 +161,7 @@ It never raises on content.
 | `declaration` present and no object, `severity` present and `null`, not a word, or an unknown word | `CRITICAL` | default `severity` |
 | `record_confirmed` not `true`; `return_to_hunt = true`; `incomplete` not empty (either document) | said in the question of `decision:input` | in the question |
 | an `approver` or an `owner` absent or not a role | `incident-lead` | on the step, `labels_defaulted` |
+| an exit sentence of `monitor.exit` that is text and **blank** (empty, or only white space and format characters once read) | **dropped with a count, never in silence**: it is no sentence to check and no row to name, so it is counted with the non-text entries: `non-text-dropped` (1.4.2) counts it, and no `incomplete[]` row is made | default `non-text-dropped` |
 | a normalize row's `due` that is no real date from 2000 to 2999 | `null`: the check is due at once | on the step |
 | no `--as-of`, or one that is no real date from 2000 to 2999 | the plan has no date: `as_of = null`; no "not before" date is computed from a clock or from an input's date in its place | default `no-date` |
 | a period whose end (the latest usable date plus the days, 3.4) would pass the year 2999 | `period.not_before = null` (and `handover.clear.not_before` the same): a usable year is 2000 to 2999 and no date outside it is ever written, so the plan has no date rather than a wrong one; never an error. The plan says so in a `defaults[]` row `what = "date-out-of-range"`, `used = "no date"`, `why = "the period would end after the year 2999"`, `closes = "an earlier date or a shorter period"` | default `date-out-of-range` |
@@ -245,7 +247,8 @@ No other list is capped: a list bounded by another cap needs none (`where` by `E
    same way whether or not a cut was made.
 2. **Non-text is dropped before anything is counted** (a `where` item that is a number is no entity), and noted with
    the count in one `defaults[]` row, `what = "non-text-dropped"`, `used` the number dropped over all the lists read
-   (techniques, **the techniques of `measures[]`**, exit sentences, watched and also_watch entries, `where` entries); none where nothing was dropped.
+   (**a blank exit sentence is counted here too**: it is dropped, with the count)
+   (techniques, **the techniques of `measures[]` and of `handover.harden[]`**, exit sentences, watched and also_watch entries, `where` entries); none where nothing was dropped.
 3. **What was cut is said, with the count**: an `incomplete[]` row `{target, decision: "decision:unhandled:<target>",
    lacks: "<what>: N left out", also: []}`, and that decision stands before `decision:close` and `hand-back@plan`.
    `<what>` is `claims`, `techniques`, `entities of <M>`, `entities in all`, `normalize rows`, `watched`, `exit`,

@@ -405,6 +405,17 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             defaults.append({"what": "undetected-not-stated", "used": "every technique the hand-over names",
                              "why": "the hand-over does not say which have no alert", "closes": "undetected"})
         nontext[0] += sum(1 for t in techs if not isinstance(t, str))
+        if isinstance(und, list):         # read all the same: not planned, but unknown IDs are rows and non-text is counted
+            for hh in hh_rows:
+                for t in (hh.get("techniques") or []) if isinstance(hh, dict) else []:
+                    if not isinstance(t, str):
+                        nontext[0] += 1
+                        continue
+                    u = t.strip(" \t")[:1].upper() + t.strip(" \t")[1:]
+                    if not re.fullmatch(r"T[0-9]{4}(\.[0-9]{3})?", u):
+                        unknown_ids.setdefault(form(t), [])
+                    elif not known(u):
+                        unknown_ids.setdefault(u, [])
         raw_techs = [t for t in techs if isinstance(t, str)]
         techs = []
         for t in raw_techs:
@@ -429,7 +440,9 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         if dsrc != "stated":
             defaults.append({"what": "monitor-days", "used": days, "why": "the monitor gives no usable days",
                              "closes": "monitor.days"})
-        sents = sorted({one(x) for x in mon.get("exit", []) if isinstance(x, str)}, key=lambda t: (t[0], t[2]))
+        blank = [x for x in mon.get("exit", []) if isinstance(x, str) and not one_line(x)]
+        nontext[0] += len(blank)                      # a blank sentence is dropped with a count (design 1.3)
+        sents = sorted({one(x) for x in mon.get("exit", []) if isinstance(x, str) and one_line(x)}, key=lambda t: (t[0], t[2]))
         if len(sents) > 200:
             incomplete.append({"target": "cap:exit", "decision": "decision:unhandled:cap:exit",
                                "lacks": "exit: %d left out" % (len(sents) - 200), "also": []})
