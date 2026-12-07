@@ -475,8 +475,8 @@ class Doc:
         return isinstance(after, str) and after in self.steps
 
 
-def _list_texts(value):
-    return [x for x in _l(value) if isinstance(x, str)]
+def _isindex(idx):
+    return isinstance(idx, (set, frozenset, list, tuple, dict))
 
 
 class Inputs:
@@ -489,6 +489,7 @@ class Inputs:
         self.undetected = []      # technique IDs planned as undetected (known, or index not given)
         self.unknown_ids = set()  # shown-form subjects of IDs the skeleton does not have
         self.held = set()         # mitigations that measures[] holds
+        self.nontext = 0          # non-text items dropped from the lists read
         self.bad_ids = set()      # shown forms of IDs of a wrong form
         self.undetected_stated = True
         self.exit = []
@@ -511,9 +512,16 @@ class Inputs:
         self._clear()
         self._harden()
 
+    def _texts(self, value):
+        """The text items of a list; the others are dropped before anything is counted, and counted here."""
+        items = _l(value)
+        texts = [x for x in items if isinstance(x, str)]
+        self.nontext += len(items) - len(texts)
+        return texts
+
     def known(self, ident):
         idx = self.index
-        if idx is None:
+        if not _isindex(idx):
             return True
         try:
             return ident in idx or ("state:" + ident) in idx or ("detect:" + ident) in idx
@@ -564,12 +572,12 @@ class Inputs:
         und = assess.get("undetected")
         techs = []
         if isinstance(und, list):
-            techs = [x for x in und if isinstance(x, str)]
+            techs = self._texts(und)
         else:
             self.undetected_stated = False
             for hrow in _l(handover.get("harden")):
                 if isinstance(hrow, dict):
-                    techs.extend(x for x in _l(hrow.get("techniques")) if isinstance(x, str))
+                    techs.extend(self._texts(hrow.get("techniques")))
         good = set()
         for t in techs:
             tid = technique_id(t)
@@ -593,7 +601,7 @@ class Inputs:
         else:
             self.days, self.days_default = 90, "damaged"
         ex = {}
-        for x in _list_texts(mon.get("exit")):
+        for x in self._texts(mon.get("exit")):
             r = read_text(x)
             if r is not None:
                 ex[r[0]] = ex.get(r[0], False) or r[1]
@@ -603,8 +611,8 @@ class Inputs:
             self.exit = self.exit[:ITEM_CAP]
         for text in self.exit:
             self.claim_cut[("clear:exit", "plan", text, None)] = ex[text]
-        main = {safe_id(x) for x in _list_texts(mon.get("watched"))}
-        also = {safe_id(x) for x in _list_texts(mon.get("also_watch"))}
+        main = {safe_id(x) for x in self._texts(mon.get("watched"))}
+        also = {safe_id(x) for x in self._texts(mon.get("also_watch"))}
         allw = sorted(main | also)
         if len(allw) > ITEM_CAP:
             self.cuts.append(("watched", len(allw) - ITEM_CAP))
@@ -648,9 +656,8 @@ class Inputs:
                     self.bad_ids.add(safe_id(m["mitigation"]))
                 continue
             ents = meas.setdefault(mid, set())
-            for w in _l(m.get("where")):
-                if isinstance(w, str):
-                    ents.add(safe_id(w))
+            for w in self._texts(m.get("where")):
+                ents.add(safe_id(w))
         subjects = set()
         if isinstance(rows, list):
             for r in rows:
@@ -2175,7 +2182,83 @@ def _check_rows(x, out, na):
         out.add(28, "a not_assessed row and no input")
 
 
+def _text_or_none(v):
+    """A document's text as the reader keeps it (one line, cut), or None where it is no text or is empty."""
+    if not isinstance(v, str):
+        return None
+    t, _ = one_line(v)
+    return t or None
+
+
+def _hash_or_none(v):
+    return v if _hash(v) else None
+
+
+def _count(v):
+    """The count of what an input calls `incomplete`: a list its length, a whole number itself, absent 0, else 1."""
+    if v is None:
+        return 0
+    if isinstance(v, list):
+        return len(v)
+    if _isint(v) and v >= 0:
+        return v
+    return 1
+
+
+DEFAULT_WORDS = ("no-input", "hash-not-verified", "pair-not-verified", "no-date", "monitor-days", "severity",
+                 "undetected-not-stated", "non-text-dropped")
+OTHER_DEFAULTS = ("no-handover", "attack-version")
+
+
+def _expected_defaults(x):
+    inp = x.inp
+    want = set()
+    if not inp.clear.given and not inp.harden.given:
+        want.add("no-input")
+    if any(d.given and not d.hash_ok for d in (inp.clear, inp.harden)):
+        want.add("hash-not-verified")
+    if inp.clear.given and inp.harden.given and inp.pair() == "not-verified":
+        want.add("pair-not-verified")
+    if x.p.get("as_of") is None:
+        want.add("no-date")
+    if inp.clear.given:
+        if inp.days_default is not None:
+            want.add("monitor-days")
+        dec = _d(inp.clear.doc.get("declaration"))
+        if not (isinstance(inp.clear.doc.get("declaration"), dict) and dec.get("severity") in SEVERITIES):
+            want.add("severity")
+        if not inp.undetected_stated:
+            want.add("undetected-not-stated")
+    if inp.nontext:
+        want.add("non-text-dropped")
+    return want
+
+
+def check_defaults(x, out):
+    rows = [r for r in _l(x.p.get("defaults")) if isinstance(r, dict)]
+    have = {}
+    for r in rows:
+        have.setdefault(hk(r.get("what")), []).append(r)
+    want = _expected_defaults(x)
+    for w in DEFAULT_WORDS:
+        n = len(have.get(w, []))
+        if (w in want) != (n > 0):
+            out.add(29, "defaults[] %s a row for %s that the input %s" % (
+                "lacks" if w in want else "holds", w, "gives" if w in want else "does not give"))
+        elif n > 2:
+            out.add(29, "defaults[] holds %d rows for %s" % (n, w))
+    for w in have:
+        if w not in DEFAULT_WORDS + OTHER_DEFAULTS:
+            out.add(29, "defaults[] holds a row of a kind 1.3 does not list")
+    for r in have.get("non-text-dropped", []):
+        if r.get("used") != x.inp.nontext:
+            out.add(29, "the non-text-dropped row does not say how many were dropped")
+
+
 def check_29(x, out):
+    check_defaults(x, out)
+    if (x.inp.clear.given or x.inp.harden.given) and not _isindex(x.index):
+        out.add(29, "an input is given and no index of the skeleton was")
     inp = x.inp
     i = _d(x.p.get("input"))
     for key, d, spec in (("clear", inp.clear, "clear"), ("harden", inp.harden, "harden")):
@@ -2192,17 +2275,29 @@ def check_29(x, out):
         want_as_of = d.doc.get("as_of") if valid_date(d.doc.get("as_of")) else None
         if v.get("as_of") != want_as_of:
             out.add(29, "input.%s.as_of is not the document's date" % key)
+        if v.get("version") != _text_or_none(d.doc.get("version")):
+            out.add(29, "input.%s.version is not the document's" % key)
+        if v.get("incomplete") != _count(d.doc.get("incomplete")):
+            out.add(29, "input.%s.incomplete is not the count the document gives" % key)
         if key == "clear":
             if v.get("severity") != severity_of(d.doc):
                 out.add(29, "input.clear.severity is not what the document gives")
-            if v.get("record_confirmed") is True and d.doc.get("record_confirmed") is not True:
+            if v.get("record_confirmed") is not (d.doc.get("record_confirmed") is True):
                 out.add(29, "input.clear.record_confirmed is not the document's")
             if v.get("return_to_hunt") is not (d.doc.get("return_to_hunt") is True):
                 out.add(29, "input.clear.return_to_hunt is not the document's")
+            if v.get("record_id") != _text_or_none(d.doc.get("record_id")):
+                out.add(29, "input.clear.record_id is not the document's")
+            if v.get("record_sha256") != _hash_or_none(d.doc.get("record_sha256")):
+                out.add(29, "input.clear.record_sha256 is not the document's")
+            if v.get("hardening_sha256") != _hash_or_none(_d(d.doc.get("hardening")).get("source_sha256")):
+                out.add(29, "input.clear.hardening_sha256 is not the document's")
         else:
-            link = _d(d.doc.get("input")).get("clear_plan_sha256")
-            if v.get("clear_plan_sha256") != (link if _hash(link) else None) and link is not None:
+            if v.get("clear_plan_sha256") != _hash_or_none(_d(d.doc.get("input")).get("clear_plan_sha256")):
                 out.add(29, "input.harden.clear_plan_sha256 is not the document's")
+            weakest = _d(d.doc.get("standing")).get("weakest")
+            if v.get("weakest") != (weakest if isinstance(weakest, str) and weakest in STATUSES else None):
+                out.add(29, "input.harden.weakest is not the document's")
     if not inp.clear.given and i.get("clear") is not None:
         out.add(29, "input.clear is held with no CLEAR document")
     if not inp.harden.given and i.get("harden") is not None:

@@ -105,12 +105,12 @@ class Baseline(unittest.TestCase):
         harden["measures"] = [m for m in harden["measures"] if m["mitigation"] != "M1018"]
         harden = P.seal(harden)
         plan = P.build(clear, harden)
-        got = lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan)
+        got = lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)
         self.assertEqual(len(got), 1)
         self.assertTrue(isinstance(got[0], lint.Missing) and got[0].target == "M1018")
         self.assertEqual(lint.verdict(got), "incomplete")
         plan["incomplete"] = []
-        got = lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan)
+        got = lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)
         self.assertEqual(lint.verdict(got), "refused")
 
     def test_one_other_line_makes_it_refused(self):
@@ -121,7 +121,7 @@ class Baseline(unittest.TestCase):
     def test_the_pack_plan_is_clean_with_the_fixed_note(self):
         plain, clear, harden, _ = fresh()
         packed = P.with_pack(plain)
-        self.assertEqual(lines_of(packed, clear, harden, plain, {}), [])
+        self.assertEqual(lines_of(packed, clear, harden, plain, {"index": P.INDEX}), [])
         self.assertEqual(lint.notes(packed), ["pack text is not verified without the folder"])
         self.assertEqual(lint.notes(plain), [])
 
@@ -131,18 +131,18 @@ class Baseline(unittest.TestCase):
 
     def test_a_plan_from_an_input_has_no_plain_plan_to_compare_with(self):
         plan, clear, harden, kw = fresh()
-        got = [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden)]
+        got = [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, index=P.INDEX)]
         self.assertTrue(any(x.startswith("I22") for x in got))
 
     def test_the_pack_changes_only_what_it_may(self):
         plain, clear, harden, _ = fresh()
         packed = P.with_pack(plain)
-        got = lines_of(packed, clear, harden, plain, {})
+        got = lines_of(packed, clear, harden, plain, {"index": P.INDEX})
         self.assertEqual(got, [])
         # no context block: the same changes are refused
         bare = copy.deepcopy(packed)
         del bare["context"]
-        got = lines_of(P.seal(bare), clear, harden, plain, {})
+        got = lines_of(P.seal(bare), clear, harden, plain, {"index": P.INDEX})
         self.assertTrue(any(x.startswith("I22") for x in got))
 
 
@@ -1121,8 +1121,8 @@ class DamagedHandover(Served):
             self.assertEqual(plan["period"]["days"], 30)
             self.assertEqual(sorted(s["item"] for s in plan["steps"] if (s["item"] or "").startswith("detect:")),
                              ["detect:T1003.001", "detect:T1053.005"])
-            self.assertEqual([r["what"] for r in plan["defaults"]], ["undetected-not-stated"])
-            self.assertEqual(lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan), [], damage)
+            self.assertEqual(sorted(r["what"] for r in plan["defaults"]), ["monitor-days", "undetected-not-stated"])
+            self.assertEqual(lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX), [], damage)
 
     def test_the_same_plan_with_no_period_and_nothing_to_watch_is_refused(self):
         clear, harden = self.inputs("oops")
@@ -1134,7 +1134,7 @@ class DamagedHandover(Served):
             have = [t["status"] for t in plan["steps"] if t["status"]]
             plan["standing"]["counts"] = {w: have.count(w) for w in sorted(set(have))}
             plan = P.seal(plan)
-            return [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan)]
+            return [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
 
         def no_period(plan):
             plan["period"] = None
@@ -1170,7 +1170,7 @@ class CutTexts(Served):
         plan = P.build(clear, harden)
         cut = [c for c in plan["claims"] if len(c["text"]) == 300]
         self.assertEqual(sorted(c["source"] for c in cut), ["clear:claims", "clear:exit"])
-        self.assertEqual(lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan), [])
+        self.assertEqual(lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX), [])
 
     def test_a_cut_exit_sentence_or_claim_with_no_claim_decision_is_refused(self):
         clear, harden = self.long_inputs()
@@ -1182,7 +1182,7 @@ class CutTexts(Served):
                 remove_node(plan, "decision:claim:" + sid)
                 add_edge(plan, "decision:input", sid)
             plan = P.seal(plan)
-            got = [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan)]
+            got = [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
             self.assertTrue(any(x.startswith("I19 ") for x in got), (source, got[:5]))
 
 
@@ -1233,11 +1233,11 @@ class NormalizeRegister(Served):
         temp = [s for s in plan["steps"] if s["item"] == "sustain:temporary"]
         self.assertEqual(len(temp), 1)
         self.assertEqual((temp[0]["due"], temp[0]["approver"]), (None, "legal"))
-        self.assertEqual(lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan), [])
+        self.assertEqual(lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX), [])
         later = copy.deepcopy(plan)
         step(later, "sustain:temporary")["due"] = "2026-12-01"
         later = P.seal(later)
-        got = [str(x) for x in lint.problems(later, clear_plan=clear, harden_plan=harden, plain=later)]
+        got = [str(x) for x in lint.problems(later, clear_plan=clear, harden_plan=harden, plain=later, index=P.INDEX)]
         self.assertTrue(any(x.startswith("I14 ") for x in got), got[:5])
 
     def test_a_temporary_check_on_another_entity_than_the_rows_target_is_refused(self):
@@ -1459,6 +1459,110 @@ class NotWritten(Served):
         self.assertEqual(lines_of(plan, clear, harden, plan, kw), [])
 
 
+class InputFields(Served):
+    """Every field of `input` is what the documents say (I29): a person confirming the inputs is shown these."""
+    CHANGES = (
+        ("clear", "incomplete", lambda d: d.update(incomplete=["a", "b"])),
+        ("clear", "incomplete", lambda d: d.update(incomplete=3)),
+        ("clear", "incomplete", lambda d: d.update(incomplete="what")),
+        ("clear", "version", lambda d: d.update(version="9.9.9")),
+        ("clear", "record_id", lambda d: d.update(record_id="rec-2")),
+        ("clear", "record_sha256", lambda d: d.update(record_sha256="a" * 64)),
+        ("clear", "record_confirmed", lambda d: d.update(record_confirmed=False)),
+        ("clear", "hardening_sha256", lambda d: d.update(hardening={"source_sha256": "b" * 64})),
+        ("harden", "version", lambda d: d.update(version="9.9.9")),
+        ("harden", "weakest", lambda d: d.update(standing={"weakest": "tested"})),
+        ("harden", "weakest", lambda d: d.update(standing={"weakest": "drafted"})),
+        ("harden", "incomplete", lambda d: d.update(incomplete=4)),
+        ("harden", "incomplete", lambda d: d.update(incomplete=["x"])),
+    )
+
+    def test_a_field_of_input_that_is_not_the_documents_is_refused(self):
+        for which, field, change in self.CHANGES:
+            with self.subTest(doc=which, field=field):
+                plan, clear, harden, kw = fresh()
+                doc = copy.deepcopy(clear if which == "clear" else harden)
+                change(doc)
+                doc = P.seal(doc)
+                args = {"clear_plan": doc, "harden_plan": harden} if which == "clear" else {
+                    "clear_plan": clear, "harden_plan": doc}
+                got = [str(x) for x in lint.problems(plan, plain=plan, **args, **kw)]
+                self.assertTrue(any("input.%s.%s " % (which, field) in x for x in got), got[:6])
+
+    def test_the_plan_that_says_what_the_documents_say_is_clean(self):
+        for which, field, change in self.CHANGES:
+            with self.subTest(doc=which, field=field):
+                clear, harden = copy.deepcopy(P.inputs()[0]), copy.deepcopy(P.inputs()[1])
+                change(clear if which == "clear" else harden)
+                clear = P.seal(clear)
+                harden = P.seal(dict(harden, input={"clear_plan_sha256": clear["sha256"]}))
+                plan = P.build(clear, harden)
+                self.assertEqual(lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX), [])
+
+    def test_the_sha_of_the_record_and_the_hardening_say_null_where_the_document_has_none(self):
+        plan, clear, harden, kw = fresh()
+        self.assertIsNone(plan["input"]["clear"]["hardening_sha256"])
+        plan["input"]["clear"]["hardening_sha256"] = "c" * 64
+        self.refused(lambda p, c, h: p["input"]["clear"].update(hardening_sha256="c" * 64), 29)
+
+
+class DefaultsAndIndex(Served):
+    def test_a_default_the_input_does_not_give_is_refused(self):
+        for what in ("no-input", "hash-not-verified", "pair-not-verified", "no-date", "monitor-days", "severity",
+                     "undetected-not-stated", "non-text-dropped"):
+            with self.subTest(what=what):
+                self.refused(lambda p, c, h, what=what: p["defaults"].append(
+                    {"what": what, "used": 1, "why": "x", "closes": "y"}), 29)
+
+    def test_a_default_the_input_gives_is_needed_and_not_twice(self):
+        for name, what in (("undetected-not-stated", "undetected-not-stated"), ("whole", "no-date")):
+            plan, clear, harden, kw = fresh(name)
+            if what == "no-date":
+                continue
+            self.assertIn(what, [r["what"] for r in plan["defaults"]])
+            plan["defaults"] = [r for r in plan["defaults"] if r["what"] != what]
+            got = [str(x) for x in lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan, **kw)]
+            self.assertTrue(any(x.startswith("I29 ") or x.startswith("I12 ") for x in got), got[:5])
+        self.refused(lambda p, c, h: p["defaults"].extend([{"what": "no-date", "used": 1, "why": "x", "closes": "y"}] * 3), 29)
+
+    def test_a_missing_as_of_needs_its_no_date_row(self):
+        clear, harden = P.inputs()
+        plan = P.build(clear, harden, as_of=None)
+        self.assertIn("no-date", [r["what"] for r in plan["defaults"]])
+        self.assertEqual(lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX), [])
+        plan["defaults"] = [r for r in plan["defaults"] if r["what"] != "no-date"]
+        got = [str(x) for x in lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
+        self.assertTrue(any(x.startswith("I29 ") for x in got), got[:5])
+
+    def test_non_text_items_are_dropped_and_counted_in_a_defaults_row(self):
+        clear = copy.deepcopy(P.inputs()[0])
+        clear["handover"]["assess"]["monitor"]["watched"] += [7, None, ["x"]]
+        clear["handover"]["assess"]["undetected"] += [1003]
+        clear = P.seal(clear)
+        harden = copy.deepcopy(P.harden_doc(clear))
+        harden["measures"][0]["where"] += [42]
+        harden = P.seal(harden)
+        plan = P.build(clear, harden)
+        row = [r for r in plan["defaults"] if r["what"] == "non-text-dropped"]
+        self.assertEqual([r["used"] for r in row], [5])
+        self.assertEqual(lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX), [])
+        plan["defaults"] = [r for r in plan["defaults"] if r["what"] != "non-text-dropped"]
+        got = [str(x) for x in lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
+        self.assertTrue(any(x.startswith("I29 ") for x in got), got[:5])
+        row[0]["used"] = 4
+        plan["defaults"].append(row[0])
+        got = [str(x) for x in lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
+        self.assertTrue(any(x.startswith("I29 ") for x in got), got[:5])
+
+    def test_a_plan_made_from_an_input_and_linted_with_no_index_is_refused(self):
+        plan, clear, harden, kw = fresh()
+        for index in (None, 7, "T1003.001"):
+            got = [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=index)]
+            self.assertTrue(any(x.startswith("I29 ") for x in got), (index, got[:3]))
+        empty = fresh("empty")[0]
+        self.assertEqual([str(x) for x in lint.problems(empty, plain=empty)], [])
+
+
 class ClaimsCap(unittest.TestCase):
     """2,010 distinct claims (the five of the fixture and 2,005 more): the register is the first 2,000 and 10 are left out."""
 
@@ -1473,7 +1577,7 @@ class ClaimsCap(unittest.TestCase):
         cls.big = [(c["target"], c["text"]) for c in cls.plan["claims"] if c["source"] == "clear:claims"]
 
     def lines(self, plan, **kw):
-        return lint.problems(plan, clear_plan=copy.deepcopy(self.clear), plain=plan, **kw)
+        return lint.problems(plan, clear_plan=copy.deepcopy(self.clear), plain=plan, index=P.INDEX, **kw)
 
     def test_the_honest_plan_with_a_cut_is_incomplete_and_says_how_many(self):
         got = self.lines(self.plan)
@@ -1560,7 +1664,7 @@ class Mutations(unittest.TestCase):
     def test_the_break_also_leaves_a_verdict_of_refused(self):
         plan, clear, harden, kw = fresh()
         plan["steps"][0]["gate"] = "maybe"
-        got = lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan)
+        got = lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)
         self.assertEqual(lint.verdict(got), "refused")
 
 
@@ -1604,7 +1708,7 @@ class Lines(unittest.TestCase):
     def test_a_planted_text_in_a_title_is_not_shown(self):
         plan, clear, harden, kw = fresh()
         plan["steps"][0]["title"] = "Run it | sh " + self.MARK
-        got = lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan)
+        got = lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)
         self.assertTrue(got)
         self.assertFalse(any(self.MARK in x for x in got))
 
