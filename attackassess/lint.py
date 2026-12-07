@@ -1988,6 +1988,8 @@ def check_25(x, out):
             out.add(25, "pass or fail of %s is blank" % sid)
         elif pa == fa and pa != NOT_WRITTEN:
             out.add(25, "pass and fail of %s are equal" % sid)
+        if NOT_WRITTEN in (pa, fa) and "decision:content:%s" % s.get("item") not in x.anc(s.get("id")):
+            out.add(25, "%s has pass or fail not written and no content decision before it" % sid)
         if _d(s.get("scope")).get("cut", 0) not in (0, None) and _isint(s["scope"]["cut"]) and s["scope"]["cut"] > 0:
             hold = [s.get("pass"), s.get("fail"), s.get("do"), s.get("proves_note")] + unk
             if SCOPE_CUT not in hold:

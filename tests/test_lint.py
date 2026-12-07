@@ -10,6 +10,7 @@ from . import lintplans as P
 
 import os
 
+NOT_WRITTEN = P.NOT_WRITTEN
 SCEN = P.scenarios()
 FULL = bool(os.environ.get("ASSESS_FUZZ"))
 
@@ -1437,6 +1438,25 @@ class ItemCap(Served):
         plan["period"]["watched"], plan["period"]["also_watch"] = plan["period"]["also_watch"], plan["period"]["watched"]
         got = [str(x) for x in self.lines(P.seal(plan))]
         self.assertTrue(any(x.startswith("I15 ") for x in got), got[:5])
+
+
+class NotWritten(Served):
+    def test_pass_and_fail_not_written_on_a_step_with_no_content_decision_is_refused(self):
+        def mutate(p, c, h):
+            st = step(p, "state:claim")
+            st["pass"] = st["fail"] = NOT_WRITTEN
+        self.refused(mutate, 25)
+
+    def test_one_of_them_not_written_with_no_content_decision_is_refused(self):
+        def mutate(p, c, h):
+            step(p, "state:claim")["pass"] = NOT_WRITTEN
+        self.refused(mutate, 25)
+
+    def test_a_skeleton_step_with_its_content_decision_may_say_not_written(self):
+        plan, clear, harden, kw = fresh()
+        st = step(plan, "state:M1032")
+        self.assertEqual((st["pass"], st["fail"]), (NOT_WRITTEN, NOT_WRITTEN))
+        self.assertEqual(lines_of(plan, clear, harden, plan, kw), [])
 
 
 class ClaimsCap(unittest.TestCase):
