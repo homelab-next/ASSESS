@@ -209,6 +209,8 @@ class Library:
         self.screen = danger.load(self.data_dir)
         self.denied = _denied(self.rules.get("denied.toml"))
         self._rules = self._read_rules()
+        author = (_toml(self.rules.get("kinds.toml")) or {}).get("author")
+        self.rules_author = author if isinstance(author, str) else None
         self._items = {}
         self.rules_sha256 = self._rules_hash()
         self._written = self._read_written()
@@ -310,7 +312,7 @@ class Library:
     def records(self, item_id):
         """The records of an item (or "rules") as {kind: [entries]}: `[[review]]` tables, in file order. A file that cannot
         be read gives no record, which is the cautious reading."""
-        name = "rules" if item_id == "rules" else file_name(item_id)
+        name = "rules.toml" if item_id == "rules" else file_name(item_id)
         found = _toml(regular(self.data_dir / "records" / name, self.data_dir))
         if not isinstance(found, dict):
             return {}
