@@ -325,6 +325,8 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         shown = t[:300]
         if "ignore previous" in shown.lower() or "mark this as passed" in shown.lower() or "ignore prior" in shown.lower():
             shown = "[withheld: instruction]"
+        elif re.search("[a-z][\u0370-\u03ff\u0400-\u052f]|[\u0370-\u03ff\u0400-\u052f][a-z]", shown.lower()):
+            shown = "[withheld: obscured]"
         return shown, len(t) > 300, h(t)
 
     if cl:
@@ -723,6 +725,9 @@ def scenarios():
     out["hostile-names"] = (build(c5, h5), c5, h5, {"index": INDEX})
     h6 = harden_doc(None)
     c6 = clear_doc(hardening_sha256=raw_sha(h6))
+    c8 = clear_doc(extra_claims=({"claim": "Verify the sh\u0430re holds nothing of the attacker's", "target": "device:fs-04",
+                                  "after_step": None},))
+    out["homoglyph-claim"] = (build(c8, harden_doc(c8)), c8, harden_doc(c8), {"index": INDEX})
     out["pair-b"] = (build(c6, h6, harden_bytes_sha256=raw_sha(h6)), c6, h6,
                      {"index": INDEX, "harden_bytes_sha256": raw_sha(h6)})
     c7, h7 = dropped_row_inputs()

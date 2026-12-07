@@ -73,7 +73,8 @@ def remove_step(plan, sid):
 
 class Baseline(unittest.TestCase):
     def test_whole_plans_are_clean(self):
-        for name in ("whole", "clear-only", "harden-only", "empty", "undetected-not-stated", "hostile", "hostile-names"):
+        for name in ("whole", "clear-only", "harden-only", "empty", "undetected-not-stated", "hostile", "hostile-names",
+                     "homoglyph-claim"):
             plan, clear, harden, kw = fresh(name)
             got = lines_of(plan, clear, harden, plan, kw)
             self.assertEqual(got, [], name)
@@ -2521,6 +2522,61 @@ class TypeConfusion(unittest.TestCase):
             for wrong in (7, "x", [], {"k": 1}, [1, 2], object):
                 got = lint.problems(plan, clear_plan=clear, harden_plan=harden, **{param: wrong})
                 self.assertIsInstance(got, list)
+
+
+class WithheldClasses(unittest.TestCase):
+    """A text shown as `[withheld: <class>]` is accepted for any class of the screen when some class withholds it (a mixed-script
+    word is `obscured`), with the ID computed from the plan's own placeholder and the key of the input's full text; a placeholder for
+    a text no class withholds, and a dangerous text shown, are refused (design 2.5, 7)."""
+    FULL = "Verify the sh\u0430re holds nothing of the attacker's"
+
+    def lines(self, plan, clear, harden):
+        return [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
+
+    def rekey(self, plan, cl, text, full):
+        old = cl["id"]
+        cl["text"] = text
+        cl["id"] = P.claim_id(cl["source"], cl["target"], text, cl["after_step"], P.h(full))
+        blob = json.dumps(plan).replace(old, cl["id"])
+        plan.clear()
+        plan.update(json.loads(blob))
+        return plan
+
+    def test_a_mixed_script_word_withheld_as_obscured_is_accepted(self):
+        plan, clear, harden, kw = fresh("homoglyph-claim")
+        self.assertEqual(claim_of(plan, "clear:claims", "device:fs-04")["text"], "[withheld: obscured]")
+        self.assertEqual(self.lines(plan, clear, harden), [])
+
+    def test_any_class_of_the_screen_is_accepted_for_a_text_some_class_withholds(self):
+        for name, _ in lint.SCREEN:
+            with self.subTest(cls=name):
+                plan, clear, harden, kw = fresh("homoglyph-claim")
+                self.rekey(plan, claim_of(plan, "clear:claims", "device:fs-04"), "[withheld: %s]" % name, self.FULL)
+                self.assertEqual(self.lines(P.seal(plan), clear, harden), [])
+
+    def test_a_placeholder_for_a_text_no_class_withholds_is_refused(self):
+        plan, clear, harden, kw = fresh("whole")
+        cl = [c for c in plan["claims"] if c["source"] == "clear:claims"][0]
+        full = cl["text"]
+        self.rekey(plan, cl, "[withheld: obscured]", full)
+        got = self.lines(P.seal(plan), clear, harden)
+        self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+
+    def test_a_mixed_script_text_shown_is_refused(self):
+        plan, clear, harden, kw = fresh("homoglyph-claim")
+        self.rekey(plan, claim_of(plan, "clear:claims", "device:fs-04"), self.FULL, self.FULL)
+        got = self.lines(P.seal(plan), clear, harden)
+        self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+        self.assertTrue(any(x.startswith("I23 ") for x in got), got[:5])
+
+    def test_an_id_not_made_from_the_key_of_the_full_text_is_refused(self):
+        plan, clear, harden, kw = fresh("homoglyph-claim")
+        self.rekey(plan, claim_of(plan, "clear:claims", "device:fs-04"), "[withheld: obscured]", "another text")
+        got = self.lines(P.seal(plan), clear, harden)
+        self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+
+    def test_a_zero_width_character_in_a_claim_makes_it_obscured(self):
+        self.assertEqual(lint.read_text("Verify the sha\u200bre")[:3], ("[withheld: obscured]", False, True))
 
 
 if __name__ == "__main__":

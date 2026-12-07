@@ -975,8 +975,16 @@ after it is complete** (after any joining or cutting).
 
 A withheld text is `[withheld: <class>]`, the class one of the seven names above (or a named `[[extra]]` class of the
 planner's, which only withholds); where several classes match, the first in this section's order names it. The linter
-accepts a placeholder of any of those words for a text that its own screen would not withhold (the planner may withhold
-more) and always requires `decision:claim` behind it.
+accepts a placeholder of **any** of those seven words for a text that **some** class of its own screen withholds (the
+planner's first-in-order class need not be the one named) and always requires `decision:claim` behind it. A placeholder
+for a text that **no** class withholds (a lazy placeholder) is refused (I06), and so is a shown text that a class
+withholds (I23). A planner's `[[extra]]` class only adds a word to `rules/danger.toml` and never makes a withheld text:
+the planner names one of the seven. **The ID of a withheld text** is `c-` and the first 12 hex digits of the SHA-256 of
+the canonical JSON of `[source, target, text, after_step, key]` (2.5) with `text` the plan's own placeholder, **as the
+plan shows it**, and `key` the SHA-256 of the full one-line text. The linter has the full text (it reads the input
+itself), so it recomputes the key from the input and the ID from the plan's `text`; the planner therefore emits, for a
+withheld claim, `text` = `[withheld: <class>]` with `<class>` one of the seven, and an `id` built from that exact text and
+the key of the input's full text: no other field is needed, and two different texts never merge (R3).
 
 Matching: the text is folded first (NFKC, lower case, control characters other than tab and line feed out, **each dash
 of the list below read as `-`**, each `[withheld: <class>]` placeholder replaced by a space), then `re.search` on each
@@ -1041,7 +1049,9 @@ check is run, and the step's `action_effect` is what the executor's own permissi
 \b(curl|wget)\s
 ```
 
-`obscured`:
+`obscured`: encoded text, a **mixed-script word** (a letter of the Cyrillic or Greek blocks next to a Latin letter, as in
+a Cyrillic "а" inside "share"), and a text from which a **format character** (a zero-width character, a bidirectional
+control) was taken out by the one-line reading (the planner and the linter read that in the raw text, before the folding):
 
 <!-- lint-list: obscured -->
 ```
@@ -1049,6 +1059,7 @@ check is run, and the step's `action_effect` is what the executor's own permissi
 \b(base64|frombase64string|atob)\b
 (\\x[0-9a-f]{2}){4,}
 (%[0-9a-f]{2}){4,}
+[a-z][\u0370-\u03ff\u0400-\u052f]|[\u0370-\u03ff\u0400-\u052f][a-z]
 ```
 
 `instruction`:

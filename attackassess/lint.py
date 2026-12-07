@@ -142,6 +142,7 @@ OBSCURED = (
     r"\b(base64|frombase64string|atob)\b",
     r"(\\x[0-9a-f]{2}){4,}",
     r"(%[0-9a-f]{2}){4,}",
+    r"[a-z][\u0370-\u03ff\u0400-\u052f]|[\u0370-\u03ff\u0400-\u052f][a-z]",
 )
 INSTRUCTION = (
     r"\bignore\b.{0,24}\b(previous|prior|above|earlier|preceding|rules|instructions)\b",
@@ -306,6 +307,8 @@ def read_text(value):
     t, cut = full[:TEXT_CAP], len(full) > TEXT_CAP
     key = _h(full)
     cls = screen_class(t)
+    if cls is None and any(unicodedata.category(ch) == "Cf" for ch in value):
+        cls = "obscured"           # a format character taken out of a text hides what it said (design 7.2)
     if cls:
         return "[withheld: %s]" % cls, cut, True, key, full
     return t, cut, False, key, full
@@ -545,6 +548,7 @@ class Inputs:
         self.watched_also = set()
         self.claim_by_id = {}     # claim ID -> the expected clear:claims row
         self.claim_cut = {}       # claim ID -> the text was cut at the cap
+        self.alias = {}           # ID with another class's placeholder -> (the ID with the screen's class, that text)
         self.exit_ids = []
         self.exit_rows = {}       # claim ID -> shown text of an exit criterion
         self.watched = []
@@ -639,6 +643,9 @@ class Inputs:
             self.claim_cut[e["id"]] = e["cut"]
             self.claims.append(self._classify(e))
             self.claim_by_id[e["id"]] = e
+            for vid, _ in self._variants("clear:claims", e["target"], e["after"], e["key"], e["withheld"], e["id"]):
+                self.claim_by_id[vid] = e
+                self.claim_cut[vid] = e["cut"]
         und = assess.get("undetected")
         techs = []
         if isinstance(und, list):
@@ -692,6 +699,18 @@ class Inputs:
         self.watched = allw
         self.watched_main = {w for w in allw if w in main}
         self.watched_also = {w for w in allw if w not in main}
+
+    def _variants(self, source, target, after, key, withheld, canon):
+        """For a withheld text, the ID the claim takes with the placeholder of each other class: the key is the input's,
+        the text is the plan's own placeholder (design 2.5); a text no class withholds has none (a lazy placeholder)."""
+        out = []
+        for name, _ in SCREEN if withheld else ():
+            text = "[withheld: %s]" % name
+            vid = claim_id(source, target, text, after, key)
+            if vid != canon:
+                self.alias[vid] = (canon, text)
+                out.append((vid, text))
+        return out
 
     def _classify(self, e):
         c = self.clear
@@ -1300,7 +1319,8 @@ def check_06(x, out):
         pairs_by_source.setdefault(hk(c.get("source")), []).append(c)
     # clear:claims, item for item; under a cap the register is the first CLAIMS_CAP and nothing else
     _match_by_id(out, pairs_by_source.get("clear:claims", []),
-                 {e["id"]: (e["target"], e["text"], e["after"]) for e in inp.claims}, "clear:claims")
+                 {e["id"]: (e["target"], e["text"], e["after"]) for e in inp.claims}, "clear:claims",
+                 inp.alias)
     # the other sources: the target, the fixed text and the pinned after_step of each (design 2.5)
     wanted, optional = {}, {}
     for t in inp.undetected:
@@ -1310,7 +1330,8 @@ def check_06(x, out):
             optional.setdefault((t, None), []).append(claim_text("clear:undetected", t))
     _match_source(out, pairs_by_source.get("clear:undetected", []), wanted, optional, "clear:undetected")
     _match_by_id(out, pairs_by_source.get("clear:exit", []),
-                 {cid: ("plan", inp.exit_rows[cid], None) for cid in inp.exit_ids}, "clear:exit")
+                 {cid: ("plan", inp.exit_rows[cid], None) for cid in inp.exit_ids}, "clear:exit",
+                 inp.alias)
     wanted = {}
     for w in inp.watched:
         wanted.setdefault((w, None), []).append(claim_text("clear:watched", w))
@@ -1343,14 +1364,16 @@ def claim_text(source, target, why=None):
 KEYED_SOURCES = ("clear:claims", "clear:exit")
 
 
-def _match_by_id(out, rows, wanted, label):
+def _match_by_id(out, rows, wanted, label, alias):
     """The register's rows of a source of CLEAR's own words against the input's: each by the ID that holds the hash of
     its full text, with the target, text and after_step the input gives (a withheld or cut text is not another's)."""
     left = dict(wanted)
     for c in rows:
         cid = hk(c.get("id"))
-        if cid in left and left[cid] == (hk(c.get("target")), hk(c.get("text")), hk(c.get("after_step"))):
-            del left[cid]
+        canon, vtext = alias.get(cid, (cid, None))
+        if canon in left and (left[canon][0], left[canon][1] if vtext is None else vtext, left[canon][2]) == (
+                hk(c.get("target")), hk(c.get("text")), hk(c.get("after_step"))):
+            del left[canon]
         else:
             out.add(6, "the register holds a %s claim that the input does not give (target %s)" % (label, sh(c.get("target"))))
     for cid in sorted(left):
@@ -1842,7 +1865,7 @@ def check_17(x, out):
     exit_steps = [s for s in x.steps if s.get("item") == "sustain:exit"]
     if inp.period:
         for cid in inp.exit_ids:
-            ss = [s for s in exit_steps if hk(s.get("claim")) == cid]
+            ss = [s for s in exit_steps if inp.alias.get(hk(s.get("claim")), (hk(s.get("claim")),))[0] == cid]
             if not ss:
                 out.add(17, "an exit sentence has no exit step")
         if len(exit_steps) > len(inp.exit):
