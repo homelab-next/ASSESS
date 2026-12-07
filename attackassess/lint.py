@@ -742,7 +742,7 @@ class Ctx:
         for c in self.claims:
             if isinstance(c.get("id"), str):
                 self.claim_by_id.setdefault(c["id"], c)
-        self.min_status = plan.get("min_status") if plan.get("min_status") in STATUSES else "drafted"
+        self.min_status = plan.get("min_status") if plan.get("min_status") in STATUSES[2:] else "drafted"
 
     def anc(self, node):
         if node in self._anc:
@@ -764,6 +764,8 @@ class Ctx:
         return "read-only"
 
     def item_status(self, item):
+        if not isinstance(item, str):
+            return "skeleton"
         if self.statuses is not None and item in self.statuses:
             return self.statuses[item]
         if item in self.items or item in FIXED_ITEMS:
@@ -1051,7 +1053,7 @@ def check_03(x, out):
 def check_04(x, out):
     p = x.p
     if x.min_status != p.get("min_status"):
-        out.add(4, "min_status is not a status word")
+        out.add(4, "min_status is not a status word from drafted up")
     st = _d(p.get("standing"))
     for k in ("rules", "weakest"):
         if st.get(k) not in STATUSES and not (k == "weakest" and st.get(k) is None):
@@ -1628,16 +1630,18 @@ def check_18(x, out):
     order = STATUSES
     mn = order.index(x.min_status)
     for s in x.steps:
-        if s.get("kind") == "conclude" or not isinstance(s.get("status"), str) or s["status"] not in order:
+        item = s.get("item")
+        if s.get("kind") == "conclude" or not isinstance(item, str):
             continue
-        if order.index(s["status"]) < mn:
-            dec = "decision:content:%s" % s.get("item")
+        status = x.item_status(item)
+        if status in order and order.index(status) < mn:
+            dec = "decision:content:%s" % item
             d = x.decisions.get(dec)
             if d is None or dec not in x.anc(s.get("id")):
                 out.add(18, "%s is below the minimum status and has no content decision before it" % nid(s.get("id")))
             elif d.get("default") != STOP:
                 out.add(18, "the content decision of %s is not defaulted to do not proceed" % nid(s.get("id")))
-            elif d.get("decider") not in {t.get("approver") for t in x.steps_of(s.get("item"))}:
+            elif d.get("decider") not in {t.get("approver") for t in x.steps_of(item)}:
                 out.add(18, "the content decision of %s is not decided by an approver of the item" % nid(s.get("id")))
 
 
@@ -2007,10 +2011,8 @@ def check_27(x, out):
     if st.get("line") != NO_RESULT:
         out.add(27, "standing.line is not the no-result sentence")
     for s in x.steps:
-        if s.get("kind") != "conclude" and isinstance(s.get("item"), str) and s.get("status") in order:
-            if s["status"] != x.item_status(s["item"]) and (x.statuses is not None or s["status"] in order[3:]):
-                if x.statuses is not None and s["item"] in x.statuses:
-                    out.add(27, "status of %s is not the caller's" % nid(s.get("id")))
+        if s.get("kind") != "conclude" and isinstance(s.get("item"), str) and s.get("status") != x.item_status(s["item"]):
+            out.add(27, "status of %s is not the library's for its item" % nid(s.get("id")))
 
 
 def _cut_lines(x):

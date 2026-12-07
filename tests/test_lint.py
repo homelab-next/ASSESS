@@ -978,6 +978,56 @@ class SharedBug(unittest.TestCase):
         self.refused(mutate, 12)
 
 
+class StatusIsTheLibrarys(SharedBug):
+    def relabel(self, item="state:M1032"):
+        def mutate(p, c, h):
+            for st in p["steps"]:
+                if st["item"] == item:
+                    st["status"] = "drafted"
+            dec = "decision:content:" + item
+            if dec in [d["id"] for d in p["decisions"]]:
+                remove_node(p, dec)
+                for st in p["steps"]:
+                    if st["item"] == item:
+                        add_edge(p, "decision:input", st["id"])
+            have = [t["status"] for t in p["steps"] if t["status"]]
+            p["standing"]["weakest"] = "skeleton" if "skeleton" in have else "drafted"
+        return mutate
+
+    def test_a_skeleton_step_relabelled_drafted_with_its_content_decision_removed_is_refused(self):
+        self.refused(self.relabel(), 18)
+        self.refused(self.relabel("detect:T1003.001"), 18)
+
+    def test_a_relabelled_status_alone_is_refused_whether_or_not_statuses_is_given(self):
+        def mutate(p, c, h):
+            step(p, "state:M1032")["status"] = "drafted"
+        self.refused(mutate, 27)
+        plan, clear, harden, kw = fresh()
+        mutate(plan, clear, harden)
+        got = [str(x) for x in lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan,
+                                             statuses={"state:M1032": "skeleton"}, **kw)]
+        self.assertTrue(any(x.startswith("I27 ") for x in got), got[:5])
+
+    def test_the_callers_statuses_decide_the_content_decision_too(self):
+        plan, clear, harden, kw = fresh()
+        sealed = P.seal(plan)
+        got = [str(x) for x in lint.problems(sealed, clear_plan=clear, harden_plan=harden, plain=plan,
+                                             statuses={"state:claim": "skeleton"}, **kw)]
+        self.assertTrue(any(x.startswith("I18 ") for x in got), got[:5])
+        self.assertTrue(any(x.startswith("I27 ") for x in got), got[:5])
+
+    def test_a_fixed_item_labelled_skeleton_is_refused(self):
+        def mutate(p, c, h):
+            step(p, "state:claim")["status"] = "skeleton"
+        self.refused(mutate, 27)
+
+    def test_a_minimum_status_below_drafted_is_refused(self):
+        for word in ("skeleton", "rejected"):
+            def mutate(p, c, h, word=word):
+                p["min_status"] = word
+            self.refused(mutate, 4)
+
+
 class ClaimsCap(unittest.TestCase):
     """2,010 distinct claims (the five of the fixture and 2,005 more): the register is the first 2,000 and 10 are left out."""
 
