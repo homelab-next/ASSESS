@@ -36,7 +36,7 @@ HASH_ITEM = PLAN["steps"][0]["ref"]["item_sha256"]
 HEX = "0123456789abcdef" * 4
 KEYS = ("schema", "step", "plan_sha256", "item_sha256", "result", "scope", "runner", "started", "ended", "note", "evidence")
 PLACES = re.compile(r"(record|schema|step|plan_sha256|item_sha256|result|scope|runner|started|ended|note"
-                    r"|evidence\[\d+\](\.(id|locator|sha256))?): ")
+                    r"|evidence(\[\d+\](\.(id|locator|sha256))?)?): ")
 
 
 def need():
@@ -129,8 +129,11 @@ class Template(Base):
         text = need().template(PLAN, STEP)
         without_id = "\n".join(l for l in text.splitlines() if not l.startswith("step"))
         for secret in (PLAN["claims"][0]["text"], "EXAMPLE-CLAIM", "EXAMPLE-HOW", "EXAMPLE-TITLE", "EXAMPLE-DO",
-                       "EXAMPLE-PASS", "EXAMPLE-FAIL", "example what of", "device:fs-02", "fs-02", step["title"], step["do"]):
+                       "EXAMPLE-PASS", "EXAMPLE-FAIL", "example what of", step["title"], step["do"]):
             self.assertNotIn(secret, text, secret)
+        # the step id itself legitimately holds the target (the template must name the step), nothing else may
+        for target in ("device:fs-02", "fs-02"):
+            self.assertNotIn(target, without_id, target)
         self.assertNotIn("device", without_id)
         for word in ("how", "claim", "target", "title"):
             self.assertNotIn(word, [l.split("=")[0].strip() for l in text.splitlines()])
