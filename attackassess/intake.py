@@ -11,6 +11,7 @@ import difflib
 import hashlib
 import json
 import re
+import unicodedata
 
 from . import contract, text
 from .model import (CLAIMS_CAP, ENTITY_CAP, ITEM_CAP, KINDS, NORMALIZE_CAP, ROLES, SEVERITIES, STATUSES,
@@ -160,6 +161,13 @@ def _whole(value):
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def _keep_line(value):
+    """The one line of a text as `text.one_line` makes it, a lone surrogate kept (it hashes by its code point)."""
+    kept = "".join(" " if c.isspace() else c for c in unicodedata.normalize("NFKC", value)
+                   if c.isspace() or unicodedata.category(c) not in ("Cc", "Cf"))
+    return " ".join(kept.split())
+
+
 def _digest(value):
     return hashlib.sha256(value.encode("utf-8", "surrogatepass")).hexdigest()
 
@@ -172,18 +180,36 @@ def _hash_of(document):
         return None
 
 
+class _Shared:
+    """What the caps over both documents count: the rows that cannot be read, and the IDs the skeleton does not have (design
+    1.4: each list has one cap whichever document the rows are in)."""
+
+    def __init__(self):
+        self.unknown_rows = {}                      # shown form -> its row, once each
+        self.unreadable_at = {name: [] for name in ROW_LISTS}
+        self.unreadable_count = {name: 0 for name in ROW_LISTS}
+
+    def merge(self, other):
+        for shown, row in other.unknown_rows.items():
+            old = self.unknown_rows.get(shown)
+            if old is None or (row["source"], row["kind"]) < (old["source"], old["kind"]):
+                self.unknown_rows[shown] = row
+        for name in ROW_LISTS:
+            self.unreadable_at[name] = sorted(self.unreadable_at[name] + other.unreadable_at[name])[:ITEM_CAP]
+            self.unreadable_count[name] += other.unreadable_count[name]
+
+
 class _Reader:
     """What one document's reading says: notes, defaults, incomplete rows, and the counts of what was dropped."""
 
-    def __init__(self, library, rules, side):
+    def __init__(self, library, rules, side, shared=None, deferred=False):
         self.library, self.rules, self.screen, self.side = library, rules, library.screen, side
         self.notes, self.defaults, self.incomplete = set(), {}, set()
         self.dropped = 0
         self.forms = {}
         self.written = {}
-        self.unknown_rows = {}                      # shown form -> its row, once each
-        self.unreadable_at = {name: [] for name in ROW_LISTS}
-        self.unreadable_count = {name: 0 for name in ROW_LISTS}
+        self.shared = _Shared() if shared is None else shared
+        self.deferred = deferred                    # the caps of the shared rows are applied by the caller, over both documents
 
     # what is said
 
@@ -195,27 +221,27 @@ class _Reader:
 
     def unreadable(self, name, at):
         """A row of the list `name` that cannot be read: counted, and its position kept for the first ITEM_CAP of all."""
-        self.unreadable_count[name] += 1
-        if len(self.unreadable_at[name]) < ITEM_CAP:
-            self.unreadable_at[name].append(at)
+        self.shared.unreadable_count[name] += 1
+        if len(self.shared.unreadable_at[name]) < ITEM_CAP:
+            self.shared.unreadable_at[name].append(at)
 
     def unreadable_rows(self):
         """The incomplete rows of the rows that cannot be read: the first ITEM_CAP, in the order of ROW_LISTS and of each
         list, each by its position; the rest one counted row."""
-        room = ITEM_CAP
+        room, shared = ITEM_CAP, self.shared
         for name in ROW_LISTS:
-            for at in self.unreadable_at[name][:room]:
+            for at in shared.unreadable_at[name][:room]:
                 self.lack(f"{name}[{at}]", UNREADABLE)
-            room -= min(room, len(self.unreadable_at[name]))
-        self.cut("unreadable rows", sum(self.unreadable_count.values()) - ITEM_CAP)
+            room -= min(room, len(shared.unreadable_at[name]))
+        self.cut("unreadable rows", sum(shared.unreadable_count.values()) - ITEM_CAP)
 
     def unknowns(self):
         """The IDs the skeleton does not have or of a wrong form, once each: the first ITEM_CAP in plain string order of the
         shown form, each with the nearest and an incomplete row; the rest one counted row."""
-        shown = sorted(self.unknown_rows)
+        shown = sorted(self.shared.unknown_rows)
         kept = []
         for name in shown[:ITEM_CAP]:
-            row = self.unknown_rows[name]
+            row = self.shared.unknown_rows[name]
             self.lack(name, "not an ID the skeleton has")
             kept.append({**row, "nearest": self.nearest(name, row["kind"])})
         self.cut("unknown ids", len(shown) - ITEM_CAP)
@@ -250,7 +276,7 @@ class _Reader:
             return None, None, False, None
         if SURROGATE.search(value):
             self.note(f"{where}: withheld (obscured)")
-            return "[withheld: obscured]", "obscured", False, _digest("\x00" + value)
+            return "[withheld: obscured]", "obscured", False, _digest(_keep_line(value))
         whole, _ = text.one_line(value, 10 ** 9)
         if not whole:
             return None, None, False, None
@@ -338,9 +364,9 @@ class _Reader:
     def unknown(self, shown, kind, source):
         """Say an ID the skeleton does not have, once: the row of the first source in plain string order."""
         row = {"subject": shown, "kind": kind, "source": source, "nearest": []}
-        old = self.unknown_rows.get(shown)
+        old = self.shared.unknown_rows.get(shown)
         if old is None or (source, kind) < (old["source"], old["kind"]):
-            self.unknown_rows[shown] = row
+            self.shared.unknown_rows[shown] = row
 
     # fields every document has
 
@@ -354,14 +380,15 @@ class _Reader:
                          f"the hash of the {self.side} plan is absent or is not its own", "a document that carries its own hash")
         version = text.one_line(document.get("version"), LINE_CAP)[0] or None
         incomplete = document.get("incomplete")
-        if incomplete is not None and not isinstance(incomplete, list) and not _whole(incomplete):
+        count = _whole(incomplete) and incomplete >= 0
+        if incomplete is not None and not isinstance(incomplete, list) and not count:
             self.note("incomplete: not a list or a number, counted as one")
         standing = self.get(document, "standing")
         weakest = self.get(standing, "weakest")
         return {"sha256": ok_hash, "hash_ok": verified,
                 "version": version,
                 "as_of": document["as_of"] if _calendar(document.get("as_of")) else None,
-                "incomplete": len(incomplete) if isinstance(incomplete, list) else incomplete if _whole(incomplete)
+                "incomplete": len(incomplete) if isinstance(incomplete, list) else incomplete if count
                 else (0 if incomplete is None else 1),
                 "weakest": weakest if isinstance(weakest, str) and weakest in STATUSES else None}
 
@@ -444,14 +471,16 @@ def _monitor(reader, assess, exit_=(), watched=(), also=()):
             "also_watch": list(also)}
 
 
-def clear(parsed, library, rules):
+def clear(parsed, library, rules, _deferred=None):
     """The hand-over of a parsed `clear-plan/1` (design 1.1, 1.3). Pure; never raises on content; nothing is required."""
-    reader = _Reader(library, rules, "clear")
+    reader = _Reader(library, rules, "clear", deferred=_deferred is not None)
     try:
         found = _clear(reader, parsed)
     except Exception as failure:                    # the last resort: the plan is still made, from nothing
-        reader = _Reader(library, rules, "clear")
+        reader = _Reader(library, rules, "clear", deferred=_deferred is not None)
         found = _empty_clear(reader, f"the hand-over could not be read ({type(failure).__name__})")
+    if _deferred is not None:
+        _deferred.merge(reader.shared)
     defaults, rows, notes = _finish(reader)
     return ClearSide(**found, defaults=defaults, incomplete_rows=rows, notes=notes)
 
@@ -508,8 +537,9 @@ def _clear(reader, document):
     for name in others:
         reader.unknown(name, "technique", "clear:undetected")
     monitor = _monitor_block(reader, assess)
-    unknown = reader.unknowns()
-    reader.unreadable_rows()
+    unknown = [] if reader.deferred else reader.unknowns()
+    if not reader.deferred:
+        reader.unreadable_rows()
     return dict(
         sha256=top["sha256"], hash_ok=top["hash_ok"], version=top["version"],
         record_id=text.one_line(record_id, LINE_CAP)[0] or None,
@@ -646,14 +676,16 @@ def _empty_harden(reader, why):
                 incomplete=0, steps={}, measures=[], normalize=[], not_planned=[], if_confirmed=[], unknown_ids=[])
 
 
-def harden(parsed, library, rules):
+def harden(parsed, library, rules, _deferred=None):
     """The hand-over of a parsed `harden-plan/1` (design 1.2, 1.3). Pure; never raises on content; nothing is required."""
-    reader = _Reader(library, rules, "harden")
+    reader = _Reader(library, rules, "harden", deferred=_deferred is not None)
     try:
         found = _harden(reader, parsed)
     except Exception as failure:
-        reader = _Reader(library, rules, "harden")
+        reader = _Reader(library, rules, "harden", deferred=_deferred is not None)
         found = _empty_harden(reader, f"the hand-over could not be read ({type(failure).__name__})")
+    if _deferred is not None:
+        _deferred.merge(reader.shared)
     defaults, rows, notes = _finish(reader)
     return HardenSide(**found, defaults=defaults, incomplete_rows=rows, notes=notes)
 
@@ -679,8 +711,9 @@ def _harden(reader, document):
     measures = _measures(reader, document, assess if isinstance(assess, list) else [], steps)
     normalize = _normalize(reader, document)
     planned, perhaps = _not_planned(reader, document)
-    unknown = reader.unknowns()
-    reader.unreadable_rows()
+    unknown = [] if reader.deferred else reader.unknowns()
+    if not reader.deferred:
+        reader.unreadable_rows()
     return dict(
         sha256=top["sha256"], hash_ok=top["hash_ok"], version=top["version"], as_of=top["as_of"],
         clear_plan_sha256=sha if isinstance(sha, str) and SHA.fullmatch(sha) else None, weakest=top["weakest"],
@@ -796,7 +829,7 @@ def _normalize(reader, document):
         subject, step = row.get("subject"), row.get("clear_step")
         found = {"key": key, "subject": reader.form(subject) if isinstance(subject, str) else None,
                  "clear_step": reader.form(step) if isinstance(step, str) else None,
-                 "action": action, "target": target, "owner": owner, "due": due,
+                 "action": forms[row["action"]], "target": forms[row["target"]], "owner": owner, "due": due,
                  "clear_lifts": row.get("clear_lifts") is True, "labels_defaulted": defaulted}
         # the row of one temporary measure that is kept: the earliest due (none is the earliest), then the owner
         rank = (due is not None, due or "", owner, json.dumps(found, sort_keys=True))
@@ -808,8 +841,8 @@ def _normalize(reader, document):
 
 
 def _not_planned(reader, document):
-    """(not_planned, if_confirmed): the mitigations HARDEN named and did not plan, at most ITEM_CAP of both together. A
-    mitigation in both lists is in the first."""
+    """(not_planned, if_confirmed): the mitigations HARDEN named and did not plan (an ID of the right form, the skeleton's or
+    not), at most ITEM_CAP of both together. A mitigation in both lists is in the first."""
     found = {}
     for name, why in (("not_planned", "not-planned-by-harden"), ("if_confirmed", "only-suspected")):
         raw = document.get(name)
@@ -820,8 +853,11 @@ def _not_planned(reader, document):
             if not (isinstance(row, dict) and isinstance(row.get("mitigation"), str)):
                 reader.unreadable(name, i)
                 continue
-            number = _mitigation(reader, row["mitigation"], "harden:not-planned")
-            if number is not None and (number not in found or why == "not-planned-by-harden"):
+            # an ID of the right form is named whether or not the skeleton has it; one of a wrong form is an unknown ID
+            number = text.mitigation(row["mitigation"])
+            if number is None:
+                reader.unknown(reader.form(row["mitigation"]), "mitigation", "harden:not-planned")
+            elif number not in found or why == "not-planned-by-harden":
                 found[number] = why
     ordered = sorted(found)
     reader.cut("not planned", len(ordered) - ITEM_CAP)
@@ -854,12 +890,23 @@ def read(clear_raw, harden_raw, library, rules, as_of=None, harden_bytes_sha256=
     """The `HandOver` of the bytes of the two documents (None for one that is not given). `harden_bytes_sha256` is the
     SHA-256 of the raw bytes of the HARDEN file where the caller holds it (64 lower-case hex digits; anything else is no
     value). BadInput where one cannot be read at all; everything else is read, defaulted and said."""
-    clear_side = clear(parse(clear_raw, CLEAR_SCHEMA), library, rules) if clear_raw is not None else None
-    harden_side = harden(parse(harden_raw, HARDEN_SCHEMA), library, rules) if harden_raw is not None else None
+    shared = _Shared()
+    clear_side = clear(parse(clear_raw, CLEAR_SCHEMA), library, rules, shared) if clear_raw is not None else None
+    harden_side = harden(parse(harden_raw, HARDEN_SCHEMA), library, rules, shared) if harden_raw is not None else None
+    # the rows that cannot be read and the IDs the skeleton does not have are capped over both documents
+    whole = _Reader(library, rules, "both", shared)
+    unknown = whole.unknowns()
+    whole.unreadable_rows()
+    for row in unknown:
+        side = clear_side if row["source"].startswith("clear:") and clear_side is not None else harden_side or clear_side
+        side._data["unknown_ids"] = sorted(side._data["unknown_ids"] + [row], key=lambda r: (r["source"], r["subject"]))
+    over, rows, notes_over = _finish(whole)
     bytes_sha = harden_bytes_sha256 if isinstance(harden_bytes_sha256, str) and SHA.fullmatch(harden_bytes_sha256) else None
     word = pair(clear_side, harden_side, bytes_sha)
     given = as_of if _calendar(as_of) else None
-    defaults, incomplete, notes = {}, {}, set()
+    defaults, incomplete, notes = {}, {}, set(notes_over)
+    for row in rows:
+        incomplete[(row["target"], row["decision"], row["lacks"])] = row
     for side in (clear_side, harden_side):
         for row in side.defaults if side is not None else ():
             old = defaults.get(row["what"])

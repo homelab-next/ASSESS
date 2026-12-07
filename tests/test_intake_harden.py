@@ -348,14 +348,15 @@ class NotPlanned(unittest.TestCase):
         document = doc()
         ids = sorted(LIBRARY.index["mitigations"])
         document["not_planned"] = [{"mitigation": m} for m in ids[:30]]
-        document["if_confirmed"] = [{"mitigation": m} for m in ids[10:44]] + [{"mitigation": f"M{n:04d}"} for n in range(5000, 5300)]
+        document["if_confirmed"] = [{"mitigation": m} for m in ids[10:44]] + [{"mitigation": f"mm{n:04d}"} for n in range(300)]
         side = read(seal(document))
         self.assertEqual(len(side.not_planned) + len(side.if_confirmed), 44)
         self.assertEqual([r["mitigation"] for r in side.not_planned], ids[:30])
         self.assertEqual([r["mitigation"] for r in side.if_confirmed], ids[30:44])
-        # the 300 unknown IDs: the first 200 in string order are rows of their own, the rest one counted row
+        # the 300 IDs of a wrong form are unknown IDs: the first 200 in string order are rows of their own, the rest one
+        # counted row
         self.assertEqual(len(side.unknown_ids), 200)
-        self.assertEqual([r["subject"] for r in side.unknown_ids], [f"M{n:04d}" for n in range(5000, 5200)])
+        self.assertEqual([r["subject"] for r in side.unknown_ids], sorted(r["subject"] for r in side.unknown_ids))
         self.assertIn(("unknown-ids", "unknown ids: 100 left out"), lacks(side))
         # a mitigation in both lists is in the first
         document["if_confirmed"] = [{"mitigation": m} for m in ids]
@@ -363,14 +364,21 @@ class NotPlanned(unittest.TestCase):
         side = read(seal(document))
         self.assertEqual(len(side.if_confirmed), 44)
 
-    def test_over_200_known_ones_are_cut(self):
+    def test_an_id_of_the_right_form_is_named_whether_or_not_the_skeleton_has_it(self):
+        document = doc()
+        document["not_planned"] = [{"mitigation": "M9000"}, {"mitigation": " m9001\t"}]
+        side = read(seal(document))
+        self.assertEqual([r["mitigation"] for r in side.not_planned], ["M9000", "M9001"])
+        self.assertEqual(side.unknown_ids, [])
+
+    def test_over_200_of_the_right_form_are_cut(self):
         document = doc()
         library_ids = [f"M{n:04d}" for n in range(1, 300)]
         document["if_confirmed"] = [{"mitigation": m} for m in library_ids]
         side = read(seal(document))
-        known = sorted(set(library_ids) & set(LIBRARY.index["mitigations"]))
-        self.assertEqual(len(side.if_confirmed), min(len(known), 200))
-        self.assertEqual(len(side.unknown_ids), min(len(library_ids) - len(known), 200))
+        self.assertEqual(len(side.if_confirmed), 200)
+        self.assertEqual([r["mitigation"] for r in side.if_confirmed], library_ids[:200])
+        self.assertIn(("not-planned", "not planned: 99 left out"), lacks(side))
 
 
 class Fields(unittest.TestCase):

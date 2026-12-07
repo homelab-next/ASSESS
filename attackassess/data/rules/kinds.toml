@@ -31,7 +31,9 @@ head = '\brecover'
 head = '\bback[- ]?ups?\b'
 
 [[restore]]
-head = '\broll(s|ed|ing)?[- ]?back\b'
+head = '\broll('
+choices = ["s", "ed", "ing"]
+tail = ')?[- ]?back\b'
 
 [[restore]]
 head = '\bre-?imag'
