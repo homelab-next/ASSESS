@@ -65,3 +65,9 @@ Dated 2026-12-07.
   `recover`, `back-up`, `rolled back`, `re-imaged`, `snapshot`), matched on the whole text of the claim (never the
   withheld or cut one) read through the look-alike letters; the dashes U+2010 to U+2015 and U+2212 read as `-` in the
   screen (design 2.5, 7).
+
+## Fix round after Task 23 (2026-12-07), owner's rulings on F1 to F9
+
+- **F1. A usable year is 2000 to 2999; a period that would end after it has no date.** `period.not_before` (and
+  `handover.clear.not_before`) is `null` and `defaults[]` holds one row `date-out-of-range` (`used = "no date"`); never
+  an error, never a date past 2999 (design 1.3, 3.4, I15, I29).

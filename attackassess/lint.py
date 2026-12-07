@@ -1807,6 +1807,16 @@ def check_14(x, out):
             out.add(14, "a temporary-measure step is for no row of the input")
 
 
+def _period_end(x, per):
+    """(the latest usable date, the period's end): the end is `None` with no usable date and where the sum would pass the
+    year 2999 (design 1.3: a `date-out-of-range` default, never an error)."""
+    c_asof = x.inp.clear.doc.get("as_of") if x.inp.clear.given else None
+    dates = [d for d in (x.p.get("as_of"), c_asof) if valid_date(d)]
+    best = max(dates) if dates else None
+    days = _d(per).get("days")
+    return best, (add_days(best, days if _isint(days) else x.inp.days) if best else None)
+
+
 def check_15(x, out):
     inp = x.inp
     per = x.p.get("period")
@@ -1829,10 +1839,7 @@ def check_15(x, out):
         out.add(15, "period.days is not what the input gives (%s, want %s)" % (sh(days), inp.days))
     if per.get("ends_when") != ENDS_WHEN:
         out.add(15, "period.ends_when is not the fixed sentence")
-    c_asof = inp.clear.doc.get("as_of") if inp.clear.given else None
-    dates = [d for d in (x.p.get("as_of"), c_asof) if valid_date(d)]
-    best = max(dates) if dates else None
-    want = add_days(best, days if _isint(days) else inp.days) if best else None
+    best, want = _period_end(x, per)
     if per.get("not_before") != want:
         out.add(15, "period.not_before is not the latest usable date plus the days")
     pw, pa = list(map(hk, _l(per.get("watched")))), list(map(hk, _l(per.get("also_watch"))))
@@ -2449,7 +2456,7 @@ def _count(v):
 
 
 DEFAULT_WORDS = ("no-input", "hash-not-verified", "pair-not-verified", "no-date", "monitor-days", "severity",
-                 "undetected-not-stated", "non-text-dropped")
+                 "undetected-not-stated", "non-text-dropped", "date-out-of-range")
 OTHER_DEFAULTS = ("no-handover", "attack-version")
 
 
@@ -2474,6 +2481,10 @@ def _expected_defaults(x):
             want.add("undetected-not-stated")
     if inp.nontext:
         want.add("non-text-dropped")
+    if inp.period and isinstance(x.p.get("period"), dict):
+        best, end = _period_end(x, x.p["period"])
+        if best is not None and end is None:
+            want.add("date-out-of-range")
     return want
 
 
@@ -2496,6 +2507,9 @@ def check_defaults(x, out):
     for r in have.get("non-text-dropped", []):
         if r.get("used") != x.inp.nontext:
             out.add(29, "the non-text-dropped row does not say how many were dropped")
+    for r in have.get("date-out-of-range", []):
+        if r.get("used") != "no date":
+            out.add(29, "the date-out-of-range row does not say that no date is used")
 
 
 def check_29(x, out):

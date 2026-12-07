@@ -2579,5 +2579,62 @@ class WithheldClasses(unittest.TestCase):
         self.assertEqual(lint.read_text("Verify the sha\u200bre")[:3], ("[withheld: obscured]", False, True))
 
 
+class DateOutOfRange(Served):
+    """A period that would end after the year 2999 has no date and a `date-out-of-range` default, never an error
+    (design 1.3, I15, I29)."""
+
+    def made(self, as_of, days=30):
+        clear = copy.deepcopy(P.inputs()[0])
+        clear["handover"]["assess"]["monitor"]["days"] = days
+        clear = P.seal(clear)
+        harden = P.harden_doc(clear)
+        return P.build(clear, harden, as_of=as_of), clear, harden
+
+    def lines(self, plan, clear, harden):
+        return [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
+
+    def rows(self, plan):
+        return [d for d in plan["defaults"] if d["what"] == "date-out-of-range"]
+
+    def test_a_period_past_2999_is_null_with_one_default_row_and_is_clean(self):
+        plan, clear, harden = self.made("2999-12-31")
+        self.assertIsNone(plan["period"]["not_before"])
+        self.assertIsNone(plan["handover"]["clear"]["not_before"])
+        self.assertEqual(len(self.rows(plan)), 1)
+        self.assertEqual(self.lines(plan, clear, harden), [])
+
+    def test_the_last_usable_end_is_a_date_and_has_no_row(self):
+        plan, clear, harden = self.made("2999-12-01")
+        self.assertEqual(plan["period"]["not_before"], "2999-12-31")
+        self.assertEqual(self.rows(plan), [])
+        self.assertEqual(self.lines(plan, clear, harden), [])
+        plan, clear, harden = self.made("2999-12-02")
+        self.assertIsNone(plan["period"]["not_before"])
+        self.assertEqual(self.lines(plan, clear, harden), [])
+
+    def test_the_break_of_each_part_is_refused(self):
+        plan, clear, harden = self.made("2999-12-31")
+
+        def refused(mutate, inv):
+            bad = copy.deepcopy(plan)
+            mutate(bad)
+            got = self.lines(P.seal(bad), clear, harden)
+            self.assertTrue(any(x.startswith("I%02d " % inv) for x in got), (inv, got[:5]))
+        refused(lambda b: b["defaults"].remove(self.rows(b)[0]), 29)
+        refused(lambda b: self.rows(b)[0].update(used="3000-01-30"), 29)
+        refused(lambda b: b["period"].update(not_before="3000-01-30"), 1)
+        refused(lambda b: (b["period"].update(not_before="2999-12-31"), b["handover"]["clear"].update(not_before="2999-12-31")), 15)
+        refused(lambda b: b["defaults"].append(dict(self.rows(b)[0])) or b["defaults"].append(dict(self.rows(b)[0])), 29)
+        ok, c2, h2 = self.made("2026-12-02")
+        ok["defaults"].append(copy.deepcopy(self.rows(plan)[0]))
+        got = self.lines(P.seal(ok), c2, h2)
+        self.assertTrue(any(x.startswith("I29 ") for x in got), got[:5])
+
+    def test_no_period_and_no_usable_date_give_no_row(self):
+        plan, clear, harden = self.made(None)
+        self.assertEqual(self.rows(plan), [])
+        self.assertEqual(self.lines(plan, clear, harden), [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -219,7 +219,11 @@ def _raw(doc, written):
 def _date_add(date, days):
     y, m, d = int(date[:4]), int(date[5:7]), int(date[8:])
     import datetime
-    return (datetime.date(y, m, d) + datetime.timedelta(days=days)).isoformat()
+    try:
+        out = datetime.date(y, m, d) + datetime.timedelta(days=days)
+    except OverflowError:
+        return None
+    return out.isoformat() if out.year <= 2999 else None       # a usable year is 2000 to 2999 (design 1.3)
 
 
 def _kind_text(kind):
@@ -419,6 +423,10 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
                   "also_watch": list(also), "exit": [s["id"] for s in exit_steps], "close": "decision:close"}
         usable = [d for d in (as_of, cl.get("as_of")) if d]
         period["not_before"] = _date_add(max(usable), days) if usable else None
+        if usable and period["not_before"] is None:
+            defaults.append({"what": "date-out-of-range", "used": "no date",
+                             "why": "the period would end after the year 2999",
+                             "closes": "an earlier date or a shorter period"})
     if hd:
         meas, held = {}, set()
         for i, m in enumerate(hd.get("measures", [])):
