@@ -1311,6 +1311,19 @@ def _expected_for(x, claim):
     return []
 
 
+def _expected_why(x, claim, exp):
+    """The `not_assessed` word of a claim of the register: the reason the input gives for its having no check, or None."""
+    inp, src = x.inp, claim.get("source")
+    tgt = hk(claim.get("target"))
+    if src == "harden:not-planned":
+        return inp.not_planned.get(tgt)
+    if src in ("clear:undetected", "harden:assess") and tgt in inp.unknown_ids:
+        return "unknown-id"
+    if exp and any(x.item_effect(item) != "read-only" for item, _ in exp):
+        return "changes-a-system"
+    return None
+
+
 def check_07(x, out):
     p = x.p
     inp = x.inp
@@ -1350,6 +1363,8 @@ def check_07(x, out):
             out.add(7, "steps[] of claim %s is not the steps that name it" % sh(cid))
         if why is not None and not any(r.get("why") == why for r in rows):
             out.add(7, "claim %s says it is not assessed and no row says why" % sh(cid))
+        if why != _expected_why(x, c, exp):
+            out.add(7, "claim %s says %s for not_assessed and the input gives another reason" % (sh(cid), sh(why)))
         if c.get("source") == "harden:not-planned":
             if steps or (not rows and why is None):
                 out.add(7, "a claim of a mitigation HARDEN did not plan has a step or no row")
@@ -1482,7 +1497,9 @@ def _check_labels(x, out):
                     or s.get("scope") != {"environment": "as-agreed", "entities": [], "cut": 0} \
                     or s.get("approver") != "incident-lead" or s.get("unknown") != [] or s.get("proves") is not None \
                     or s.get("pass") is not None or s.get("fail") is not None or s.get("cadence") is not None \
-                    or s.get("due") is not None or s.get("status") is not None or s.get("second") is not None:
+                    or s.get("due") is not None or s.get("status") is not None or s.get("second") is not None \
+                    or s.get("proves_note") is not None or s.get("how") is not None or s.get("reversible") is not None \
+                    or s.get("labels_defaulted") != [] or s.get("after") is None or s.get("action_effect") != "read-only":
                 out.add(8, "the hand-back step is not the fixed one of 5.4")
             continue
         c = x.claim_of(s)
@@ -1706,7 +1723,8 @@ def check_15(x, out):
     want = add_days(best, days if _isint(days) else inp.days) if best else None
     if per.get("not_before") != want:
         out.add(15, "period.not_before is not the latest usable date plus the days")
-    if set(map(hk, _l(per.get("watched")))) != inp.watched_main or set(map(hk, _l(per.get("also_watch")))) != inp.watched_also:
+    pw, pa = list(map(hk, _l(per.get("watched")))), list(map(hk, _l(per.get("also_watch"))))
+    if len(pw) != len(set(pw)) or len(pa) != len(set(pa)) or set(pw) != inp.watched_main or set(pa) != inp.watched_also:
         out.add(15, "period.watched and also_watch are not the kept entities of their own lists of the input")
     ex = sorted(s["id"] for s in x.steps if s.get("item") == "sustain:exit" and isinstance(s.get("id"), str))
     if sorted(_l(per.get("exit")), key=str) != ex:

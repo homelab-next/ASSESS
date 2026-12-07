@@ -28,6 +28,26 @@ _ALLOWED = [re.compile(x + "$") for x in ALLOWED]
 PACKED = ("whole", "undetected-not-stated") if FULL else ("whole",)
 
 
+# Paths whose value is a free text of the planner, a harmless order, or a label the design leaves to the planner. Each
+# is held by the whole-plan comparison (I22) alone; every other value of the plan is checked against the input, the
+# library, or the design's fixed sentences, so a planner with the same bug in its plain plan is still refused.
+HOLDS_ONLY_THROUGH_I22 = frozenset((
+    # orders of lists (the bytes are the planner's; the content is checked)
+    "/claims", "/claims/#/steps", "/decisions", "/edges", "/steps", "/steps/#/after", "/steps/#/evidence",
+    "/not_assessed",
+    "/handover/clear/exit", "/handover/harden", "/handover/hunt", "/period/exit", "/incomplete", "/defaults",
+    # texts of ASSESS's own: the item's `do`, `title`, `pass`, `fail`, an evidence `what` are compared when the caller
+    # passes `items`; a decision's question and options, an edge's reason, the rows' free words are screened (I23, I24)
+    "/steps/#/do", "/steps/#/title", "/steps/#/pass", "/steps/#/fail", "/steps/#/evidence/#/what",
+    "/steps/#/proves_note", "/steps/#/cadence/why", "/steps/#/because", "/steps/#/labels_defaulted",
+    "/steps/#/unknown", "/decisions/#/question", "/decisions/#/options", "/decisions/#/options/#/answer",
+    "/decisions/#/options/#/means", "/decisions/#/options/#/unblocks", "/decisions/#/blocks",
+    "/decisions/#/informed_by", "/edges/#/why", "/defaults/#/why", "/defaults/#/closes", "/defaults/#/used",
+    "/incomplete/#/also", "/incomplete/#/lacks", "/incomplete/#/target", "/not_assessed/#/nearest",
+    "/not_assessed/#/nearest/#", "/period/days_source", "/claims/#/kind", "/version",
+))
+
+
 def shape(path):
     return "/" + "/".join("#" if isinstance(k, int) else k for k in path)
 
@@ -147,6 +167,33 @@ class LeafMutation(unittest.TestCase):
             total += tried
             self.assertEqual(gaps, [], name)
         self.assertGreater(total, 1000)
+
+    def test_what_holds_only_through_the_plain_plan_is_the_short_list_below(self):
+        """The planner has the same bug in its plain plan (plain = the mutated plan): every change that still lints
+        clean is on HOLDS_ONLY_THROUGH_I22, a list of shapes with the reason each is free of the input and the library."""
+        found = {}
+        for name, (plan, clear, harden, kw) in sorted(P.scenarios().items()):
+            if not FULL and name not in ("whole", "incomplete", "hostile", "empty", "undetected-not-stated"):
+                continue
+            base = set(self.lines(plan, clear, harden, plan, kw))
+            rng = random.Random("shared/%s/%d" % (name, SEED))
+            for path in pick(plan, rng, lambda path: shape(path) == "/sha256"):
+                for label, doc in mutations(plan, path):
+                    doc = resealed(doc)
+                    if not set(self.lines(doc, clear, harden, doc, kw)) - base:
+                        found.setdefault(shape(path), set()).add(label.split(" ")[0])
+        free = {k for k in found if k not in HOLDS_ONLY_THROUGH_I22}
+        self.assertEqual(sorted(free), [], {k: sorted(found[k]) for k in free})
+        # a harmless re-ordering is the only thing free on every list the input or the design fixes
+        for key in ("/steps/#/pass", "/steps/#/fail", "/steps/#/do", "/steps/#/title"):
+            self.assertIn(key, HOLDS_ONLY_THROUGH_I22)
+        # and the list holds nothing that the input or the design states
+        for key in ("/steps/#/approver", "/steps/#/scope/entities", "/steps/#/scope/environment", "/steps/#/not_before",
+                    "/steps/#/ref/item_sha256", "/steps/#/ref/id", "/steps/#/ref/library", "/steps/#/phase",
+                    "/steps/#/proves", "/steps/#/gate", "/steps/#/status", "/input/clear/incomplete",
+                    "/input/clear/record_confirmed", "/input/harden/weakest", "/library", "/stop", "/min_status",
+                    "/edges/#/rule", "/edges/#/kind", "/handover/clear/steps", "/period/days", "/period/watched/#"):
+            self.assertNotIn(key, HOLDS_ONLY_THROUGH_I22)
 
     def test_only_what_a_pack_may_add_is_free_in_a_plan_with_a_pack(self):
         total = 0
