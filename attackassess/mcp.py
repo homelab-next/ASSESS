@@ -23,7 +23,7 @@ import time
 import traceback
 from collections import Counter, deque
 
-from . import __version__, cli, contract, describe, render, status
+from . import __version__, cli, context, contract, describe, render, status
 from . import serve as serving
 from .files import DATA
 from .library import Library, UnknownId, UnknownPlatform, UnknownSection
@@ -141,7 +141,7 @@ def _check_min_status(arguments):
 
 class Tools:
     def __init__(self, data_dir, private=False, flag=None):
-        """private: whether the answers may hold more than the package's own data. flag: the --context value, kept but never used."""
+        """private: whether the answers may hold more than the package's own data. flag: the --context value; the server's environment names the folder, never a tool's argument."""
         self.library, self.private = Library(data_dir), private
         self.flag = flag
         self._words = None
@@ -269,9 +269,11 @@ class Tools:
             if arguments.get("harden_plan") is not None else None
         as_of = _check_as_of(arguments)
         min_status = _check_min_status(arguments)
+        folder = context.find(self.flag, os.environ)
+        pack = context.read(folder, self.library, self.library.screen) if folder is not None else None
         try:
             built_plan, verdict, lines = serving.build(
-                self.library, clear_bytes, harden_bytes, as_of=as_of, min_status=min_status)
+                self.library, clear_bytes, harden_bytes, as_of=as_of, min_status=min_status, pack=pack)
         except BadInput as error:
             raise ToolError(str(error), private=True) from None
         if built_plan is None:

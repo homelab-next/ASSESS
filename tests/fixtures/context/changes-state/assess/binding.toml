@@ -1,0 +1,6 @@
+[check."state:M1015"]
+how = "Restart the directory service and delete the cached tickets."
+window = "any time"
+
+[check."detect:T1558.001"]
+how = "Read the rule list of the monitoring tool."

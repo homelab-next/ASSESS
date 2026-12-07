@@ -1,0 +1,5 @@
+[check."state:M9999"]
+how = "Read the thing."
+
+[check."detect:T1558.001"]
+how = "Read the rule list of the monitoring tool."

@@ -47,6 +47,49 @@ def _cell(value):
     return " ".join(str(value).split())
 
 
+SHOWN = 20          # entities of a scope named on the page; the JSON has them all
+
+
+def _step_lines(step):
+    """What a check is looked at on, how often, and (with a private folder) how, when and by whom: data under its own label."""
+    out = []
+    scope = step["scope"]
+    if scope["entities"]:
+        shown = ", ".join(_cell(e) for e in scope["entities"][:SHOWN])
+        more = len(scope["entities"]) - SHOWN
+        out.append(f"- scope ({_cell(scope['environment'])}): {shown}" + (f" and {more} more" if more > 0 else "")
+                   + (f"; {scope['cut']} more were cut at the cap" if scope["cut"] else ""))
+    if step["cadence"] is not None:
+        out.append(f"- again: {_cell(step['cadence']['why'])}")
+    if step["due"] is not None:
+        out.append(f"- due: {_cell(step['due'])}")
+    for key, label in (("how", "how"), ("window", "window"), ("approver_holder", "held by")):
+        if step.get(key) is not None:
+            out.append(f"- {label} (data, from the private folder): {json.dumps(step[key], ensure_ascii=False)}")
+    return out
+
+
+def _period_lines(document):
+    period = document.get("period")
+    if period is None:
+        return []
+    out = ["## Monitoring period", "", f"- {_cell(period['ends_when'])}",
+           f"- {period['days']} days ({_cell(period['days_source'])}); the date: {_cell(period['not_before'] or 'none, no input gave a date')}"]
+    out += [f"- watched: {', '.join(_cell(e) for e in period['watched'])}"] if period["watched"] else []
+    out += [f"- watched by no step of the response: {', '.join(_cell(e) for e in period['also_watch'])}"] if period["also_watch"] else []
+    return out + [""]
+
+
+def _context_lines(block):
+    """What the private folder gave, and what was left out of it; a pack's text is shown as data."""
+    if block is None:
+        return []
+    out = ["", "## Private context", "", f"- fit: {_cell(block['fit'])}"]
+    for key in ("used", "defaults", "refused", "unused", "notes"):
+        out += [f"- {key}: {_cell(line)}" for line in block[key]]
+    return out
+
+
 def plan_text(document, notes=()):
     """The Markdown of a plan: the no-result sentence first, then what was left out or could not be read, then each check with
     the claim it came from shown as data beside it, then the decisions. A withheld claim is shown as withheld."""
@@ -60,6 +103,7 @@ def plan_text(document, notes=()):
             f"weakest item status: {document['standing']['weakest']}.", ""]
     if document["defaults"]:
         out += ["## Defaults used", ""] + [f"- {_cell(d['what'])}: {_cell(d['used'])}" for d in document["defaults"]] + [""]
+    out += _period_lines(document)
     out += ["## Checks, in order", ""]
     for step in document["steps"]:
         out.append(f"### {_cell(step['id'])}  (wave {step['wave']})")
@@ -73,6 +117,7 @@ def plan_text(document, notes=()):
         if step["not_before"] is not None:
             nb = step["not_before"]
             out.append(f"- not before: {_cell(nb['step'] or 'the whole of the plan it came from')} ({_cell(nb['library'])})")
+        out += _step_lines(step)
         if step["evidence"]:
             out.append("- evidence: " + ", ".join(f"{_cell(e['id'])}{'*' if e['required'] else ''}" for e in step["evidence"]))
         out.append("")
@@ -85,5 +130,6 @@ def plan_text(document, notes=()):
         out += [f"- {_cell(r['subject'])}: {_cell(r['why'])}" for r in document["not_assessed"]] + [""]
     out += [f"## Stop", ""] + [f"- {_cell(r['when'])}: halts {_cell(r['halts'])}; then {_cell(r['then'])}" for r in document["stop"]]
     out += ["", f"{_cell(document['handover']['lessons']['says'])}"]
+    out += _context_lines(document.get("context"))
     out += [f"note: {_cell(n)}" for n in notes]
     return "\n".join(out) + "\n"

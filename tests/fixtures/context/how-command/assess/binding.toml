@@ -1,0 +1,2 @@
+[check."detect:T1558.001"]
+how = "Run get-rules --list on the monitoring host and read the output."

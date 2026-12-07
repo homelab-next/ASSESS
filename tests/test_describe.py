@@ -57,7 +57,7 @@ class Document(unittest.TestCase):
         self.assertEqual(self.said["exit"].keys(), {"0", "1", "2", "3"})
         self.assertEqual(self.said["limits"]["list"], 200)
         self.assertEqual(self.said["context"]["folder"], "assess")
-        self.assertIs(self.said["context"]["built"], False)
+        self.assertIs(self.said["context"]["built"], True)
 
     def test_the_schemas_and_commands_of_a_later_stage_are_listed_only_when_their_code_exists(self):
         from pathlib import Path

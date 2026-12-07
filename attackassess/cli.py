@@ -14,7 +14,7 @@ import re
 import sys
 import traceback
 
-from . import contract, render, results, serve, status, text
+from . import context, contract, render, results, serve, status, text
 from .library import Library, UnknownId, UnknownPlatform, UnknownSection
 from .intake import MAX_BYTES
 from .model import KINDS, SECTIONS, STATUSES, BadInput, Rejected
@@ -238,7 +238,9 @@ def refused(command, lines, wants, private=True):
 
 def run_plan(library, args, private):
     clear, harden = inputs_of(args)
-    document, verdict, lines = serve.build(library, clear, harden, as_of=args.as_of, min_status=args.min_status)
+    folder = context.find(args.context, os.environ)
+    pack = context.read(folder, library, library.screen) if folder is not None else None
+    document, verdict, lines = serve.build(library, clear, harden, as_of=args.as_of, min_status=args.min_status, pack=pack)
     wants = args.json or args.format == "json"
     if document is None:
         return None, refused("plan", lines, args.json)
@@ -498,6 +500,7 @@ def parser(kind=argparse.ArgumentParser):
     made.add_argument("--from", dest="source", help="a clear-plan/1 file")
     made.add_argument("--harden", help="a harden-plan/1 file")
     made.add_argument("--format", choices=("md", "json"), default="md")
+    made.add_argument("--context", help="the private folder (its assess/ part), else FAMILY_PRIVATE_DIR; \"\" is none")
     inputs(made)
     linted = add("lint", "judge a plan against the inputs it was made from")
     linted.add_argument("plan")

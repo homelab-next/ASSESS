@@ -111,9 +111,9 @@ COMMANDS = (
 # the MCP server's tools, each with the command it answers as
 TOOLS = ("describe", "find", "gaps", "get", "lint", "list", "plan")
 
-# design 8: what the private folder will give. Not read by any command of this stage.
+# design 8: what the private folder gives; only `plan` reads it.
 CONTEXT = {
-    "flag": "--context", "variable": "FAMILY_PRIVATE_DIR", "folder": "assess", "read_by": ["plan"], "built": False,
+    "flag": "--context", "variable": "FAMILY_PRIVATE_DIR", "folder": "assess", "read_by": ["plan"], "built": True,
     "reads": ["assess/binding.toml"],
     "capabilities": [
         {"read": "check.<item id>.how, .window", "gives": "shown on the steps of that item as how and window",

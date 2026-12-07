@@ -10,7 +10,7 @@ is added, no step is taken out and no edge dropped.
 
 import hashlib
 
-from . import intake, lint, plan, rules as rules_module
+from . import context, intake, lint, plan, rules as rules_module
 from .intake import CLEAR_SCHEMA, HARDEN_SCHEMA, HandOver
 
 CLEAN, INCOMPLETE, REFUSED = "clean", "incomplete", "refused"
@@ -85,8 +85,27 @@ def build(library, clear_raw=None, harden_raw=None, *, as_of=None, min_status="d
         first = _made(handover, library, rules, as_of, least, [(m.target, m.lacks) for m in missing])
         lines = _judge(first, clear, harden, first, library, rules, held)
     verdict = lint.verdict(lines)
+    if pack is not None and verdict in (CLEAN, INCOMPLETE):
+        first, lines, verdict = _with_pack(first, pack, clear, harden, library, rules, held, lines, verdict)
     lines = [str(l)[:LINE_CAP] for l in lines]
     return (first if verdict in (CLEAN, INCOMPLETE) else None), verdict, lines
+
+
+def _with_pack(plain, pack, clear, harden, library, rules, held, lines, verdict):
+    """(the plan, its lines, its verdict) with the pack laid over the plain plan and judged against it. A pack never refuses a
+    plan: where the linter refuses the plan made with it, the pack is left out, and the plan says so in `context.refused`."""
+    laid = context.lay(plain, pack)
+    judged = _judge(laid, clear, harden, plain, library, rules, held)
+    if lint.verdict(judged) != REFUSED:
+        return laid, judged, lint.verdict(judged)
+    empty = context.Pack()
+    empty.unused = list(pack.unused)
+    empty.refused = ["the whole pack: the plan made with it did not pass the linter, so the pack is left out"]
+    laid = context.lay(plain, empty)
+    judged = _judge(laid, clear, harden, plain, library, rules, held)
+    if lint.verdict(judged) == REFUSED:
+        return plain, lines, verdict
+    return laid, judged, lint.verdict(judged)
 
 
 def lint_plan(document, clear_raw, harden_raw, library, *, as_of=None, min_status="drafted"):

@@ -471,9 +471,9 @@ class Environment(unittest.TestCase):
                     for named in (self.PACK, self.OTHER, "pack-folder", "other-folder"):
                         self.assertNotIn(named, text)
                 self.assertEqual(got[0]["structuredContent"]["schema"], "assess-plan/1")
-                # the plan command is given the same environment: what it prints is what the tool serves
+                # the plan command is given the same flag and environment: what it prints is what the tool serves
                 given = files(clear=clear_doc(SMALL))
-                code, out, _ = run("plan", "--from", str(given["clear"]), "--as-of", AS_OF, "--json", env=env)
+                code, out, _ = run("plan", "--from", str(given["clear"]), "--as-of", AS_OF, "--json", *args, env=env)
                 self.assertEqual((code, contract.dumps(got[0]["structuredContent"])), (0, out))
                 self.assertEqual(got[1]["structuredContent"]["data"]["verdict"], "clean")
                 self.assertTrue(got[0]["_meta"]["private"] and got[1]["_meta"]["private"])

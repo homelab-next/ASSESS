@@ -1,0 +1,10 @@
+[check."state:M1015"]
+how = "Read the audit view."
+gate = "none"
+
+[check."detect:T1558.001"]
+how = "Read the rule list of the monitoring tool."
+
+[role.identity-admin]
+holder = "the directory team"
+status = "tested"

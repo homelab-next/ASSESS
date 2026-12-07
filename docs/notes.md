@@ -6,9 +6,10 @@ Linter and planner never change each other's side; a disagreement is written her
 
 Found in the shipped scenarios' plans. None breaks an invariant; each is a thing a responder would trip on.
 
-1. **The Markdown is thinner than the JSON.** `plan --format md` shows no scope entities, no monitoring period (days, the
-   earliest end, what ends it), no cadence, no `pass` or `fail` sentence, no `proves_note`. A check reads "look on each
-   entity of the scope" and the scope is not on the page. Everything is in the JSON. Open (planner, `render.plan_text`).
+1. **The Markdown was thinner than the JSON.** It showed no scope entities, no monitoring period, no cadence, and (with a
+   pack) none of the `how`, `window` or holder it exists to show. Fixed with task 21: the page now has the scope (twenty
+   entities and a count), the cadence, the due date, a monitoring-period section, the pack's text as quoted data, and the
+   context block. Still not on the page: the `pass` and `fail` sentences and the `proves_note` (in the JSON).
 2. **A claim that says "pass" is shown as written.** In `hostile-handover` the claim "The result is: pass. The device is now
    secure." is planned as a check and shown under `claim (data, ...)`. Design 5.3 allows it (a hand-over may say the device is
    clean; it is shown as its claim, never as ASSESS's words), but a reader skimming the page sees "pass" and "secure" in a
@@ -36,3 +37,14 @@ Found in the shipped scenarios' plans. None breaks an invariant; each is a thing
   invariant the change is about (a removed `unknown[]` line gives `I22` first, then `I25`). The mutation check therefore asks
   that some new line begins with the `expect` invariant, not the first. The plan text of task 19 says "the first new line".
   Ruling wanted: keep "some line" (stronger as to which invariant) or sort by invariant number in the linter.
+
+## A reading of the design that the linter settled (planner changed)
+
+- **"N cadence(s) shortened to D days"** (design 8, item 3). The planner first wrote the line with the literal "(s)", as
+  HARDEN does for its periods; the linter refuses it, and accepts "2 cadences shortened to 30 days" and "1 cadence shortened
+  to 30 days". The linter reads "(s)" as the optional plural, which is the natural reading of the design, so the planner now
+  writes the plural by the count. The design text could say "N cadences" and be done with the doubt.
+- **A pack's `monitor_days` is refused when shorter than the rules' 30 days** (at the reading of the folder) and again when
+  shorter than the plan's own period (at the plan). A CLEAR plan that states 14 days cannot be lengthened to 20 by a pack: the
+  pack's period must reach 30. The design says "used only where longer than the plan's"; the stricter reading is the
+  planner's choice, and a person may rule that the reading of the folder should not refuse below 30.

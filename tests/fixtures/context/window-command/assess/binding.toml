@@ -1,0 +1,3 @@
+[check."state:M1015"]
+how = "Read the audit view."
+window = "after the run of sudo make-window --now"

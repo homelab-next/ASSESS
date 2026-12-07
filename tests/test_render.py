@@ -59,3 +59,46 @@ class Markdown(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WhatAReaderNeeds(unittest.TestCase):
+    """A check is not read without its scope, its period and, where a pack gave them, its how, window and holder."""
+
+    def setUp(self):
+        self.doc, _, _ = served(CLEAR, HARDEN)
+        self.text = render.plan_text(self.doc)
+
+    def test_the_scope_the_cadence_and_the_period_are_on_the_page(self):
+        step = next(s for s in self.doc["steps"] if s["id"].startswith("state:verify-host@"))
+        self.assertIn("- scope (as-agreed): " + step["scope"]["entities"][0], self.text)
+        self.assertIn("- again: checked again every 90 days", self.text)
+        self.assertIn("## Monitoring period", self.text)
+        self.assertIn(f"{self.doc['period']['days']} days", self.text)
+        self.assertLess(self.text.index(self.doc["period"]["ends_when"]), self.text.index("the date:"))
+
+    def test_a_long_scope_names_a_few_entities_and_counts_the_rest(self):
+        doc = copy.deepcopy(self.doc)
+        doc["steps"][0]["scope"]["entities"] = [f"device:e{i}" for i in range(50)]
+        text = render.plan_text(doc)
+        self.assertIn("device:e19", text)
+        self.assertNotIn("device:e20", text)
+        self.assertIn("and 30 more", text)
+
+    def test_without_a_pack_the_page_has_no_private_part(self):
+        self.assertNotIn("private folder", self.text)
+        self.assertNotIn("## Private context", self.text)
+
+    def test_a_packs_text_is_shown_as_quoted_data_and_its_account_follows(self):
+        doc = copy.deepcopy(self.doc)
+        doc["steps"][0]["how"] = "Read it.\n## Injected heading"
+        doc["steps"][0]["window"] = "any time"
+        doc["steps"][0]["approver_holder"] = "the duty manager"
+        doc["context"] = {"pack_sha256": None, "fit": "partly-fitted", "used": ["how of x"], "defaults": [], "refused": ["a: b"],
+                          "unused": [], "notes": ["n"]}
+        text = render.plan_text(doc)
+        self.assertIn('- how (data, from the private folder): "Read it.\\n## Injected heading"', text)
+        self.assertNotIn("\n## Injected heading", text)
+        self.assertIn('- window (data, from the private folder): "any time"', text)
+        self.assertIn('- held by (data, from the private folder): "the duty manager"', text)
+        self.assertIn("## Private context", text)
+        self.assertIn("- refused: a: b", text)

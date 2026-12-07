@@ -266,6 +266,14 @@ class Rules:
                 return max(self._monitor["least_days"], days // 2) if self.halves(severity) else days
         return None
 
+    def longest_cadence(self):
+        """The longest cadence the rules give any item, before severity halves it."""
+        return max(days for _, days in self._cadence)
+
+    def most_days(self):
+        """The longest monitoring period a document may state (longer is capped at it)."""
+        return self._monitor["most_days"]
+
     def monitor_days(self, value=ABSENT):
         """(days, source): 30 `default` where the input has none, `stated` for a whole number from 1 to 3650, 3650 `capped` for
         a whole number over it (never read as shorter than stated), else 90 `damaged` (a boolean, a float, a text, `None` and

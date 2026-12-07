@@ -120,7 +120,7 @@ def severity_of(handover):
 
 
 def build(handover, library, rules, *, as_of=None, min_status="drafted", pack=None):
-    """The unsealed plan (a dict with no `sha256`) of a `HandOver`. `pack` is not read in this slice and is ignored."""
+    """The unsealed plan (a dict with no `sha256`) of a `HandOver`. `pack` is not read here: the pack is laid over the plain plan by `context.lay` (design 8), and the linter judges the two together."""
     return _Planner(handover, library, rules, as_of, clamp(min_status)).run()
 
 

