@@ -72,10 +72,11 @@ class Screen:
     def __init__(self, rows):
         self.rows = rows
 
-    def classes(self, text, field="input"):
+    def classes(self, text, field="input", hidden=False):
         """The classes the text falls in, in reading order, as a tuple: () for a text that is plainly none. Every pattern
         is matched on the text as the linter reads it (`text.shape_text`) and on a stronger reading of it, so that the
-        reader withholds at least what the linter refuses. field="how" adds `changes-state`."""
+        reader withholds at least what the linter refuses. field="how" adds `changes-state`. hidden: a format character was
+        taken out of the text by the one-line reading, so it is `obscured`."""
         if field not in FIELDS:
             raise ValueError(f"no field {str(field)[:40]!r}; valid: {', '.join(FIELDS)}")
         if not isinstance(text, str):
@@ -88,14 +89,14 @@ class Screen:
                 continue
             if any(pattern.search(form) for form in forms):
                 found.add(cls)
-        if mixed:                                    # a word of two scripts hides what it says: held, not accepted
+        if mixed or hidden:                                    # a word of two scripts hides what it says: held, not accepted
             found.add("obscured")
         return tuple(c for c in CLASSES + HOW_ONLY if c in found)
 
-    def withheld(self, text, field="input"):
+    def withheld(self, text, field="input", hidden=False):
         """(the text as it may be shown, the class that withheld it or None): a text that holds a class is replaced by
         `[withheld: <class>]`."""
-        found = self.classes(text, field)
+        found = self.classes(text, field, hidden)
         if found:
             return f"[withheld: {found[0]}]", found[0]
         return text, None

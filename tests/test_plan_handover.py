@@ -102,5 +102,25 @@ class Determinism(unittest.TestCase):
             self.assertEqual(plan, expected, seed)
 
 
+class Obscured(unittest.TestCase):
+    """A mixed-script claim and a claim with a zero-width character are served, withheld as `obscured`, and the linter agrees."""
+
+    def serve_claim(self, claim):
+        clear = copy.deepcopy(CLEAR)
+        clear["handover"]["assess"]["claims"].append({"claim": claim, "target": "device:x", "after_step": None})
+        doc, verdict, lines = served(seal(clear), HARDEN)
+        self.assertIsNotNone(doc, lines)
+        self.assertIn(verdict, ("clean", "incomplete"))
+        return doc
+
+    def test_a_mixed_script_claim_is_withheld_as_obscured(self):
+        doc = self.serve_claim("A user may sh\u0430re the folder.")
+        self.assertIn("[withheld: obscured]", [c["text"] for c in doc["claims"]])
+
+    def test_a_claim_with_a_zero_width_character_is_withheld_as_obscured(self):
+        doc = self.serve_claim("The user may share\u200b the folder.")
+        self.assertIn("[withheld: obscured]", [c["text"] for c in doc["claims"]])
+
+
 if __name__ == "__main__":
     unittest.main()

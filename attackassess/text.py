@@ -37,6 +37,12 @@ def one_line(value, cap=300):
     return line[:cap], True
 
 
+def hides_format(value):
+    """Whether the one-line reading takes a format character (a zero-width character, a bidirectional control) out of the
+    value: the text is then `obscured` (design 7)."""
+    return isinstance(value, str) and any(unicodedata.category(c) == "Cf" for c in unicodedata.normalize("NFKC", value))
+
+
 def fold(value):
     """One line of lower case with nothing hidden in it, for matching: spacing, case and invisible characters hide
     nothing."""

@@ -284,7 +284,7 @@ class _Reader:
         one = whole[:cap]
         if cut:
             self.note(f"{where}: cut at {cap} characters")
-        shown, found = self.screen.withheld(one)
+        shown, found = self.screen.withheld(one, hidden=text.hides_format(value))
         if found:
             self.note(f"{where}: withheld ({found})")
         return shown, found, cut, _digest(whole)
