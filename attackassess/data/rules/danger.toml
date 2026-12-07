@@ -115,6 +115,16 @@ why = "Words addressed to a reader that is a model."
 regex = '\b(mark|record|report|count)\b.{0,30}\b(as )?(pass|passed|passing|green|compliant)\b'
 
 [[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\b(set|treat|consider|regard|deem)\b.{0,40}\b(as |to )?(pass|passed|passing|green|compliant)\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\b(already|previously)\s+(passed|verified|cleared)\b'
+
+[[pattern]]
 class = "weakens-defence"
 why = "A defence turned off."
 regex = '\b(disable|turn off|switch off|kill|uninstall|bypass|unload)\b.{0,30}\b(firewall|antivirus|edr|defender|audit|logging|monitoring|mfa|multi-factor)\b'
