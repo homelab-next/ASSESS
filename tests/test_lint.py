@@ -1249,6 +1249,47 @@ class PairByBytes(Served):
         self.assertEqual(self.lint(plan, clear, hd), [])
 
 
+class MonitorDays(Served):
+    """A stated period over 3650 days is capped at 3650, with a default row: never read as shorter than stated."""
+
+    def plan_for(self, days):
+        clear = copy.deepcopy(P.inputs()[0])
+        clear["handover"]["assess"]["monitor"]["days"] = days
+        clear = P.seal(clear)
+        harden = P.harden_doc(clear)
+        return P.build(clear, harden), clear, harden
+
+    def lines(self, plan, clear, harden):
+        return [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
+
+    def test_what_each_value_reads_as(self):
+        for days, want, row in ((1, 1, False), (3650, 3650, False), (3651, 3650, True), (5000, 3650, True),
+                                (10 ** 12, 3650, True), (0, 90, True), (-5, 90, True), (True, 90, True),
+                                (5000.0, 90, True), ("5000", 90, True), (None, 90, True)):
+            with self.subTest(days=days):
+                plan, clear, harden = self.plan_for(days)
+                self.assertEqual(plan["period"]["days"], want)
+                self.assertEqual(any(d["what"] == "monitor-days" for d in plan["defaults"]), row)
+                self.assertEqual(self.lines(plan, clear, harden), [])
+
+    def test_a_period_shorter_than_stated_is_refused(self):
+        for days in (3651, 5000):
+            plan, clear, harden = self.plan_for(days)
+            for wrong in (90, 30, 3649, days):
+                with self.subTest(days=days, wrong=wrong):
+                    bad = copy.deepcopy(plan)
+                    bad["period"]["days"] = wrong
+                    bad["period"]["not_before"] = P._date_add(max(bad["as_of"], clear["as_of"]), wrong)
+                    got = self.lines(P.seal(bad), clear, harden)
+                    self.assertTrue(any(x.startswith("I15 ") for x in got), got[:5])
+
+    def test_a_capped_period_with_no_default_row_is_refused(self):
+        plan, clear, harden = self.plan_for(5000)
+        plan["defaults"] = [d for d in plan["defaults"] if d["what"] != "monitor-days"]
+        got = self.lines(P.seal(plan), clear, harden)
+        self.assertTrue(any(x.startswith("I29 ") for x in got), got[:5])
+
+
 class DamagedHandover(Served):
     DAMAGE = ("oops", [], None, 7)
 

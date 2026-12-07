@@ -609,6 +609,8 @@ class Inputs:
             self.days, self.days_default = 30, "absent"
         elif _isint(mon["days"]) and 1 <= mon["days"] <= 3650:
             self.days = mon["days"]
+        elif _isint(mon["days"]) and mon["days"] > 3650:
+            self.days, self.days_default = 3650, "capped"       # never read as shorter than stated
         else:
             self.days, self.days_default = 90, "damaged"
         ex = {}

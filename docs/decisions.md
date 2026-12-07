@@ -48,3 +48,6 @@ Dated 2026-12-07.
   the HARDEN plan file; the caller passes it as `harden_bytes_sha256`; `matched` by that record requires equality with
   it, and HARDEN's document hash is never used for the pair. The linter takes the value as an input and refuses a
   `matched` that rests on the record without it (design 2.7, 5.1, I29).
+- **A monitoring period over 3650 days is capped AT 3650, with a note.** It is never read as 90 (shorter than stated):
+  a stated period is never read as shorter than it states (design 1.3, A14, I15). A value that is no whole number is
+  still 90.

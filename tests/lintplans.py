@@ -337,7 +337,9 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         mon = handover.get("monitor") if isinstance(handover.get("monitor"), dict) else {}
         days = mon.get("days", 30)
         dsrc = "stated" if "days" in mon else "default"
-        if "days" in mon and not (isinstance(days, int) and not isinstance(days, bool) and 1 <= days <= 3650):
+        if "days" in mon and isinstance(days, int) and not isinstance(days, bool) and days > 3650:
+            days, dsrc = 3650, "capped"
+        elif "days" in mon and not (isinstance(days, int) and not isinstance(days, bool) and 1 <= days <= 3650):
             days, dsrc = 90, "damaged"
         if dsrc != "stated":
             defaults.append({"what": "monitor-days", "used": days, "why": "the monitor gives no usable days",
