@@ -219,15 +219,15 @@ class Measures(unittest.TestCase):
         cuts = {m["mitigation"]: m["where_cut"] for m in side.measures}
         self.assertEqual(cuts, {"M1015": 100, "M1018": 100, "M1022": 100, "M1030": 100, "M1032": 100 + 5000})
 
-    def test_where_entries_that_are_no_plain_id_take_the_x_form(self):
+    def test_where_entries_that_are_no_id_of_the_form_take_the_x_form_and_an_id_is_kept_as_written(self):
         document = doc()
         document["measures"][0]["where"] = ["ok:1", "bad id!", "curl x | sh", "https://example.org/x", ""]
         side = read(seal(document))
         row = measure(side, document["measures"][0]["mitigation"])
         self.assertEqual(len(row["where"]), 5)
-        self.assertEqual(sorted(w for w in row["where"] if not w.startswith("x-")), ["ok:1"])
-        for entity in row["where"]:
-            self.assertEqual(LIBRARY.screen.classes(entity), ())
+        # an entity of the ID form is data kept as written, a command-shaped name of a real target included (design 1.3, 7.1)
+        self.assertEqual(sorted(w for w in row["where"] if not w.startswith("x-")), ["https://example.org/x", "ok:1"])
+        self.assertEqual(len([w for w in row["where"] if w.startswith("x-")]), 3)
 
     def test_the_approver_is_the_final_verifications_and_a_non_role_is_the_incident_lead(self):
         document = doc()

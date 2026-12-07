@@ -151,6 +151,11 @@ def _calendar(value):
     return 2000 <= year <= 2999 and 1 <= day <= last
 
 
+def _whole(value):
+    """A whole number (a boolean is no number)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _digest(value):
     return hashlib.sha256(value.encode("utf-8", "surrogatepass")).hexdigest()
 
@@ -220,14 +225,17 @@ class _Reader:
         return shown, found, cut, _digest(one)
 
     def form(self, value):
-        """An ID or a target as it is held: itself where it is plainly an ID that the screen passes, else its `x-` form."""
+        """An ID or a target as it is held (design 1.3): the text as one line, itself where that is of the ID form, else its
+        `x-` form; a text with a lone surrogate takes the `x-` form of its own text. It is data, shown under its own key and
+        never in a question or a `do`, so no screen turns it into anything else."""
         if not isinstance(value, str):
             return _x("\x00" + repr(value))
         found = self.forms.get(value)
         if found is None:
-            found = text.safe_id(value)
-            if found == value and self.screen.classes(value):
+            if SURROGATE.search(value):
                 found = _x(value)
+            else:
+                found = text.safe_id(text.one_line(value, 10 ** 9)[0])
             self.forms[value] = found
         return found
 
@@ -239,7 +247,7 @@ class _Reader:
             count[f] = count.get(f, 0) + 1
         return {v: (f if count[f] == 1 else _x(v)) for v, f in made.items()}
 
-    def texts(self, value, where):
+    def texts(self, value, where, count=True):
         """The members of a list that are text, as a list; the others are dropped before anything is counted, and counted. A
         value that is no list is no members."""
         if value is None:
@@ -249,7 +257,7 @@ class _Reader:
             return []
         kept = [v for v in value if isinstance(v, str)]
         if len(kept) != len(value):
-            self.dropped += len(value) - len(kept)
+            self.dropped += len(value) - len(kept) if count else 0
             self.note(f"{where}: {len(value) - len(kept)} entries that are no text, dropped")
         return kept
 
@@ -259,11 +267,11 @@ class _Reader:
         forms = self.forms_of(raw)
         return sorted({forms[v] for v in raw})
 
-    def ids(self, value, pick, where):
+    def ids(self, value, pick, where, count=True):
         """(the IDs, the others): a list of technique or mitigation IDs read by `pick` (text.technique or text.mitigation);
         the IDs the skeleton has, sorted, with no repeat; and the shown forms of the others (a wrong form, or an ID the
         skeleton does not have)."""
-        raw = self.texts(value, where)
+        raw = self.texts(value, where, count)
         known = self.library.index["techniques" if pick is text.technique else "mitigations"]
         good, others = set(), set()
         for v in raw:
@@ -291,16 +299,17 @@ class _Reader:
         if not verified:
             self.default("hash-not-verified", "planned, with the question of the input saying so",
                          "the hash of the document is absent or is not its own", "a document that carries its own hash")
-        version = document.get("version")
+        version = text.one_line(document.get("version"), LINE_CAP)[0] or None
         incomplete = document.get("incomplete")
-        if incomplete is not None and not isinstance(incomplete, list):
-            self.note("incomplete: not a list, counted as one")
+        if incomplete is not None and not isinstance(incomplete, list) and not _whole(incomplete):
+            self.note("incomplete: not a list or a number, counted as one")
         standing = self.get(document, "standing")
         weakest = self.get(standing, "weakest")
         return {"sha256": ok_hash, "hash_ok": verified,
-                "version": version if isinstance(version, str) and VERSION.fullmatch(version) else None,
+                "version": version,
                 "as_of": document["as_of"] if _calendar(document.get("as_of")) else None,
-                "incomplete": len(incomplete) if isinstance(incomplete, list) else (0 if incomplete is None else 1),
+                "incomplete": len(incomplete) if isinstance(incomplete, list) else incomplete if _whole(incomplete)
+                else (0 if incomplete is None else 1),
                 "weakest": weakest if isinstance(weakest, str) and weakest in STATUSES else None}
 
     def steps(self, document, label):
@@ -441,10 +450,10 @@ def _clear(reader, document):
     monitor = _monitor_block(reader, assess)
     return dict(
         sha256=top["sha256"], hash_ok=top["hash_ok"], version=top["version"],
-        record_id=reader.form(record_id) if isinstance(record_id, str) else None,
+        record_id=text.one_line(record_id, LINE_CAP)[0] or None,
         record_sha256=sha if isinstance(sha, str) and SHA.fullmatch(sha) else None,
         record_confirmed=document.get("record_confirmed") is True, as_of=top["as_of"], severity=severity,
-        return_to_hunt=not (hunt is None or hunt is False), incomplete=top["incomplete"],
+        return_to_hunt=hunt is True, incomplete=top["incomplete"],
         hardening_sha256=held if isinstance(held, str) and SHA.fullmatch(held) else None, weakest=top["weakest"],
         attack_version=attack, steps=steps, claims=claims, undetected=undetected, stated=stated,
         unknown_ids=sorted(unknown, key=lambda r: (r["source"], r["subject"])), monitor=monitor)
@@ -551,16 +560,19 @@ def _monitor_block(reader, assess):
     for v in reader.texts(reader.get(monitor, "exit"), "monitor.exit"):
         shown, found, cut, _ = reader.line(v, "monitor.exit[]")
         if shown is not None:
-            exits[shown] = True
+            exits[shown] = exits.get(shown, False) or cut
     exit_ = sorted(exits)
     reader.cut("exit", len(exit_) - ITEM_CAP)
     exit_ = exit_[:ITEM_CAP]
+    cut_ones = [s for s in exit_ if exits[s]]
     watched = set(reader.entities(reader.get(monitor, "watched"), "monitor.watched"))
     also = set(reader.entities(reader.get(monitor, "also_watch"), "monitor.also_watch")) - watched
     every = sorted(watched | also)
     reader.cut("watched", len(every) - ITEM_CAP)
     kept = set(every[:ITEM_CAP])
-    return _monitor(reader, assess, exit_, sorted(watched & kept), sorted(also & kept))
+    found = _monitor(reader, assess, exit_, sorted(watched & kept), sorted(also & kept))
+    found["exit_cut"] = cut_ones
+    return found
 
 
 # HARDEN
@@ -643,7 +655,7 @@ def _measures(reader, document, assess, steps, unknown):
         if number is None:
             continue
         into = merged.setdefault(number, {"techniques": set(), "where": set()})
-        into["techniques"].update(reader.ids(row.get("techniques"), text.technique, f"measures[{number}].techniques")[0])
+        into["techniques"].update(reader.ids(row.get("techniques"), text.technique, f"measures[{number}].techniques", count=False)[0])
         into["where"].update(reader.entities(row.get("where"), f"measures[{number}].where"))
     if extra:
         reader.note(f"measures: {extra} unknown key(s) not read")

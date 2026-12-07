@@ -69,11 +69,13 @@ def _whole(value, low, high):
 class Rules:
     def __init__(self, library):
         self.sha256 = library.rules_sha256
+        self.screen = library.screen
         self._order(library)
         self._kinds(library)
         self._sustain(library)
         self._words(library)
         self._evidence = library._rules["required"]
+        self.evidence_words = dict(library._rules["words"])
 
     # order
 
