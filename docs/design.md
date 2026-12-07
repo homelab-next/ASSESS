@@ -166,8 +166,11 @@ It never raises on content.
 | `attack_version` other than the skeleton's | planned; IDs are still matched exactly | default `attack-version` |
 
 **Text.** Every string taken from an input (`claim`, `title`, every exit sentence, every target, every ID) passes
-`text.one_line`: NFKC, control and format characters removed, white space folded to one space, one printable line, cut
-at a cap (300 characters) with a note. It then passes the screen (section 7). A text that fails is replaced by
+`text.one_line`, **in this order**: NFKC; the **format characters** (category `Cf`: a zero-width or direction character)
+removed FIRST; then white space folded to one space (so two spaces that a format character stood between are
+folded to one); then the other control characters removed; one printable line, cut
+at a cap (300 characters) with a note. The reader, the linter and every other reading of a text use this order and no
+other. It then passes the screen (section 7). A text that fails is replaced by
 `[withheld: <class>]` and a note says which field of which row. **A check whose claim is withheld or cut is still
 planned** (A02) and stands behind `decision:claim:<step>`, where a person says what is to be tested. A text of an input
 is never interpolated into a question, a `do`, a rule or a command: it is shown as data under its own key. A text that
@@ -183,6 +186,10 @@ action and any ID of a wrong form that is shown (a name of an input, all **untru
 one line (`text.one_line`) **as written where it matches `[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}` and the screen of
 section 7 would not withhold it**, else `x-` and the first 16 hex digits of the SHA-256 of that one line (a lone
 surrogate hashes by its `surrogatepass` encoding, the UTF-8 form with each lone surrogate as its three bytes).
+**A name from which a format character was removed is never shown plain** (the screen's `obscured`, 7.3): its form is
+`x-` and the hash of its one line, so `device:fs-0\u200b2` is not `device:fs-02` and `T1003\u200b.001` is the wrong-form ID
+`x-…`, never the technique `T1003.001`; the same holds for an ID of a wrong form that is shown. A name that holds a
+lone surrogate is likewise an `x-` form (below).
 **A one line that already has the form `x-` and 16 lowercase hex digits is itself unusable** (it would be taken for
 the form of another name): it takes the `x-` form of its OWN one line, so `x-bf2ff3ef0fefbeed` written in an input is
 shown as `x-` and the hash of those 18 characters. So a name the screen would withhold (`https://evil.example/run.sh`, `a|b.sh`) is
@@ -357,7 +364,7 @@ A claim is one row of the **claims register** of the plan (`claims[]`): every st
 could test, each with an ID `c-` and the first 12 hex digits of the SHA-256 of the canonical JSON of
 `[source, target, text, after_step, key]` (after the reading of 1.3). **`key` is the identity of the text**: for a claim
 of CLEAR's own words (`clear:claims`, `clear:exit`) the SHA-256, 64 lower-case hex digits, of the **whole one line**
-of the text (`text.one_line` with no cut: NFKC, control and format characters out, white space folded, stripped), taken
+of the text (`text.one_line` with no cut: NFKC, format characters out, then white space folded, then the other control characters out, stripped), taken
 before the screen and before the cut; for every other source `null` (its text is a fixed sentence). So two different
 texts are two claims **even when the plan shows the same words for both** (a withheld text is its placeholder, a cut text
 its first 300 characters), and one text read twice is one claim. Equal rows (equal `source`, `target`, `text`,
@@ -381,7 +388,8 @@ harden:not-planned    not_planned[] and if_confirmed[]    named, and not planned
 - `target`: for `clear:claims` the claim's target (1.3, its form); `clear:undetected` the technique ID; `clear:exit` `plan`;
   `clear:watched` the entity; `harden:assess` the mitigation ID; `harden:normalize` the **key** `<action>@<target>`: `@` is the separator and **neither part holds one**: each part is its form (1.3), and a part whose form holds an `@` takes the `x-` form of its one line (so `block@user` + `corp` and `block` + `user@corp` are two keys, never one); `harden:not-planned` the mitigation ID.
 - `after_step`: the form of 1.3 for `clear:claims`; for `harden:assess` `verify-rollout@<M>` where HARDEN's plan has
-  that step, else `null`; **`null` for every other source**. A planner never lets a free `after_step` of its own make a
+  that step **written exactly so** (equality of the written ID with `verify-rollout@<M>`: no folding, no stripping, a
+  format character makes it another ID that matches nothing), else `null`; **`null` for every other source**. A planner never lets a free `after_step` of its own make a
   check due early.
 - `text`: the input's reading (1.3) for `clear:claims` and `clear:exit`; for every other source **a fixed sentence**,
   the ID shown beside it as data. The linter compares the text; none of an input's words is in it. `<target>` is the
@@ -781,7 +789,7 @@ names an invariant; a check that fails for any reason is itself a refusal line.
 | I20 | Every default of every decision is its row's of 3.3; every decider is its row's; no option of any decision is named `pass` or `passed` (or the same word in another case) or unblocks a step outside its `blocks` | A19, A24 |
 | I21 | A cadence is the rules' for the item, halved (at least 1) where `input` severity is `HIGH` or above; severity is read from the input given, never from the plan | A20 |
 | I22 | **The whole plan is the plain plan's**, by generic recursive deep comparison (every key, every item, type and value; nothing compared by field name), every difference refused unless its path is on the allow-list of 8 and the plan holds a `context` block that accounts for it. Checked for every plan made from an input: a plan made with no pack is its own plain plan; without a plain plan to compare with, a plan made from an input is refused. The caller rebuilds the plain plan from the inputs it names with its own flags, never from the plan's claims | A21 |
-| I23 | No served text holds a refused danger class, a control or format character, or (in `do`, `title`, a question, `proves_note`) a command shape; **every claim's text, and the pack's `approver_holder`, `window`, `days_source` and `cadence.why`, are screened as 7 says** (a claim text with a command shape is refused); **every name of an input that the plan shows (a claim's `target` and `after_step`, a step's `id`, `subject`, `scope.entities` and `not_before.step`, the period's entities, the subject of a `not_assessed[]` row, the target of an `incomplete[]` row) is in its form (1.3): one that the screen would withhold, shown as written, is refused**; `how` is `null` in a plan with no `context` block | A22, A23 |
+| I23 | No served text holds a refused danger class, a control or format character, or (in `do`, `title`, a question, `proves_note`) a command shape; **every claim's text, and the pack's `approver_holder`, `window`, `days_source` and `cadence.why`, are screened as 7 says** (a claim text with a command shape is refused); **every name of an input that the plan shows (a claim's `target` and `after_step`, a step's `id`, `subject`, `scope.entities` and `not_before.step`, the period's entities, the subject of a `not_assessed[]` row, the target of an `incomplete[]` row) is in its form (1.3): one that the screen would withhold, or one from which a format character was removed, shown as written or without the character, is refused**; `how` is `null` in a plan with no `context` block | A22, A23 |
 | I24 | No key of the plan is `result`, `standing_of` or `passed`, and no served text of ASSESS's own (`do`, `title`, a question, an option) holds a word of the no-result list of 5.3 | A24 |
 | I25 | `unknown[]` of every check begins with the seven lines of 4.3, in order; `pass` and `fail` are not equal and neither is blank (`(not written: a person says it in decision:content)` is allowed, **for both, only on a step that has `decision:content:<item>` before it**); a step whose scope was cut holds the scope-cut sentence | A04, A28 |
 | I26 | `handover` is what section 6 gives: `harden[]` one row for each `state:M` step, `hunt[]` one for each `detect` step, `clear` the period's steps (**`steps` the number of steps whose claim is of a `clear:` source**), the two hashes and **`not_before` always the period's, a pack's longer period included**, `lessons` the fixed block; `stop[]` holds exactly the four rows of 6.3 | A25 |

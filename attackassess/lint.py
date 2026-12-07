@@ -259,13 +259,21 @@ def doc_hash(doc):
 
 
 def one_line(value, cap=TEXT_CAP):
-    """NFKC, white space folded, control and format characters out, one line, cut at the cap: (text, cut)."""
+    """NFKC, format characters out, white space folded, the other control characters out, one line, cut at the cap:
+    (text, cut). The order is the design's (1.3): a format character between two spaces leaves two spaces to fold."""
     t = unicodedata.normalize("NFKC", value)
+    t = "".join(ch for ch in t if unicodedata.category(ch) != "Cf")
     t = re.sub(r"\s+", " ", t)
-    t = "".join(ch for ch in t if unicodedata.category(ch) not in ("Cc", "Cf")).strip()
+    t = "".join(ch for ch in t if unicodedata.category(ch) != "Cc").strip()
     if cap is not None and len(t) > cap:
         return t[:cap], True
     return t, False
+
+
+def has_format(value):
+    """Whether a text holds a format character (a zero-width or direction character) before one_line takes it out."""
+    return any(unicodedata.category(ch) == "Cf" for ch in value) or \
+        any(unicodedata.category(ch) == "Cf" for ch in unicodedata.normalize("NFKC", value))
 
 
 def fold(value):
@@ -308,7 +316,7 @@ def read_text(value):
     t, cut = full[:TEXT_CAP], len(full) > TEXT_CAP
     key = _h(full)
     cls = screen_class(t)
-    if cls is None and any(unicodedata.category(ch) == "Cf" for ch in value):
+    if cls is None and has_format(value):
         cls = "obscured"           # a format character taken out of a text hides what it said (design 7.2)
     if cls:
         return "[withheld: %s]" % cls, cut, True, key, full
@@ -319,7 +327,8 @@ def safe_id(value):
     """The form an untrusted ID, step ID or target takes: as written where it is of the ID form and the screen would not
     withhold it, else `x-` and the first 16 hex digits of the SHA-256 of its one line (design 1.3)."""
     t, _ = one_line(value) if isinstance(value, str) else ("", False)
-    if re.fullmatch(IDFORM, t) and screen_class(t) is None and not re.fullmatch(XFORM, t):
+    if re.fullmatch(IDFORM, t) and screen_class(t) is None and not re.fullmatch(XFORM, t) and not \
+            (isinstance(value, str) and has_format(value)):
         return t                   # a text already of the x- form is unusable: it takes the x- form of its own text
     return "x-" + _h(t)[:16]
 
@@ -509,10 +518,12 @@ class Doc:
         self.hash_ok = self.given and isinstance(doc.get("sha256"), str) and doc.get("sha256") == self.hash
         self.steps = {}           # the step IDs in their screened form (design 1.3) -> the step
         self.raw = set()          # the step IDs exactly as written
+        self.by_raw = {}          # a step by its ID exactly as written (no folding, no stripping)
         if self.given:
             for st in _l(doc.get("steps")):
                 if isinstance(st, dict) and isinstance(st.get("id"), str):
                     self.raw.add(st["id"])
+                    self.by_raw.setdefault(st["id"], st)
                     self.steps.setdefault(safe_id(st["id"]), st)
 
     def names_step(self, form):
@@ -819,7 +830,7 @@ class Inputs:
     def rollout(self, m):
         """The after_step of a measure's claim: `verify-rollout@M` where HARDEN's plan has that step, else None."""
         step = "verify-rollout@" + m
-        return step if self.harden.given and step in self.harden.steps else None
+        return step if self.harden.given and step in self.harden.raw else None
 
     def normalize_keys(self):
         return [row[0] for row in self.normalize]
@@ -1593,7 +1604,7 @@ def expected_approver(x, claim):
         return _role(_d(inp.clear.steps.get(after)).get("approver")) if after else "incident-lead"
     if src == "harden:assess":
         step = "verify-rollout@" + str(claim.get("target"))
-        return _role(_d(inp.harden.steps.get(step)).get("approver")) if inp.harden.given else "incident-lead"
+        return _role(_d(inp.harden.by_raw.get(step)).get("approver")) if inp.harden.given else "incident-lead"
     if src == "harden:normalize":
         row = inp.normalize_by_key.get(hk(claim.get("target")))
         return row[2] if row else "incident-lead"
@@ -1688,7 +1699,7 @@ def check_10(x, out):
         step = x.step_after_names(c)
         item = s.get("item")
         if isinstance(item, str) and re.fullmatch(ITEM_STATE_M, item) and d is not None and d.given and \
-                ("verify-rollout@" + item[len("state:"):]) in d.steps:
+                ("verify-rollout@" + item[len("state:"):]) in d.raw:
             step = "verify-rollout@" + item[len("state:"):]
         want = {"library": c.get("library"), "step": step, "plan_sha256": d.hash if d is not None else None}
         if s.get("not_before") != want:

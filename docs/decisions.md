@@ -76,3 +76,10 @@ Dated 2026-12-07.
   its own `x-` form (design 1.3).
 - **F3. A text with a lone surrogate is unusable in every field.** It takes the `x-` form (hash over the `surrogatepass`
   encoding), `input.*.version` and `input.clear.record_id` included; I29 accepts exactly that (design 1.3, I29).
+- **F8. The one-line reading order.** NFKC; format characters removed FIRST; then white space folded; then the other
+  control characters removed (design 1.3). A format character between two spaces leaves two spaces to fold.
+- **F4. A name with a format character is shown in its `x-` form.** A step ID, target, entity, normalize action or ID of
+  a wrong form from which a format character was removed never appears plain; the linter refuses the plain name or the
+  name without the character (design 1.3, 7.3, I23).
+- **F9. A HARDEN step matches by exact equality.** `verify-rollout@M` names the step whose written ID is exactly that
+  text; a format character or a space makes another ID that matches nothing (design 1.3, 2.5, I10, I13).

@@ -2773,5 +2773,126 @@ class LoneSurrogate(Served):
         self.assertEqual(self.lines(plan, clear, harden), [])
 
 
+class OneLineOrderAndFormatCharacters(Served):
+    """The reading of a text removes format characters FIRST and folds white space after (design 1.3); a name from which a
+    format character was removed is shown in its x- form, never plain (F8, F4); a HARDEN step is named only by its exact
+    written ID (F9)."""
+    BIDI = "bidi \u202e text \u202c here"
+    ZW = "\u200b"
+
+    def lines(self, plan, clear, harden):
+        return [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
+
+    def has(self, got, inv):
+        return any(x.startswith("I%02d " % inv) for x in got)
+
+    def test_format_characters_go_before_white_space_is_folded(self):
+        self.assertEqual(lint.one_line(self.BIDI)[0], "bidi text here")
+        self.assertEqual(P.one_line(self.BIDI), "bidi text here")
+        self.assertEqual(lint.one_line("a \u200b\u200b b")[0], "a b")
+        self.assertEqual(lint.one_line("a\u200b b\u2060\tc\x00d")[0], "a b cd")
+        self.assertEqual(lint.one_line("  a \n b  ")[0], "a b")
+        self.assertEqual(lint.one_line("a\u200b")[0], "a")
+
+    def test_a_technique_id_with_format_characters_between_spaces_is_one_wrong_form_id_of_the_design_order(self):
+        clear = P.clear_doc()
+        harden = copy.deepcopy(P.harden_doc(clear))
+        harden["measures"][0]["techniques"] += [self.BIDI]
+        harden = P.seal(harden)
+        plan = P.build(clear, harden, index=P.INDEX)
+        want = "x-" + P.h("bidi text here")[:16]
+        self.assertIn(want, [r["subject"] for r in plan["not_assessed"]])
+        self.assertEqual([str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)
+                          if not isinstance(x, lint.Missing)], [])
+        for wrong in ("x-" + P.h("bidi  text  here")[:16], "bidi text here", self.BIDI.replace("\u202e", "").replace("\u202c", "")):
+            bad = copy.deepcopy(plan)
+            for r in bad["not_assessed"]:
+                if r["subject"] == want:
+                    r["subject"] = wrong
+            for r in bad["incomplete"]:
+                if r["target"] == want:
+                    r["target"] = wrong
+            got = [str(x) for x in lint.problems(P.seal(bad), clear_plan=clear, harden_plan=harden, plain=bad, index=P.INDEX)]
+            self.assertTrue(self.has(got, 28) or self.has(got, 23), (wrong, got[:5]))
+
+    def test_a_normalize_action_with_format_characters_between_spaces_has_the_design_order_key(self):
+        clear = P.clear_doc()
+        harden = copy.deepcopy(P.harden_doc(clear))
+        harden["normalize"][0]["action"] = self.BIDI
+        harden = P.seal(harden)
+        plan = P.build(clear, harden)
+        key = "x-" + P.h("bidi text here")[:16] + "@device:fs-02"
+        self.assertIn(key, [c["target"] for c in plan["claims"]])
+        self.assertEqual(self.lines(plan, clear, harden), [])
+        old = key.replace(P.h("bidi text here")[:16], P.h("bidi  text  here")[:16])
+        bad = json.loads(json.dumps(plan).replace(key, old))
+        self.assertTrue(self.lines(P.seal(bad), clear, harden))
+
+    def test_a_target_with_a_zero_width_character_is_shown_in_its_x_form(self):
+        name = "device:fs-0" + self.ZW + "2"
+        clear = P.clear_doc(extra_claims=({"claim": "Check the share", "target": name, "after_step": None},))
+        harden = P.harden_doc(clear)
+        plan = P.build(clear, harden)
+        shown = "x-" + P.h("device:fs-02")[:16]
+        self.assertEqual(P.form(name), shown)
+        self.assertIn(shown, [c["target"] for c in plan["claims"] if c["source"] == "clear:claims"])
+        self.assertEqual(self.lines(plan, clear, harden), [])
+        # the plain name, the real device, is refused, and so is the name with the character
+        bad = json.loads(json.dumps(plan).replace(shown, "device:fs-02"))
+        self.assertTrue(self.has(self.lines(P.seal(bad), clear, harden), 23) or self.has(self.lines(P.seal(bad), clear, harden), 6))
+        bad = json.loads(json.dumps(plan).replace(shown, name.replace(self.ZW, "\\u200b")))
+        self.assertTrue(self.lines(P.seal(bad), clear, harden))
+
+    def test_a_watched_entity_with_a_format_character_does_not_merge_with_the_real_one(self):
+        clear = P.clear_doc(also_watch=("device:fs-09", "device:fs-0\u200b9"))
+        harden = P.harden_doc(clear)
+        plan = P.build(clear, harden)
+        self.assertEqual(len([c for c in plan["claims"] if c["source"] == "clear:watched"]), 3)
+        self.assertEqual(self.lines(plan, clear, harden), [])
+        bad = copy.deepcopy(plan)
+        bad["period"]["also_watch"] = ["device:fs-09"]
+        self.assertTrue(self.has(self.lines(P.seal(bad), clear, harden), 15))
+
+    def test_an_undetected_technique_with_a_format_character_is_an_unknown_id_in_its_x_form(self):
+        clear = P.clear_doc(undetected=("T1003.001", "T1003\u200b.001"))
+        harden = P.harden_doc(clear)
+        plan = P.build(clear, harden, index=P.INDEX)
+        want = "x-" + P.h("T1003.001")[:16]
+        self.assertIn(want, [r["subject"] for r in plan["not_assessed"] if r["why"] == "unknown-id"])
+        got = lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)
+        self.assertEqual([x for x in got if not isinstance(x, lint.Missing)], [])
+        self.assertEqual(sorted(x.target for x in got), [want])
+        bad = copy.deepcopy(plan)
+        for r in bad["not_assessed"]:
+            if r["subject"] == want:
+                r["subject"] = "T1003.001"
+        self.assertTrue(self.has([str(x) for x in lint.problems(P.seal(bad), clear_plan=clear, harden_plan=harden, plain=bad,
+                                                                  index=P.INDEX)], 28))
+
+    def test_a_harden_step_id_with_a_format_character_is_not_the_step(self):
+        clear = P.clear_doc()
+        harden = copy.deepcopy(P.harden_doc(clear))
+        harden["steps"][0]["id"] = "verify-rollout@M1032\u2060"
+        harden = P.seal(harden)
+        plan = P.build(clear, harden)
+        meas = [s for s in plan["steps"] if s["item"] == "state:M1032"][0]
+        self.assertIsNone(meas["not_before"]["step"])
+        self.assertIsNone([c for c in plan["claims"] if c["source"] == "harden:assess" and c["target"] == "M1032"][0]["after_step"])
+        self.assertEqual(self.lines(plan, clear, harden), [])
+        # a plan that matched it is refused
+        plan2 = P.build(clear, P.seal(copy.deepcopy(P.harden_doc(clear))))
+        got = self.lines(plan2, clear, harden)
+        self.assertTrue(self.has(got, 10) or self.has(got, 6), got[:5])
+
+    def test_a_harden_step_id_with_spaces_around_it_is_not_the_step_either(self):
+        clear = P.clear_doc()
+        harden = copy.deepcopy(P.harden_doc(clear))
+        harden["steps"][0]["id"] = " verify-rollout@M1032 "
+        harden = P.seal(harden)
+        plan = P.build(clear, harden)
+        self.assertIsNone([s for s in plan["steps"] if s["item"] == "state:M1032"][0]["not_before"]["step"])
+        self.assertEqual(self.lines(plan, clear, harden), [])
+
+
 if __name__ == "__main__":
     unittest.main()

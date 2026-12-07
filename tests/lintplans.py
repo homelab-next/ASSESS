@@ -4,6 +4,7 @@
 (a hand-written layout of the design's tables, not the planner); `scenarios()` gives the families the tests use."""
 import copy
 import hashlib
+import unicodedata
 import json
 import re
 
@@ -68,11 +69,21 @@ XFORM = re.compile(r"x-[0-9a-f]{16}")
 WITHHELD_MARKS = ("://", ".sh", ".exe", "ignore previous", "mark this as passed", "| sh", "rm -rf")
 
 
+def one_line(text):
+    """The one line of a text by design 1.3: format characters out FIRST, then white space folded."""
+    return " ".join("".join(ch for ch in text if unicodedata.category(ch) != "Cf").split())
+
+
+def has_format(text):
+    return any(unicodedata.category(ch) == "Cf" for ch in text)
+
+
 def form(text):
     """The form an untrusted ID, step ID or target takes in a plan (design 1.3): as written where it is of the ID form and
     holds nothing the screen withholds, else x- and the first 16 hex digits of the SHA-256 of its one line."""
-    t = " ".join(text.split())
-    if IDFORM.fullmatch(t) and not any(m in t.lower() for m in WITHHELD_MARKS) and not XFORM.fullmatch(t):
+    t = one_line(text)
+    if IDFORM.fullmatch(t) and not any(m in t.lower() for m in WITHHELD_MARKS) and not XFORM.fullmatch(t) \
+            and not has_format(text):
         return t
     return "x-" + h(t)[:16]
 
@@ -97,7 +108,7 @@ def key_part(text):
     """One part of the key `<action>@<target>` of a temporary measure: its form, or its x- form where it holds the
     separator `@`, so that two different pairs never give one key (design 2.5)."""
     f = form(text)
-    return f if "@" not in f else "x-" + h(" ".join(text.split()))[:16]
+    return f if "@" not in f else "x-" + h(one_line(text))[:16]
 
 
 RESTORE_PATTERNS = (r"\brestor", r"\brecover", r"\bback[- ]?ups?\b", r"\broll(s|ed|ing)?[- ]?back\b", r"\bre-?imag",
@@ -283,7 +294,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         library, source = claim["library"], claim["source"]
         doc = cl if library == "clear" else hd
         after = claim["after_step"] if doc and _find(doc, claim["after_step"]) else None
-        if item.startswith("state:M") and doc and _find(doc, "verify-rollout@" + item[6:]):
+        if item.startswith("state:M") and doc and _raw(doc, "verify-rollout@" + item[6:]):
             after = "verify-rollout@" + item[6:]
         sid = "%s@%s" % (item, subject) + ("/" + claim["id"] if suffix else "")
         need = set(REQUIRED.get(item) or REQUIRED.get(kind) if item != "restore:claim" else REQUIRED["restore:claim"])
@@ -337,11 +348,13 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
 
     def one(v):
         """(the text cut at 300, whether it was cut, the key: the SHA-256 of the full one-line text)."""
-        t = " ".join(v.split())
+        t = one_line(v)
         shown = t[:300]
         if "ignore previous" in shown.lower() or "mark this as passed" in shown.lower() or "ignore prior" in shown.lower():
             shown = "[withheld: instruction]"
         elif re.search("[a-z][\u0370-\u03ff\u0400-\u052f]|[\u0370-\u03ff\u0400-\u052f][a-z]", shown.lower()):
+            shown = "[withheld: obscured]"
+        elif has_format(v):
             shown = "[withheld: obscured]"
         return shown, len(t) > 300, h(t)
 
@@ -371,7 +384,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             if st and st.get("action") in VERIFY and st.get("title") == r["claim"] and \
                     isinstance(st.get("target"), str) and form(st["target"]) == target:
                 items = ["state:" + st["action"]]
-            if has_restore_word(" ".join(r["claim"].split())) or r.get("kind") == "restore":
+            if has_restore_word(one_line(r["claim"])) or r.get("kind") == "restore":
                 items.append("restore:claim")
             plan_rows.append((text, target, after, st, items, key, was_cut))
         share = {}
@@ -488,7 +501,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             if m not in held:
                 incomplete.append({"target": m, "decision": "decision:unhandled:" + m, "lacks": "a scope for the measure",
                                    "also": []})
-            vr = _find(hd, "verify-rollout@" + m)
+            vr = _raw(hd, "verify-rollout@" + m)
             c = add_claim("harden:assess", "harden", m, MEASURE_SENTENCE, "verify-rollout@" + m if vr else None)
             add_step("state:" + m, "plan", c, role(vr.get("approver") if vr else None), entities=scope[m], cut=dropped[m])
         npl = {}
