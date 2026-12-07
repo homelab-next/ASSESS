@@ -498,7 +498,8 @@ class Inputs:
         self.measures = {}        # M -> set of entities
         self.assess_subjects = []
         self.not_planned = {}     # M -> why
-        self.normalize = []       # dict rows: key, due, approver
+        self.normalize = []       # (key, due, owner, target) of each temporary measure, sorted by key
+        self.normalize_by_key = {}
         self.not_assessed_unknown = []
         self._clear()
         self._harden()
@@ -665,21 +666,23 @@ class Inputs:
                             self.bad_ids.add(safe_id(r["mitigation"]))
                     elif mid not in self.not_planned or why == "not-planned-by-harden":
                         self.not_planned[mid] = why
-        distinct = []
+        best = {}
         for r in _l(doc.get("normalize")):
             if not isinstance(r, dict) or not isinstance(r.get("action"), str) or not isinstance(r.get("target"), str):
                 continue
-            key = safe_id(r["action"]) + "@" + safe_id(r["target"])
+            target = safe_id(r["target"])
+            key = safe_id(r["action"]) + "@" + target
             due = r.get("due") if valid_date(r.get("due")) else None
             owner = r.get("owner") if isinstance(r.get("owner"), str) and r["owner"] in ROLES else "incident-lead"
-            row = (key, due, owner)
-            if row not in distinct:
-                distinct.append(row)
-        distinct.sort(key=lambda x: (x[0], x[1] or "", x[2]))
-        if len(distinct) > NORMALIZE_CAP:
-            self.cuts.append(("normalize rows", len(distinct) - NORMALIZE_CAP))
-            distinct = distinct[:NORMALIZE_CAP]
-        self.normalize = distinct
+            cand = (due or "", owner, due, target)
+            if key not in best or cand[:2] < best[key][:2]:
+                best[key] = cand
+        keys = sorted(best)
+        if len(keys) > NORMALIZE_CAP:
+            self.cuts.append(("normalize rows", len(keys) - NORMALIZE_CAP))
+            keys = keys[:NORMALIZE_CAP]
+        self.normalize = [(k, best[k][2], best[k][1], best[k][3]) for k in keys]
+        self.normalize_by_key = {row[0]: row for row in self.normalize}
 
     def rollout(self, m):
         """The after_step of a measure's claim: `verify-rollout@M` where HARDEN's plan has that step, else None."""
@@ -687,7 +690,7 @@ class Inputs:
         return step if self.harden.given and step in self.harden.steps else None
 
     def normalize_keys(self):
-        return sorted({key for key, _, _ in self.normalize})
+        return [row[0] for row in self.normalize]
 
     def doc_of(self, library):
         return self.clear if library == "clear" else self.harden if library == "harden" else None
@@ -1245,7 +1248,7 @@ def _expected_for(x, claim):
     if src == "harden:assess":
         return [("state:" + tgt, "plan")]
     if src == "harden:normalize":
-        return None
+        return [("sustain:temporary", tgt)] if tgt in inp.normalize_by_key else None
     return []
 
 
@@ -1293,7 +1296,9 @@ def check_07(x, out):
                 out.add(7, "a claim of a mitigation HARDEN did not plan has a step or no row")
             continue
         if exp is None:
-            if not steps and not rows:
+            if steps:
+                out.add(7, "claim %s is not one the input gives and a step names it" % sh(cid))
+            elif not rows:
                 out.add(7, "claim %s has no step and no not_assessed row" % sh(cid))
             continue
         if not exp:
@@ -1327,6 +1332,11 @@ def _expected_entities(x, claim):
     if src == "harden:assess":
         m = x.inp.measures.get(tgt)
         return (list(m[0]), m[1]) if m else None
+    if src == "harden:normalize":
+        row = x.inp.normalize_by_key.get(tgt)
+        return ([row[3]], 0) if row else None
+    if src == "clear:undetected" or src == "clear:exit":
+        return [], 0
     return None
 
 
@@ -1529,30 +1539,27 @@ def check_13(x, out):
             out.add(13, "a mitigation HARDEN did not plan is not in not_assessed with %s (%s)" % (why, sh(m)))
 
 
-def _matching_temp_steps(x, key):
-    return [s for s in x.steps if s.get("item") == "sustain:temporary" and isinstance(s.get("subject"), str)
-            and s["subject"] == key]
-
-
 def check_14(x, out):
     inp = x.inp
     if not inp.harden.given:
         return
-    keys = {}
-    for key, due, owner in inp.normalize:
-        keys.setdefault(key, []).append((due, owner))
-    for key, rows in keys.items():
-        ss = _matching_temp_steps(x, key)
-        if len(ss) != len(rows):
-            out.add(14, "a temporary measure has %d steps, not %d (%s)" % (len(ss), len(rows), sh(key)))
-            continue
-        pairs = sorted((s.get("due") or "", s.get("approver") or "") for s in ss)
-        want = sorted((d or "", o) for d, o in rows)
-        if pairs != want:
-            out.add(14, "the due date or the approver of a temporary measure is not the row's (%s)" % sh(key))
+    by_subject = {}
     for s in x.steps:
-        if s.get("item") == "sustain:temporary" and s.get("subject") not in keys and not any(
-                w == "normalize rows" for w, _ in inp.cuts):
+        if s.get("item") == "sustain:temporary":
+            by_subject.setdefault(hk(s.get("subject")), []).append(s)
+    for key, due, owner, _ in inp.normalize:
+        ss = by_subject.get(key, [])
+        if len(ss) != 1:
+            out.add(14, "a temporary measure has %d steps, not one (%s)" % (len(ss), sh(key)))
+            continue
+        s = ss[0]
+        if s.get("due") != due or s.get("approver") != owner:
+            out.add(14, "the due date or the approver of a temporary measure is not the row's (%s)" % sh(key))
+        c = x.claim_of(s)
+        if c is None or c.get("source") != "harden:normalize" or c.get("target") != key:
+            out.add(14, "the temporary-measure step of %s is not behind its own claim" % sh(key))
+    for subject, ss in by_subject.items():
+        if subject not in inp.normalize_by_key:
             out.add(14, "a temporary-measure step is for no row of the input")
 
 

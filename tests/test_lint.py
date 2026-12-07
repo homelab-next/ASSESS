@@ -1185,6 +1185,73 @@ class CutTexts(Served):
             self.assertTrue(any(x.startswith("I19 ") for x in got), (source, got[:5]))
 
 
+class NormalizeRegister(Served):
+    def test_a_made_up_normalize_claim_backing_a_check_on_an_entity_no_input_names_is_refused(self):
+        def mutate(p, c, h):
+            donor = step(p, "state:claim")
+            made = {"id": P.claim_id("harden:normalize", "zz@device:zz", "Anything at all.", None),
+                    "source": "harden:normalize", "library": "harden", "target": "zz@device:zz",
+                    "text": "Anything at all.", "after_step": None, "kind": None, "steps": [], "not_assessed": None}
+            p["claims"].append(made)
+            new = copy.deepcopy(donor)
+            new.update({"id": "state:claim@device:zz", "subject": "device:zz", "claim": made["id"],
+                        "source": {"library": "harden", "source": "harden:normalize", "plan_sha256": h["sha256"]}})
+            new["scope"]["entities"] = ["device:zz"]
+            p["steps"].append(new)
+            made["steps"].append(new["id"])
+            for e in [e for e in p["edges"] if e["to"] == donor["id"]]:
+                p["edges"].append(dict(e, to=new["id"]))
+            for e in [e for e in p["edges"] if e["from"] == donor["id"]]:
+                p["edges"].append(dict(e, **{"from": new["id"]}))
+            relayout(p)
+        got = self.served(mutate)
+        self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+        self.assertTrue(any(x.startswith("I07 ") for x in got), got[:5])
+
+    def test_a_normalize_claim_with_a_text_or_a_target_of_its_own_is_refused(self):
+        for field, value in (("text", "A text nobody gave."), ("target", "isolate-host@device:fs-03")):
+            def mutate(p, c, h, field=field, value=value):
+                cl = claim_of(p, "harden:normalize")
+                old = cl["id"]
+                cl[field] = value
+                cl["id"] = P.claim_id(cl["source"], cl["target"], cl["text"], None)
+                for st in p["steps"]:
+                    if st["claim"] == old:
+                        st["claim"] = cl["id"]
+            self.refused(mutate, 6)
+
+    def test_two_rows_with_one_key_are_one_temporary_measure_with_the_earliest_due(self):
+        clear, harden = P.inputs()
+        harden = copy.deepcopy(harden)
+        first = dict(harden["normalize"][0])
+        second = dict(first, due="2026-12-01", owner="network-admin")
+        third = dict(first, due=None, owner="legal")
+        harden["normalize"] = [first, second, third]
+        harden = P.seal(harden)
+        plan = P.build(clear, harden)
+        temp = [s for s in plan["steps"] if s["item"] == "sustain:temporary"]
+        self.assertEqual(len(temp), 1)
+        self.assertEqual((temp[0]["due"], temp[0]["approver"]), (None, "legal"))
+        self.assertEqual(lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan), [])
+        later = copy.deepcopy(plan)
+        step(later, "sustain:temporary")["due"] = "2026-12-01"
+        later = P.seal(later)
+        got = [str(x) for x in lint.problems(later, clear_plan=clear, harden_plan=harden, plain=later)]
+        self.assertTrue(any(x.startswith("I14 ") for x in got), got[:5])
+
+    def test_a_temporary_check_on_another_entity_than_the_rows_target_is_refused(self):
+        def mutate(p, c, h):
+            step(p, "sustain:temporary")["scope"]["entities"] = ["device:fs-03"]
+        self.refused(mutate, 8)
+
+    def test_a_temporary_step_for_no_row_is_refused(self):
+        def mutate(p, c, h):
+            step(p, "sustain:temporary")["subject"] = "isolate-host@device:fs-03"
+            step(p, "sustain:temporary")["id"] = "sustain:temporary@isolate-host@device:fs-03"
+        got = self.served(mutate)
+        self.assertTrue(any(x.startswith("I14 ") for x in got), got[:5])
+
+
 class ClaimsCap(unittest.TestCase):
     """2,010 distinct claims (the five of the fixture and 2,005 more): the register is the first 2,000 and 10 are left out."""
 

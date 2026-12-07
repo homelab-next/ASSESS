@@ -315,8 +315,15 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
                 c = add_claim("harden:not-planned", "harden", r["mitigation"], "Named and not planned: " + why, None)
                 c["not_assessed"] = why
                 nas.append({"claim": c["id"], "subject": r["mitigation"], "why": why, "nearest": []})
+        best = {}
         for r in hd.get("normalize", []):
             key = "%s@%s" % (r["action"], r["target"])
+            owner = role(r.get("owner"))
+            cand = (r.get("due") or "", owner, r)
+            if key not in best or cand[:2] < best[key][:2]:
+                best[key] = cand
+        for key in sorted(best)[:1000]:
+            r = best[key][2]
             c = add_claim("harden:normalize", "harden", key, "The temporary measure is in force, owned and dated.", None)
             add_step("sustain:temporary", key, c, role(r.get("owner")), entities=[r["target"]], due=r.get("due"))
     # decisions
