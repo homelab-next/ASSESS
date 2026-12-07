@@ -73,8 +73,8 @@ COMMANDS = (
      "unknown": ["check", "--json", "--bogus"]},
 )
 
-# the MCP server's tools, each with the command it answers as; none until the server exists
-TOOLS = ()
+# the MCP server's tools, each with the command it answers as
+TOOLS = ("describe", "find", "gaps", "get", "list")
 
 # design 8: what the private folder will give. Not read by any command of this stage.
 CONTEXT = {
