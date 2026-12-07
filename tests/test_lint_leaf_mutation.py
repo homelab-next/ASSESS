@@ -23,7 +23,7 @@ PER_SHAPE = 10 ** 9 if FULL else 1
 # what a pack may add (design 8): paths, with every list index written #; compared with the linter's own list and with
 # the design's text, so none changes alone
 ALLOWED = (r"/sha256", r"/context(/.*)?", r"/steps/#/(how|window|approver_holder)", r"/steps/#/cadence/(days|why)",
-           r"/period/(days|days_source|not_before)")
+           r"/period/(days|days_source|not_before)", r"/handover/clear/not_before")
 _ALLOWED = [re.compile(x + "$") for x in ALLOWED]
 PACKED = ("whole", "undetected-not-stated") if FULL else ("whole",)
 
@@ -176,7 +176,7 @@ class LeafMutation(unittest.TestCase):
         section = DESIGN[DESIGN.index("**What a pack may add, and nothing else.**"):DESIGN.index("## 9. Trust")]
         for word in ("pack_sha256", "fit", "used", "defaults", "refused", "unused", "notes", "`how`", "`window`",
                      "`approver_holder`", "`cadence.days`", "`cadence.why`", "`period.days`", "`period.days_source`",
-                     "`period.not_before`"):
+                     "`period.not_before`", "`handover.clear.not_before`"):
             self.assertIn(word, section, word)
         for key in ("a shorter cadence", "a longer period"):
             self.assertIn(key, section)

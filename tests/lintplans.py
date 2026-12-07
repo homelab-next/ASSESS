@@ -566,6 +566,7 @@ def with_pack(plain):
         d = p["period"]["days"] + 15
         usable = [x for x in (p["as_of"], p["input"]["clear"]["as_of"]) if x]
         p["period"].update({"days": d, "days_source": "lengthened by the pack", "not_before": _date_add(max(usable), d)})
+        p["handover"]["clear"]["not_before"] = p["period"]["not_before"]
         used.append("the period lengthened to %d days" % d)
     return seal(p)
 

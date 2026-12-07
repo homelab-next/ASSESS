@@ -36,7 +36,7 @@ FITS = ("generic", "partly-fitted", "fitted")
 CADENCE_DAYS = 90
 # what a pack may add (design 8), as paths with every list index written #
 ALLOWED_PATHS = (r"/sha256", r"/context(/.*)?", r"/steps/#/(how|window|approver_holder)",
-                 r"/steps/#/cadence/(days|why)", r"/period/(days|days_source|not_before)")
+                 r"/steps/#/cadence/(days|why)", r"/period/(days|days_source|not_before)", r"/handover/clear/not_before")
 PACK_NOTE = "pack text is not verified without the folder"
 NOT_WRITTEN = "(not written: a person says it in decision:content)"
 
@@ -1838,7 +1838,7 @@ def check_22(x, out):
                     if not (_isint(before) and _isint(after) and 1 <= after < before):
                         out.add(22, "a cadence was not shortened by the pack")
             continue
-        if x.has_context and re.fullmatch(r"/period/(days|days_source|not_before)", shape):
+        if x.has_context and re.fullmatch(r"/period/(days|days_source|not_before)|/handover/clear/not_before", shape):
             changed["period"].add(shape)
             continue
         bad.append(path)
@@ -1859,11 +1859,14 @@ def check_22(x, out):
             out.add(22, "holder of %s is not accounted for in context.used" % sh(role))
     if changed["cadence"]:
         n = len(set(changed["cadence"]))
-        if not any(re.fullmatch(r"%d cadences? shortened to [0-9]+ days?" % n, u) for u in used):
-            out.add(22, "%d shortened cadences are not accounted for in context.used" % n)
+        days = {_d(_d(_l(p.get("steps"))[i]).get("cadence")).get("days") for i in set(changed["cadence"])
+                if i < len(_l(p.get("steps")))}
+        if len(days) != 1 or not any(re.fullmatch(r"%d cadences? shortened to %s days?" % (n, re.escape(str(list(days)[0]))), u)
+                                     for u in used):
+            out.add(22, "%d shortened cadences are not accounted for, with their one number of days, in context.used" % n)
     if changed["period"]:
-        if len(changed["period"]) != 3:
-            out.add(22, "the period's days, days_source and not_before do not change together")
+        if len(changed["period"]) != 4:
+            out.add(22, "the period's days, days_source and not_before and CLEAR's not_before do not change together")
         d = _d(p.get("period")).get("days")
         pd = _d(plain.get("period")).get("days")
         if not (_isint(d) and _isint(pd) and d > pd):
@@ -1900,6 +1903,8 @@ def _texts_of_plan(x):
     for c in x.claims:
         yield "claim", c.get("text"), "claim"
     for s in x.steps:
+        yield nid(s.get("id")), s.get("approver_holder"), "holder"
+        yield nid(s.get("id")), _d(s.get("cadence")).get("why"), "why"
         for k in ("title", "do", "proves_note", "pass", "fail"):
             yield nid(s.get("id")), s.get(k), k
         for u in _l(s.get("unknown")):
@@ -1927,6 +1932,7 @@ def _texts_of_plan(x):
                 yield "context", t, "context"
     per = _d(p.get("period"))
     yield "period", per.get("ends_when"), "ends_when"
+    yield "period", per.get("days_source"), "why"
 
 
 def check_23(x, out):
@@ -1950,7 +1956,7 @@ def check_23(x, out):
             out.add(23, "a text of %s (%s) holds the class %s" % (label, kind, cls))
         elif kind == "how" and _any(CHANGES_STATE, f):
             out.add(23, "how of %s would change something" % label)
-        elif kind in ("do", "title", "question", "proves_note", "answer", "means") and _any(COMMAND_SHAPE, f):
+        elif kind in ("do", "title", "question", "proves_note", "answer", "means", "claim") and _any(COMMAND_SHAPE, f):
             out.add(23, "a text of %s (%s) holds a command shape" % (label, kind))
     for s in x.steps:
         if s.get("how") is not None and not has_ctx:
@@ -2047,7 +2053,7 @@ def check_26(x, out):
             ex = sorted(s["id"] for s in x.steps_of("sustain:exit") if isinstance(s.get("id"), str))
             if sorted(_l(cl.get("exit"))) != ex:
                 out.add(26, "handover.clear.exit is not the exit steps")
-            if not x.has_context and cl.get("not_before") != (_d(per).get("not_before") if isinstance(per, dict) else None):
+            if cl.get("not_before") != (_d(per).get("not_before") if isinstance(per, dict) else None):
                 out.add(26, "handover.clear.not_before is not the period's")
     elif cl is not None:
         out.add(26, "handover.clear is held with no CLEAR input")
