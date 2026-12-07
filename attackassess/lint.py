@@ -489,6 +489,7 @@ class Inputs:
         self.bad_ids = set()      # shown forms of IDs of a wrong form
         self.undetected_stated = True
         self.exit = []
+        self.claim_cut = {}       # (source, target, text, after_step) -> the text was cut at the cap
         self.watched = []
         self.period = False
         self.days = 30
@@ -544,6 +545,8 @@ class Inputs:
                 distinct.append({"target": target, "text": r[0], "cut": r[1], "withheld": r[2], "after": after,
                                  "kind": row.get("kind"), "key": key})
         distinct.sort(key=lambda e: (e["target"], e["text"], e["after"] or ""))
+        for e in distinct:
+            self.claim_cut[("clear:claims", e["target"], e["text"], e["after"])] = e["cut"]
         over = len(distinct) - CLAIMS_CAP
         if over > 0:
             self.cuts.append(("claims", over))
@@ -581,12 +584,14 @@ class Inputs:
             self.days = mon["days"]
         else:
             self.days, self.days_default = 90, "damaged"
-        ex = []
+        ex = {}
         for x in _list_texts(mon.get("exit")):
             r = read_text(x)
-            if r is not None and r[0] not in ex:
-                ex.append(r[0])
-        self.exit = ex
+            if r is not None:
+                ex[r[0]] = ex.get(r[0], False) or r[1]
+        self.exit = sorted(ex)
+        for text, cut in ex.items():
+            self.claim_cut[("clear:exit", "plan", text, None)] = cut
         wat = []
         for x in _list_texts(mon.get("watched")) + _list_texts(mon.get("also_watch")):
             s = safe_id(x)
@@ -779,6 +784,11 @@ class Ctx:
         if item in self.items or item in FIXED_ITEMS:
             return "drafted"
         return "skeleton"
+
+    def claim_of(self, step):
+        """The claim of the register that a step names, or None (a claim ID that is no text names none)."""
+        cid = step.get("claim")
+        return self.claim_by_id.get(cid) if isinstance(cid, str) else None
 
     def steps_of(self, item):
         return [s for s in self.steps if s.get("item") == item]
@@ -1247,7 +1257,7 @@ def check_07(x, out):
         if s.get("kind") == "conclude":
             continue
         c = s.get("claim")
-        if c not in x.claim_by_id:
+        if not isinstance(c, str) or c not in x.claim_by_id:
             out.add(7, "step %s names no claim of the register" % nid(s.get("id")))
             continue
         by_claim.setdefault(c, []).append(s)
@@ -1326,7 +1336,7 @@ def check_08(x, out):
         if s.get("kind") == "conclude":
             continue
         sid = nid(s.get("id"))
-        c = x.claim_by_id.get(s.get("claim"))
+        c = x.claim_of(s)
         if c is None:
             continue
         src = _d(s.get("source"))
@@ -1411,7 +1421,7 @@ def check_10(x, out):
             if s.get("not_before") is not None:
                 out.add(10, "the hand-back step has a not_before")
             continue
-        c = x.claim_by_id.get(s.get("claim"))
+        c = x.claim_of(s)
         if c is None:
             continue
         sid = nid(s.get("id"))
@@ -1602,9 +1612,9 @@ def check_17(x, out):
     exit_steps = [s for s in x.steps if s.get("item") == "sustain:exit"]
     if inp.period:
         for t in inp.exit:
-            ss = [s for s in exit_steps if _d(x.claim_by_id.get(s.get("claim"))).get("source") == "clear:exit"
-                  and (_d(x.claim_by_id.get(s.get("claim"))).get("text") == t or re.fullmatch(PLACEHOLDER, 
-                      str(_d(x.claim_by_id.get(s.get("claim"))).get("text"))))]
+            ss = [s for s in exit_steps if _d(x.claim_of(s)).get("source") == "clear:exit"
+                  and (_d(x.claim_of(s)).get("text") == t or re.fullmatch(PLACEHOLDER, 
+                      str(_d(x.claim_of(s)).get("text"))))]
             if not ss:
                 out.add(17, "an exit sentence has no exit step")
         if len(exit_steps) > len(inp.exit):
@@ -1664,14 +1674,10 @@ def check_18(x, out):
 
 def check_19(x, out):
     for s in x.steps:
-        c = x.claim_by_id.get(s.get("claim"))
+        c = x.claim_of(s)
         if c is None or not isinstance(c.get("text"), str):
             continue
-        cut = False
-        if c.get("source") == "clear:claims":
-            for e in x.inp.claims:
-                if e["target"] == c.get("target") and e["text"] == c["text"]:
-                    cut = e["cut"]
+        cut = x.inp.claim_cut.get((hk(c.get("source")), hk(c.get("target")), c["text"], hk(c.get("after_step"))), False)
         if re.fullmatch(PLACEHOLDER, c["text"]) or cut:
             dec = "decision:claim:%s" % s.get("id")
             d = x.decisions.get(dec)

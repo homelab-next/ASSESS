@@ -210,8 +210,14 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         return v if v in ("incident-lead", "system-owner", "identity-admin", "network-admin", "cloud-admin", "forensics",
                           "legal", "executive", "public-affairs", "hr", "provider") else default
 
+    cut_texts = set()
+
     def one(v):
-        return " ".join(v.split())
+        t = " ".join(v.split())
+        if len(t) > 300:
+            cut_texts.add(t[:300])
+            return t[:300]
+        return t
 
     if cl:
         handover = handover if isinstance(handover, dict) else {}
@@ -340,7 +346,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             decisions[dc]["options"][0]["unblocks"].append(s["id"])
             edge(dc, s["id"], "decision", "A17", "A17 a person says what is looked at")
         claim = next(c for c in claims if c["id"] == s["claim"])
-        if PLACEHOLDER_IN(claim["text"]):
+        if PLACEHOLDER_IN(claim["text"]) or (claim["source"] in ("clear:claims", "clear:exit") and claim["text"] in cut_texts):
             dc = "decision:claim:" + s["id"]
             decide(dc, "What is to be tested?", "incident-lead", STOP,
                    [("say it", "the test is stated", [s["id"]]), (STOP, "the check waits", [])], [s["id"]])

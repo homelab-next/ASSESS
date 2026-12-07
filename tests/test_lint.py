@@ -1154,6 +1154,37 @@ class DamagedHandover(Served):
         self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
 
 
+class CutTexts(Served):
+    LONG = "The attacker was not seen again on any of the servers, workstations or accounts. " * 7
+
+    def long_inputs(self):
+        clear = copy.deepcopy(P.inputs()[0])
+        clear["handover"]["assess"]["monitor"]["exit"][0] = self.LONG
+        clear["handover"]["assess"]["claims"][1]["claim"] = self.LONG
+        clear = P.seal(clear)
+        return clear, P.harden_doc(clear)
+
+    def test_the_honest_plan_holds_a_claim_decision_for_every_cut_text(self):
+        clear, harden = self.long_inputs()
+        plan = P.build(clear, harden)
+        cut = [c for c in plan["claims"] if len(c["text"]) == 300]
+        self.assertEqual(sorted(c["source"] for c in cut), ["clear:claims", "clear:exit"])
+        self.assertEqual(lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan), [])
+
+    def test_a_cut_exit_sentence_or_claim_with_no_claim_decision_is_refused(self):
+        clear, harden = self.long_inputs()
+        honest = P.build(clear, harden)
+        for source in ("clear:exit", "clear:claims"):
+            plan = copy.deepcopy(honest)
+            cl = [c for c in plan["claims"] if c["source"] == source and len(c["text"]) == 300][0]
+            for sid in cl["steps"]:
+                remove_node(plan, "decision:claim:" + sid)
+                add_edge(plan, "decision:input", sid)
+            plan = P.seal(plan)
+            got = [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan)]
+            self.assertTrue(any(x.startswith("I19 ") for x in got), (source, got[:5]))
+
+
 class ClaimsCap(unittest.TestCase):
     """2,010 distinct claims (the five of the fixture and 2,005 more): the register is the first 2,000 and 10 are left out."""
 
