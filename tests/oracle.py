@@ -206,6 +206,7 @@ class Reading:
         self.measures = {}            # mitigation -> list of entities (kept forms)
         self.measure_only_assess = set()
         self.notplanned = []          # (mitigation, why)
+        self.np_both = set()          # named in both lists; 2.5 makes two claims, the planner may make one
         self.normalize = {}           # key -> (due, owner, target form)
         self.undetected = []
         self.undetected_stated = False
@@ -294,11 +295,15 @@ class Reading:
             after_form = self.names(after) if step is not None else None
             item = "state:claim"
             if step is not None and step.get("action") in VERIFY and isinstance(step.get("title"), str) \
-                    and one_line(step["title"])[0] == line and isinstance(step.get("target"), str) \
-                    and (self.names(step["target"]) == target):
-                item = "state:" + step["action"]
-                if step["title"] != row["claim"] or step["target"] != row.get("target"):
-                    item = None        # equal only once read: the design does not say which reading matches
+                    and one_line(step["title"])[0] == line:
+                raw_target = row["target"] if isinstance(row.get("target"), str) else "incident"
+                step_target = step.get("target")
+                if not isinstance(step_target, str):
+                    item = None         # a step with no target: the design does not say whether it is the claim's
+                elif one_line(step_target)[0] == one_line(raw_target)[0]:
+                    item = "state:" + step["action"]
+                    if step["title"] != row["claim"] or step_target != raw_target:
+                        item = None     # equal only once read: the design does not say which reading matches
             restore = row.get("kind") == "restore" or has_restore_word(line)
             key = None if _surrogate(line) else _hash(line)
             ident = ("clear:claims", target, line, after_form, key)
@@ -402,6 +407,10 @@ class Reading:
                 good = self.note_id(raw, "M", either=True)
                 if good and (good, why) not in self.notplanned:
                     self.notplanned.append((good, why))
+        whys = {}
+        for m, why in self.notplanned:
+            whys.setdefault(m, set()).add(why)
+        self.np_both = {m for m, w in whys.items() if len(w) > 1}
         rows = {}
         for i, row in enumerate(_list(h.get("normalize"))):
             action, target = _dict(row).get("action"), _dict(row).get("target")
@@ -497,7 +506,7 @@ class Reading:
         if c is None and h is None:
             out.add("no-input")
         for doc in (c, h):
-            if doc is not None and self.hash(doc) != doc.get("sha256"):
+            if doc is not None and not (self.hash(doc) is not None and self.hash(doc) == doc.get("sha256")):
                 out.add("hash-not-verified")
         if c is not None and h is not None and self.pair() == "not-verified":
             out.add("pair-not-verified")
@@ -804,7 +813,7 @@ def _claims(plan, rd, pclaims, steps, byid, bad):
             if pick:
                 break
         if pick is None:
-            if e["source"] in over:
+            if e["source"] in over or (e["source"] == "harden:not-planned" and e["target"] in rd.np_both):
                 continue
             bad("A02", "a claim of %s for %s is not in the register" % (e["source"], _short(e["target"])))
             continue
@@ -1139,8 +1148,12 @@ def _not_assessed(plan, rd, pclaims, bad):
         if r.get("subject") not in rd.flex:
             bad("A02", "a not_assessed row of an id the input does not give")
     np = [(r.get("subject"), r.get("why")) for r in rows if r.get("why") in ("not-planned-by-harden", "only-suspected")
-          and r.get("subject") not in rd.flex]
-    if len(rd.notplanned) <= ITEM_CAP and not rd.flex and sorted(np) != sorted(rd.notplanned):
+          and r.get("subject") not in rd.flex and r.get("subject") not in rd.np_both]
+    want_np = [x for x in rd.notplanned if x[0] not in rd.np_both]
+    for m in sorted(rd.np_both):
+        if not any(r.get("subject") == m and r.get("why") in ("not-planned-by-harden", "only-suspected") for r in rows):
+            bad("A12", "a mitigation named in both lists of mitigations not planned has no row")
+    if len(rd.notplanned) <= ITEM_CAP and not rd.flex and sorted(np) != sorted(want_np):
         bad("A12", "the rows of mitigations not planned are not the input's")
     for r in rows:
         if r.get("why") not in ("changes-a-system", "not-planned-by-harden", "only-suspected", "unknown-id",

@@ -88,7 +88,12 @@ def _by_content(plan_bytes, clear, harden):
 
 def seed_problems(seed, work):
     """(list of problems, exit code, plan or None) of one seed."""
-    case = randomhandover.case(seed)
+    return case_problems(randomhandover.case(seed), work)
+
+
+def case_problems(case, work):
+    """(list of problems, exit code, plan or None) of one case: the documents, and the `--as-of` text."""
+    seed = case.seed
     tag = "s%d" % seed
     clear = _write(work, tag + "-c.json", case.clear)
     harden = _write(work, tag + "-h.json", case.harden)
@@ -170,6 +175,21 @@ def sweep(seeds):
     return out
 
 
+def fixture_problems(change, as_of=None, harden=True):
+    """The problems of the stored `phished-workstation` pair after `change(clear, harden)`, both sealed again."""
+    import copy
+    pair = copy.deepcopy(randomhandover._fixtures()["phished-workstation"])
+    clear, harden_doc = pair["clear"], pair["harden"]
+    change(clear, harden_doc)
+    randomhandover._seal(clear)
+    harden_doc["input"]["clear_plan_sha256"] = clear["sha256"]
+    randomhandover._seal(harden_doc)
+    case = randomhandover.Case(-1, randomhandover._dump(clear), randomhandover._dump(harden_doc) if harden else None,
+                               as_of, False, {}, False)
+    with support.scratch() as work:
+        return case_problems(case, work)[0]
+
+
 class FuzzPlan(unittest.TestCase):
     def test_the_sweep(self):
         seeds = [s for s in range(START, START + COUNT) if s not in KNOWN]
@@ -206,3 +226,65 @@ class FuzzPlan(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Findings(unittest.TestCase):
+    """Minimal inputs for the findings of docs/notes.md, each an input that is no more than odd. Each test states what a
+    reading of the design asks, and is marked as failing until the person has ruled and the code follows; when one
+    passes, the marker is removed."""
+    WHERE_PAIR = ["a|b.sh", "x-bf2ff3ef0fefbeed"]            # two texts, one form: the second is the first's `x-` form
+    BIDI = "bidi \u202e text \u202c here"
+
+    @unittest.expectedFailure
+    def test_F1_a_period_ending_after_the_year_2999_is_served(self):
+        self.assertEqual(fixture_problems(lambda c, h: None, as_of="2999-12-31"), [])
+
+    @unittest.expectedFailure
+    def test_F2_two_watched_names_of_one_form_are_served(self):
+        self.assertEqual(fixture_problems(
+            lambda c, h: c["handover"]["assess"]["monitor"]["watched"].extend(self.WHERE_PAIR), harden=False), [])
+
+    @unittest.expectedFailure
+    def test_F2_two_scope_names_of_one_form_are_served(self):
+        self.assertEqual(fixture_problems(lambda c, h: h["measures"][0]["where"].extend(self.WHERE_PAIR)), [])
+
+    @unittest.expectedFailure
+    def test_F3_a_lone_surrogate_in_a_version_is_served(self):
+        self.assertEqual(fixture_problems(lambda c, h: c.__setitem__("version", "a\ud800b"), harden=False), [])
+
+    @unittest.expectedFailure
+    def test_F4_a_format_character_in_a_name_does_not_show_as_the_plain_name(self):
+        self.assertEqual(fixture_problems(
+            lambda c, h: c["handover"]["assess"]["claims"][0].__setitem__("target", "device:fs-0\u200b2"), harden=False), [])
+
+    @unittest.expectedFailure
+    def test_F4_a_format_character_in_an_unknown_id_does_not_show_as_a_valid_one(self):
+        self.assertEqual(fixture_problems(
+            lambda c, h: c["handover"]["assess"]["undetected"].append("T1003\u200b.001"), harden=False), [])
+
+    @unittest.expectedFailure
+    def test_F5_an_unknown_technique_of_the_handover_is_listed_when_undetected_is_stated(self):
+        self.assertEqual(fixture_problems(
+            lambda c, h: c["handover"]["harden"][0]["techniques"].append("T9999"), harden=False), [])
+
+    @unittest.expectedFailure
+    def test_F6_a_blank_exit_sentence_is_not_dropped_without_a_trace(self):
+        self.assertEqual(fixture_problems(
+            lambda c, h: c["handover"]["assess"]["monitor"]["exit"].append("   "), harden=False), [])
+
+    @unittest.expectedFailure
+    def test_F8_one_reading_of_a_text_with_format_characters_between_spaces_as_an_id(self):
+        self.assertEqual(fixture_problems(lambda c, h: h["measures"][0]["techniques"].append(self.BIDI)), [])
+
+    @unittest.expectedFailure
+    def test_F8_one_reading_of_a_text_with_format_characters_between_spaces_as_an_action(self):
+        self.assertEqual(fixture_problems(lambda c, h: h["normalize"][0].__setitem__("action", self.BIDI)), [])
+
+    @unittest.expectedFailure
+    def test_F9_a_step_id_with_a_format_character_names_no_step(self):
+        def change(c, h):
+            for step in h["steps"]:
+                if step["id"].startswith("verify-rollout@M"):
+                    step["id"] = step["id"][:-1] + "\u2060" + step["id"][-1]
+                    break
+        self.assertEqual(fixture_problems(change), [])

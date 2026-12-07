@@ -405,7 +405,10 @@ def case(seed):
         which = "clear" if rng.random() < 0.5 else "harden"
         doc = clear if which == "clear" else harden
         if isinstance(doc, dict):
-            _mutate(doc, rng, which, harden if which == "clear" else clear)
+            try:
+                _mutate(doc, rng, which, harden if which == "clear" else clear)
+            except (TypeError, KeyError, IndexError, AttributeError, ValueError):
+                pass                 # an earlier mutation left a shape this one does not expect: that mutation is skipped
     if rng.random() < 0.06:          # a list past a cap, now and then: the bounds have tests of their own
         which = "clear" if rng.random() < 0.5 else "harden"
         if isinstance((clear if which == "clear" else harden), dict):
