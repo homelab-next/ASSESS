@@ -280,6 +280,8 @@ def execute(args):
         return refuse(code, message, nearest=near)
     except Rejected as error:
         return refuse("rejected", str(error)[:300])
+    except BrokenPipeError:
+        raise   # the reader has gone: main ends quietly, and nothing is written to say so
     except Exception:   # a program still gets an answer; the detail is not for it
         if os.environ.get("ASSESSPLAN_DEBUG"):
             traceback.print_exc()
@@ -352,10 +354,15 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     wants_json = any(word.split("=", 1)[0] == "--json" for word in argv)
     try:
-        args = parser(AnsweringParser if wants_json else argparse.ArgumentParser).parse_args(argv)
-    except BadArguments as error:
-        return refuse_arguments(argv, str(error))
-    return execute(args)
+        try:
+            args = parser(AnsweringParser if wants_json else argparse.ArgumentParser).parse_args(argv)
+        except BadArguments as error:
+            return refuse_arguments(argv, str(error))
+        return execute(args)
+    except BrokenPipeError:
+        # the reader of stdout has gone (`| head`): nothing more is written, to stdout or anywhere, and it is no failure
+        sys.stdout = None
+        return 0
 
 
 if __name__ == "__main__":

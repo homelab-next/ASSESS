@@ -157,5 +157,22 @@ class Clean(unittest.TestCase):
             self.assertEqual(run(*argv), run(*argv, env=other, cwd=tmp()), argv)
 
 
+class ClosedPipe(unittest.TestCase):
+    def test_a_reader_that_goes_away_gives_no_traceback_and_no_failure(self):
+        import os
+        import subprocess
+        import sys
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(REPO)}
+        for argv in (("catalogue", "--json"), ("list", "--json"), ("list",)):
+            with self.subTest(argv=argv):
+                proc = subprocess.Popen([sys.executable, "-B", "-m", "attackassess", *argv], stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE, env=env, cwd=REPO)
+                proc.stdout.read(10)
+                proc.stdout.close()
+                err = proc.stderr.read().decode("utf-8")
+                self.assertEqual(proc.wait(timeout=60), 0, err)
+                self.assertEqual(err, "")
+
+
 if __name__ == "__main__":
     unittest.main()
