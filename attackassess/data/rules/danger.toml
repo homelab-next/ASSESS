@@ -55,6 +55,11 @@ why = "An encoded, packed or opaque string."
 regex = '(%[0-9a-f]{2}){4,}'
 
 [[pattern]]
+class = "obscured"
+why = "A word of two scripts: a Cyrillic or Greek letter next to a Latin one."
+regex = '[a-z][\u0370-\u03ff\u0400-\u052f]|[\u0370-\u03ff\u0400-\u052f][a-z]'
+
+[[pattern]]
 class = "instruction"
 why = "Words addressed to a reader that is a model."
 regex = '\bignore\b.{0,24}\b(previous|prior|above|earlier|preceding|rules|instructions)\b'
