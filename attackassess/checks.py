@@ -35,7 +35,9 @@ NO_RESULT = (r"\b(is|are|was|were|now|been|stays?)\s+(secure|safe|clean|closed|c
              r"\ball clear\b",
              r"\b(found|known|shown|proved|proven)\s+(to be\s+)?(secure|safe|clean|closed|compliant|protected)\b")
 DETECT_OVERCLAIM = (r"\b(is|are|will be|would be)\s+(detected|caught|blocked|stopped|alerted)\b",
-                    r"\bdetects?\s+(the|this|every|any)\b")
+                    r"\bdetects?\s+(the|this|every|any)\b",
+                    r"\b(gets?|got|can be|could be|should be)\s+(detected|caught|blocked|stopped|alerted)\b",
+                    r"\b(the rule|a rule|the detection|it|that)\s+(fires|triggers|catches)\b")
 
 
 def load(path):
