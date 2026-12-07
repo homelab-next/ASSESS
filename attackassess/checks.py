@@ -32,7 +32,8 @@ COMMIT = re.compile(r"[0-9a-f]{40}")
 # what ASSESS's own text may not say (design 5.3): a result, and a detection that is more than deployed
 NO_RESULT = (r"\b(is|are|was|were|now|been|stays?)\s+(secure|safe|clean|closed|compliant|protected)\b",
              r"\b(passed|verified|confirmed)\s+(by|in)\s+(assess|this plan)\b",
-             r"\ball clear\b")
+             r"\ball clear\b",
+             r"\b(found|known|shown|proved|proven)\s+(to be\s+)?(secure|safe|clean|closed|compliant|protected)\b")
 DETECT_OVERCLAIM = (r"\b(is|are|will be|would be)\s+(detected|caught|blocked|stopped|alerted)\b",
                     r"\bdetects?\s+(the|this|every|any)\b")
 
