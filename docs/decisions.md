@@ -35,3 +35,10 @@ Dated 2026-12-07.
   20,000 pairs `(mitigation, entity)` in order (1.4.4); `ITEM_CAP` covers the watched entities, the exit sentences and
   the unplanned mitigations; time is linear (1.4); a lengthened period reaches CLEAR (8, item 4); no `--min-status` below
   `drafted`; the status of a check is the library's, never the plan's word (5.1, I18, I27).
+
+## Reader review B1 (2026-12-07), owner's rulings
+
+- **A name the screen would withhold appears in its `x-<hash>` form, and the fixed sentence is built with it.** A watched
+  entity, a target, an entity of a scope, a step ID and an `after_step` that the screen would withhold are shown in
+  the `x-` form, in every place; the fixed sentence of a claim the planner makes is built with the target as it appears
+  in the plan, so it never needs withholding, and a placeholder in its place is refused (design 1.3, 2.5, I06, I23).

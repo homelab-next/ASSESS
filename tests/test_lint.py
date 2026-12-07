@@ -72,7 +72,7 @@ def remove_step(plan, sid):
 
 class Baseline(unittest.TestCase):
     def test_whole_plans_are_clean(self):
-        for name in ("whole", "clear-only", "harden-only", "empty", "undetected-not-stated", "hostile"):
+        for name in ("whole", "clear-only", "harden-only", "empty", "undetected-not-stated", "hostile", "hostile-names"):
             plan, clear, harden, kw = fresh(name)
             got = lines_of(plan, clear, harden, plan, kw)
             self.assertEqual(got, [], name)
@@ -1103,6 +1103,102 @@ class AfterStepIsPinned(Served):
         self.set_after(folded, cl, "verify-host@device:fs-02")
         got = [str(x) for x in lint.problems(P.seal(folded), clear_plan=clear, harden_plan=harden, plain=folded, **kw)]
         self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+
+
+def rehash(plan, cl, text=None, target=None, after="keep"):
+    """Give a claim of the register another text, target or after_step, with its ID rehashed everywhere."""
+    old = cl["id"]
+    if text is not None:
+        cl["text"] = text
+    if target is not None:
+        cl["target"] = target
+    if after != "keep":
+        cl["after_step"] = after
+    cl["id"] = P.claim_id(cl["source"], cl["target"], cl["text"], cl["after_step"])
+    blob = json.dumps(plan).replace(old, cl["id"])
+    plan.clear()
+    plan.update(json.loads(blob))
+
+
+class HostileNames(Served):
+    """A name the screen would withhold appears in its x- form; the fixed sentence is built with the target as it appears
+    in the plan, so it never needs withholding (design 1.3, 2.5)."""
+    URL = P.URL
+
+    def inputs(self):
+        return P.hostile_name_inputs()
+
+    def lines(self, plan, clear, harden):
+        return [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
+
+    def test_the_honest_plan_names_every_hostile_name_in_its_x_form_and_is_clean(self):
+        clear, harden = self.inputs()
+        plan = P.build(clear, harden)
+        self.assertEqual(self.lines(plan, clear, harden), [])
+        x = P.form(self.URL)
+        self.assertTrue(x.startswith("x-") and len(x) == 18)
+        self.assertNotIn("evil.example", json.dumps(plan))
+        watch = claim_of(plan, "clear:watched", x)
+        self.assertEqual(watch["text"], "The entity is watched for the whole period: " + x)
+        self.assertEqual(claim_of(plan, "clear:claims", "device:fs-77")["after_step"], x)
+
+    def test_a_plan_that_writes_the_raw_name_is_refused(self):
+        clear, harden = self.inputs()
+        original = P.form
+        P.form = lambda t: " ".join(t.split())
+        try:
+            raw = P.build(clear, harden)
+        finally:
+            P.form = original
+        self.assertIn("evil.example", json.dumps(raw))
+        got = self.lines(raw, clear, harden)
+        self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+        self.assertTrue(any(x.startswith("I16 ") for x in got), got[:5])
+        self.assertTrue(any(x.startswith("I23 ") for x in got), got[:5])
+
+    def test_a_withheld_placeholder_in_place_of_a_fixed_sentence_is_refused(self):
+        clear, harden = self.inputs()
+        for source, target in (("clear:watched", P.form(self.URL)), ("clear:undetected", "T1003.001"),
+                               ("harden:assess", "M1032"), ("harden:not-planned", "M1050")):
+            with self.subTest(source=source):
+                plan = P.build(clear, harden)
+                rehash(plan, claim_of(plan, source, target), text="[withheld: command-shape]")
+                got = self.lines(P.seal(plan), clear, harden)
+                self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+
+    def test_a_fixed_sentence_built_with_the_raw_target_is_refused(self):
+        clear, harden = self.inputs()
+        plan = P.build(clear, harden)
+        rehash(plan, claim_of(plan, "clear:watched", P.form(self.URL)),
+               text="The entity is watched for the whole period: " + self.URL)
+        got = self.lines(P.seal(plan), clear, harden)
+        self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+
+    def test_a_step_id_that_is_a_url_is_an_x_form_and_a_claim_after_it_names_that_form(self):
+        clear, harden = self.inputs()
+        plan = P.build(clear, harden)
+        x = P.form(self.URL)
+        c = claim_of(plan, "clear:claims", "device:fs-77")
+        self.assertEqual(c["after_step"], x)
+        for st in plan["steps"]:
+            if st["claim"] == c["id"]:
+                self.assertEqual(st["not_before"]["step"], x)
+        for after in (self.URL, None, "x-0000000000000000"):
+            with self.subTest(after=after):
+                bad = copy.deepcopy(plan)
+                rehash(bad, claim_of(bad, "clear:claims", "device:fs-77"), after=after)
+                got = self.lines(P.seal(bad), clear, harden)
+                self.assertTrue(any(x.startswith(("I06 ", "I10 ")) for x in got), got[:5])
+
+    def test_a_step_id_not_of_the_id_form_is_named_by_its_x_form_too(self):
+        clear = P.clear_doc(
+            extra_steps=({"id": "verify host 7", "action": "verify-host", "target": "device:fs-77",
+                          "title": "Verify the host", "approver": "system-owner"},),
+            extra_claims=({"claim": "Verify the host", "target": "device:fs-77", "after_step": "verify host 7"},))
+        harden = P.harden_doc(clear)
+        plan = P.build(clear, harden)
+        self.assertEqual(claim_of(plan, "clear:claims", "device:fs-77")["after_step"], P.form("verify host 7"))
+        self.assertEqual(self.lines(plan, clear, harden), [])
 
 
 class DamagedHandover(Served):

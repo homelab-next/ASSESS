@@ -148,7 +148,7 @@ It never raises on content.
 | both documents, and neither names the other (2.7) | planned; `input.pair = "not-verified"`; the question of `decision:input` says so | default `pair-not-verified` |
 | `handover` absent or not an object; `handover.assess` not an object (CLEAR) or not a list (HARDEN); an empty list | as an empty hand-over: **no claims, no `monitor` (so 30 days), `undetected` not stated (so every technique of `handover.harden[].techniques` is planned as undetected)**. A damaged or empty `handover.assess` is never "nothing to watch": a given CLEAR document always has its monitoring period, and everything else the document names is planned | default `no-handover` |
 | a row of `claims[]` that is not an object, or whose `claim` is not text or is empty | left out; an `incomplete[]` row names its position | incomplete |
-| `after_step` absent, `null`, not text, not of the ID form **exactly as written** (no folding, no stripping: a look-alike character names no step), or naming no step of that document | `after_step = null` in the claims register and `not_before.step = null`: the check waits for the whole plan it came from, the most cautious. The register holds **one form**: the step's ID as written where it is of the ID form and names a step of that document, else `null`; so inputs that differ only in a dangling `after_step` give one claim | on the step, `labels_defaulted` |
+| `after_step` absent, `null`, not text, not **exactly** the written ID of a step of that document (no folding, no stripping: a look-alike character names no step; any text that equals a step's written ID names it, whatever its form) | `after_step = null` in the claims register and `not_before.step = null`: the check waits for the whole plan it came from, the most cautious. The register holds **one form**: the **form** (below) of the step's ID where `after_step` names a step of that document, else `null`; so inputs that differ only in a dangling `after_step` give one claim | on the step, `labels_defaulted` |
 | `target` absent or not text | `incident` (CLEAR's own word for "the whole incident") | on the step |
 | `undetected` absent, `null` or not a list | **every** technique named in `handover.harden[].techniques` is planned as undetected | default `undetected-not-stated` |
 | a technique or mitigation ID the skeleton does not have, or one of a wrong form | `not_assessed[]` with the nearest ID as a hint, never substituted; the rows of 5.5 are the only ones accepted | incomplete |
@@ -172,12 +172,22 @@ is never interpolated into a question, a `do`, a rule or a command: it is shown 
 holds a **lone surrogate** has no UTF-8 form and can never be shown: it is withheld as `[withheld: obscured]` (an ID or
 target that holds one takes the `x-` form).
 
-**IDs.** A mitigation ID is `M` and four digits, a technique ID `T` and four digits with an optional `.` and three
-digits, each after ASCII spaces and tabs at either end are set aside and the letter is put in upper case; the reader
-and the linter share that reading and no other. A step ID or a target of an input is data: it is kept as written where
-it matches `[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}`, else it becomes `x-` and the first 16 hex digits of the SHA-256 of
-its text. Equal texts are one. Two different texts that give one form both take the `x-` form. A technique or
-mitigation ID of a wrong form is shown, in `not_assessed[]`, in this same form (its kept text or its `x-` form).
+**IDs, and the form of a name.** A mitigation ID is `M` and four digits, a technique ID `T` and four digits with an
+optional `.` and three digits, each after ASCII spaces and tabs at either end are set aside and the letter is put in
+upper case; the reader and the linter share that reading and no other. A step ID, a target, an entity, a normalize
+action and any ID of a wrong form that is shown (a name of an input, all **untrusted text**) takes its **form**: its
+one line (`text.one_line`) **as written where it matches `[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}` and the screen of
+section 7 would not withhold it**, else `x-` and the first 16 hex digits of the SHA-256 of that one line (a lone
+surrogate hashes by its code point). So a name the screen would withhold (`https://evil.example/run.sh`, `a|b.sh`) is
+never in the plan as written: it is in its `x-` form, **in every place it appears** (a target, a scope entity, a
+watched entity, a step ID, an `after_step`, a `not_before.step`, a subject, a claim's fixed sentence, a note, a
+`not_assessed[]` subject). Equal texts are one. Two different texts that give one form both take the `x-` form of
+their own text. A technique or mitigation ID of a wrong form is shown, in `not_assessed[]`, in this same form.
+
+**The fixed sentence never needs withholding.** The planner builds the fixed sentence of a claim (2.5) with the target
+**as it appears in the plan**, the `x-` form where the target is unusable; so the text of every claim the planner
+makes is a fixed sentence that holds no word of an input, and a `[withheld: <class>]` placeholder is never in its
+place. Only a claim of CLEAR's own words (`clear:claims`, `clear:exit`) can have a withheld text (below).
 
 **No positional names.** A claim is named by the hash of its content (2.4), never by its place in a list, so a
 shuffled input gives the same plan. Only a row that cannot be read at all is named by position (`claims[3]`), and a
@@ -331,14 +341,16 @@ harden:not-planned    not_planned[] and if_confirmed[]    named, and not planned
 
 **What the register holds for each source** (the linter compares each field with its own reading of the inputs):
 
-- `target`: for `clear:claims` the claim's target (1.3); `clear:undetected` the technique ID; `clear:exit` `plan`;
+- `target`: for `clear:claims` the claim's target (1.3, its form); `clear:undetected` the technique ID; `clear:exit` `plan`;
   `clear:watched` the entity; `harden:assess` the mitigation ID; `harden:normalize` the key `<action>@<target>` (each in
   its ID form); `harden:not-planned` the mitigation ID.
 - `after_step`: the form of 1.3 for `clear:claims`; for `harden:assess` `verify-rollout@<M>` where HARDEN's plan has
   that step, else `null`; **`null` for every other source**. A planner never lets a free `after_step` of its own make a
   check due early.
 - `text`: the input's reading (1.3) for `clear:claims` and `clear:exit`; for every other source **a fixed sentence**,
-  the ID shown beside it as data. The linter compares the text; none of an input's words is in it.
+  the ID shown beside it as data. The linter compares the text; none of an input's words is in it. `<target>` is the
+  target **as it appears in the plan** (the `x-` form of 1.3 where the target is unusable, so the sentence is never
+  withheld); a placeholder, or a sentence built with the raw target, is refused in its place (I06).
 
 <!-- lint-table: claim-texts -->
 ```
@@ -667,7 +679,7 @@ names an invariant; a check that fails for any reason is itself a refusal line.
 | I03 | The graph is closed and acyclic; `after[]` and `edges[]` say the same; the `wave` of every step is exactly the length of the longest chain before it, decisions counted, from 0 | |
 | I04 | Every label is a known word; every approver and decider a role; `standing.rules` and `standing.weakest` are status words | |
 | I05 | `decision:input` is an ancestor of every step and every other decision; its default is "do not proceed"; its decider the incident lead | A01 |
-| I06 | **The claims register is the inputs'**: recomputed here from the documents given, it equals `claims[]` item for item (ID, source, library, target, text or its withheld form, `after_step`, each as 2.5 gives it); **under a cap, the register is exactly the first `CLAIMS_CAP` of 1.4.1 and nothing else, and the count in `lacks` is the count dropped**; with no document given, a plan that names one is refused | A02 |
+| I06 | **The claims register is the inputs'**: recomputed here from the documents given, it equals `claims[]` item for item (ID, source, library, target, text or its withheld form, `after_step`, each as 2.5 gives it); **under a cap, the register is exactly the first `CLAIMS_CAP` of 1.4.1 and nothing else, and the count in `lacks` is the count dropped**; with no document given, a plan that names one is refused; **the text of every claim the planner makes is its fixed sentence built with the target as it appears in the plan (2.5), never a placeholder, and the `after_step` of a claim is the form of 1.3** | A02 |
 | I07 | Every claim names at least one step that exists, or a row of `not_assessed[]` that 5.5 allows for it; every step names a claim of the register (but `hand-back@plan`); the item of each step is the one the table of 2.5 gives for its claim, **one step for each item of the claim, whatever rows there are**; a claim with a restore word has both steps; the steps of a `harden:normalize` claim are `sustain:temporary` alone. **`not_assessed[]` holds exactly the rows the input gives reason for (5.5), no more and no fewer** | A02, A11 |
 | I08 | Every check has `claim`, `source {library, source, plan_sha256}` equal to its claim's, `scope.entities` and `scope.cut` equal to what the input gives (1.4 applied; `[target]` for a check of a CLEAR claim, a watch and a temporary measure, `[]` for a `detect` and an exit check, the measure's kept entities for a measure), `evidence[]` holding at least the required words of 2.6 for its item, each `required = true`; **`approver` as 3.4 gives it** (never the plan's own word), `phase` its kind, `scope.environment` `as-agreed` for a check that reads, `second` and `reversible` `null` for it; `ref` `{library: "assess", id: item, item_sha256}` with the hash of `items` where the caller gives it, and `title`, `do`, `pass`, `fail` and each evidence `what` equal to `items` where it gives them; the hand-back step has no item, no claim, subject `plan`, an empty scope and no evidence; top `library` is `assess` | A03, A08 |
 | I09 | Every step is `read-only` with gate `none`; **or** it is `two-person`, has `decision:scope:<step>` with default "do not proceed" among its ancestors, a `second` that is not its approver, and `scope.environment = "lab"`. An item whose effect (`items`, else the skeleton's) is not `read-only` has no step in a plan of this slice and a `not_assessed[]` row `changes-a-system` | A05, A06, A19 |
@@ -676,7 +688,7 @@ names an invariant; a check that fails for any reason is itself a refusal line.
 | I12 | Every technique of the input's `undetected` has a `detect` step, or the `unknown-id` row of 5.5 where the skeleton does not have it; where `undetected` is no list (and where `handover.assess` is damaged or empty), every technique of `handover.harden[].techniques` has, and the default `undetected-not-stated` is listed; a `detect` step for a technique the input does not give is refused | A10 |
 | I13 | Every measure of the HARDEN input (`measures[]`, and every `handover.assess[]` subject) has `state:M@plan` with `not_before.step = verify-rollout@M` where that step exists; every mitigation of `not_planned[]` and `if_confirmed[]` is in `not_assessed[]`, has no step, and is the only kind of claim of `harden:not-planned` (a claim of that source for a mitigation the input does not name is refused) | A12 |
 | I14 | Every distinct `<action>@<target>` of the HARDEN input's `normalize[]` (2.5) has exactly one `harden:normalize` claim with the fixed text, and exactly one `sustain:temporary` step, scope `[target]`, with `due` the kept row's date or `null`, approver the kept row's owner where a role | A13 |
-| I15 | `period.days` is what 1.3 reads (never less than a stated whole number, 30 for an absent value, 90 for a damaged one, a pack's longer value by 8); `period.not_before` is the latest usable date plus the days, or `null`; `period.ends_when` is the sentence of 3.5; `period.watched` and `period.also_watch` are each the kept entities of their own list of the input (an entity of both is in `watched`); **a given CLEAR document always has a period** (whatever its `handover.assess` holds), and with no CLEAR document there is no `period`, no exit step and no `decision:close` | A14 |
+| I15 | `period.days` is what 1.3 reads (never less than a stated whole number, 30 for an absent value, 90 for a damaged one, a pack's longer value by 8); `period.not_before` is the latest usable date plus the days, or `null`; `period.ends_when` is the sentence of 3.5; `period.watched` and `period.also_watch` are each the kept entities of their own list of the input, **each in plain string order** (an entity of both is in `watched`); **a given CLEAR document always has a period** (whatever its `handover.assess` holds), and with no CLEAR document there is no `period`, no exit step and no `decision:close` | A14 |
 | I16 | Every kept entity of `watched` and `also_watch` has one `sustain:watch` step, and none else has | A15 |
 | I17 | Every exit sentence of the input has one `sustain:exit` step; every other check is an ancestor of every exit step; `decision:close` has every exit step among its ancestors, the default "keep watching" and the incident lead as decider; `hand-back@plan` is a descendant of every step and decision and has no successor | A16 |
 | I18 | A check whose item's status is below the plan's `min_status` has `decision:content:<item>` among its ancestors, default "do not proceed". **The item's status is the library's (`statuses`, 5.1), never the step's own word; a step whose `status` differs from it is refused, and `min_status` is `drafted` or above** | A17 |
@@ -684,7 +696,7 @@ names an invariant; a check that fails for any reason is itself a refusal line.
 | I20 | Every default of every decision is its row's of 3.3; every decider is its row's; no option of any decision is named `pass` or `passed` (or the same word in another case) or unblocks a step outside its `blocks` | A19, A24 |
 | I21 | A cadence is the rules' for the item, halved (at least 1) where `input` severity is `HIGH` or above; severity is read from the input given, never from the plan | A20 |
 | I22 | **The whole plan is the plain plan's**, by generic recursive deep comparison (every key, every item, type and value; nothing compared by field name), every difference refused unless its path is on the allow-list of 8 and the plan holds a `context` block that accounts for it. Checked for every plan made from an input: a plan made with no pack is its own plain plan; without a plain plan to compare with, a plan made from an input is refused. The caller rebuilds the plain plan from the inputs it names with its own flags, never from the plan's claims | A21 |
-| I23 | No served text holds a refused danger class, a control or format character, or (in `do`, `title`, a question, `proves_note`) a command shape; **every claim's text, and the pack's `approver_holder`, `window`, `days_source` and `cadence.why`, are screened as 7 says** (a claim text with a command shape is refused); `how` is `null` in a plan with no `context` block | A22, A23 |
+| I23 | No served text holds a refused danger class, a control or format character, or (in `do`, `title`, a question, `proves_note`) a command shape; **every claim's text, and the pack's `approver_holder`, `window`, `days_source` and `cadence.why`, are screened as 7 says** (a claim text with a command shape is refused); **every name of an input that the plan shows (a claim's `target` and `after_step`, a step's `id`, `subject`, `scope.entities` and `not_before.step`, the period's entities, the subject of a `not_assessed[]` row, the target of an `incomplete[]` row) is in its form (1.3): one that the screen would withhold, shown as written, is refused**; `how` is `null` in a plan with no `context` block | A22, A23 |
 | I24 | No key of the plan is `result`, `standing_of` or `passed`, and no served text of ASSESS's own (`do`, `title`, a question, an option) holds a word of the no-result list of 5.3 | A24 |
 | I25 | `unknown[]` of every check begins with the seven lines of 4.3, in order; `pass` and `fail` are not equal and neither is blank (`(not written: a person says it in decision:content)` is allowed, **for both, only on a step that has `decision:content:<item>` before it**); a step whose scope was cut holds the scope-cut sentence | A04, A28 |
 | I26 | `handover` is what section 6 gives: `harden[]` one row for each `state:M` step, `hunt[]` one for each `detect` step, `clear` the period's steps (**`steps` the number of steps whose claim is of a `clear:` source**), the two hashes and **`not_before` always the period's, a pack's longer period included**, `lessons` the fixed block; `stop[]` holds exactly the four rows of 6.3 | A25 |

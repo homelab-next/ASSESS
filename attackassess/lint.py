@@ -286,8 +286,10 @@ def read_text(value):
 
 
 def safe_id(value):
+    """The form an untrusted ID, step ID or target takes: as written where it is of the ID form and the screen would not
+    withhold it, else `x-` and the first 16 hex digits of the SHA-256 of its one line (design 1.3)."""
     t, _ = one_line(value) if isinstance(value, str) else ("", False)
-    if re.fullmatch(IDFORM, t):
+    if re.fullmatch(IDFORM, t) and screen_class(t) is None:
         return t
     return "x-" + _h(t)[:16]
 
@@ -467,14 +469,22 @@ class Doc:
         self.given = isinstance(doc, dict)
         self.hash = doc_hash(doc) if self.given else None
         self.hash_ok = self.given and isinstance(doc.get("sha256"), str) and doc.get("sha256") == self.hash
-        self.steps = {}
+        self.steps = {}           # the step IDs in their screened form (design 1.3) -> the step
+        self.raw = set()          # the step IDs exactly as written
         if self.given:
             for st in _l(doc.get("steps")):
                 if isinstance(st, dict) and isinstance(st.get("id"), str):
-                    self.steps.setdefault(st["id"], st)
+                    self.raw.add(st["id"])
+                    self.steps.setdefault(safe_id(st["id"]), st)
 
-    def names_step(self, after):
-        return isinstance(after, str) and after in self.steps
+    def names_step(self, form):
+        """A step by the form it takes in the plan."""
+        return isinstance(form, str) and form in self.steps
+
+    def form_of(self, written):
+        """The form of the step an `after_step` names, where it names one exactly as written (no folding, no stripping:
+        a look-alike character names no step), else None."""
+        return safe_id(written) if isinstance(written, str) and written in self.raw else None
 
 
 def _isindex(idx):
@@ -549,10 +559,7 @@ class Inputs:
                     self.unreadable.append("claims[%d]" % i)
                     continue
                 target = safe_id(row["target"]) if isinstance(row.get("target"), str) else "incident"
-                after = None
-                a = row.get("after_step")
-                if isinstance(a, str) and re.fullmatch(IDFORM, a) and c.names_step(a):
-                    after = a
+                after = c.form_of(row.get("after_step"))
                 key = (target, r[0], after)
                 if key in seen:
                     seen[key]["cut"] = seen[key]["cut"] or r[1]
@@ -1724,7 +1731,8 @@ def check_15(x, out):
     if per.get("not_before") != want:
         out.add(15, "period.not_before is not the latest usable date plus the days")
     pw, pa = list(map(hk, _l(per.get("watched")))), list(map(hk, _l(per.get("also_watch"))))
-    if len(pw) != len(set(pw)) or len(pa) != len(set(pa)) or set(pw) != inp.watched_main or set(pa) != inp.watched_also:
+    if len(pw) != len(set(pw)) or len(pa) != len(set(pa)) or set(pw) != inp.watched_main or set(pa) != inp.watched_also \
+            or pw != sorted(pw, key=str) or pa != sorted(pa, key=str):
         out.add(15, "period.watched and also_watch are not the kept entities of their own lists of the input")
     ex = sorted(s["id"] for s in x.steps if s.get("item") == "sustain:exit" and isinstance(s.get("id"), str))
     if sorted(_l(per.get("exit")), key=str) != ex:
@@ -2029,6 +2037,28 @@ def _texts_of_plan(x):
     yield "period", per.get("days_source"), "why"
 
 
+def _names_of_plan(x):
+    """The names of the inputs the plan shows (design 1.3: each in its form), as (label, name)."""
+    p = x.p
+    for c in x.claims:
+        yield "a claim", c.get("target")
+        yield "a claim", c.get("after_step")
+    for s in x.steps:
+        yield "a step", s.get("id")
+        yield "a step", s.get("subject")
+        for e in _l(_d(s.get("scope")).get("entities")):
+            yield "a scope", e
+        yield "a step", _d(s.get("not_before")).get("step")
+    per = _d(p.get("period"))
+    for k in ("watched", "also_watch"):
+        for e in _l(per.get(k)):
+            yield "the period", e
+    for r in _l(p.get("not_assessed")):
+        yield "not_assessed", _d(r).get("subject")
+    for r in _l(p.get("incomplete")):
+        yield "incomplete", _d(r).get("target")
+
+
 def check_23(x, out):
     has_ctx = x.has_context
     for label, text, kind in _texts_of_plan(x):
@@ -2052,6 +2082,9 @@ def check_23(x, out):
             out.add(23, "how of %s would change something" % label)
         elif kind in ("do", "title", "question", "proves_note", "answer", "means", "claim") and _any(COMMAND_SHAPE, f):
             out.add(23, "a text of %s (%s) holds a command shape" % (label, kind))
+    for label, name in _names_of_plan(x):
+        if isinstance(name, str) and screen_class(name) is not None:
+            out.add(23, "a name of %s is shown as written and the screen would withhold it (it takes its x- form)" % label)
     for s in x.steps:
         if s.get("how") is not None and not has_ctx:
             out.add(23, "how of %s is not null in a plan with no context block" % nid(s.get("id")))
