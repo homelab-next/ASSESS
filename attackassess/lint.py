@@ -200,6 +200,7 @@ HASH = r"[0-9a-f]{64}"
 IDFORM = r"[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}"
 MITIGATION = r"M[0-9]{4}"
 TECHNIQUE = r"T[0-9]{4}(\.[0-9]{3})?"
+XFORM = r"x-[0-9a-f]{16}"
 PLACEHOLDER = r"\[withheld: [a-z-]+\]"
 ITEM_STATE_M = r"state:M[0-9]{4}"
 ITEM_DETECT = r"detect:T[0-9]{4}(\.[0-9]{3})?"
@@ -318,8 +319,8 @@ def safe_id(value):
     """The form an untrusted ID, step ID or target takes: as written where it is of the ID form and the screen would not
     withhold it, else `x-` and the first 16 hex digits of the SHA-256 of its one line (design 1.3)."""
     t, _ = one_line(value) if isinstance(value, str) else ("", False)
-    if re.fullmatch(IDFORM, t) and screen_class(t) is None:
-        return t
+    if re.fullmatch(IDFORM, t) and screen_class(t) is None and not re.fullmatch(XFORM, t):
+        return t                   # a text already of the x- form is unusable: it takes the x- form of its own text
     return "x-" + _h(t)[:16]
 
 
@@ -2437,6 +2438,8 @@ def _text_or_none(v):
     if not isinstance(v, str):
         return None
     t, _ = one_line(v)
+    if any(unicodedata.category(ch) == "Cs" for ch in t):
+        return "x-" + _h(t)[:16]   # a lone surrogate has no UTF-8 form: the text is unusable (design 1.3)
     return t or None
 
 

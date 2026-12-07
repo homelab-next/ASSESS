@@ -2636,5 +2636,142 @@ class DateOutOfRange(Served):
         self.assertEqual(self.lines(plan, clear, harden), [])
 
 
+class XFormIsInjective(Served):
+    """A text that already has the form `x-` and 16 hex digits is unusable and takes the x- form of its own text, so two
+    different names never share one form and no name meets its own x- form (design 1.3)."""
+    PAIR = "a|b.sh"
+
+    def inputs(self):
+        first = P.form(self.PAIR)
+        clear = P.clear_doc(also_watch=("device:fs-09", self.PAIR, first, "x-0000000000000000"),
+                            extra_claims=({"claim": "The share is closed.", "target": first, "after_step": None},))
+        harden = copy.deepcopy(P.harden_doc(clear))
+        harden["measures"][0]["where"] += [self.PAIR, first]
+        harden["normalize"][0]["target"] = first
+        return clear, P.seal(harden)
+
+    def lines(self, plan, clear, harden):
+        return [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
+
+    def test_the_form_of_an_x_form_is_the_form_of_its_own_text(self):
+        first = lint.safe_id(self.PAIR)
+        self.assertRegex(first, r"^x-[0-9a-f]{16}$")
+        second = lint.safe_id(first)
+        self.assertNotEqual(first, second)
+        self.assertEqual(second, "x-" + lint._h(first)[:16])
+        self.assertEqual(lint.safe_id("x-0000000000000000"), "x-" + lint._h("x-0000000000000000")[:16])
+        self.assertEqual(lint.safe_id("x-000000000000000"), "x-000000000000000")          # 15 digits: no x- form
+        self.assertEqual(lint.safe_id("x-00000000000000000"), "x-00000000000000000")      # 17 digits
+        self.assertEqual(lint.safe_id("x-000000000000000G"), "x-000000000000000G")        # not lowercase hex
+        self.assertEqual(lint.safe_id("X-0000000000000000"), "X-0000000000000000")        # a capital X
+        self.assertEqual(P.form(first), second)
+
+    def test_two_names_with_one_x_form_are_two_entities_and_the_plan_is_clean(self):
+        clear, harden = self.inputs()
+        plan = P.build(clear, harden)
+        first = P.form(self.PAIR)
+        names = {c["target"] for c in plan["claims"] if c["source"] == "clear:watched"}
+        self.assertIn(first, names)
+        self.assertIn(P.form(first), names)
+        self.assertEqual(self.lines(plan, clear, harden), [])
+
+    def test_a_plan_that_shows_the_x_form_as_written_is_refused(self):
+        clear, harden = self.inputs()
+        original = P.XFORM
+        P.XFORM = re.compile(r"(?!)")
+        try:
+            merged = P.build(clear, harden)
+        finally:
+            P.XFORM = original
+        got = self.lines(merged, clear, harden)
+        self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+        self.assertTrue(any(x.startswith("I15 ") for x in got), got[:5])
+        self.assertTrue(any(x.startswith("I08 ") for x in got), got[:5])
+
+    def test_each_place_a_name_is_shown_is_held(self):
+        clear, harden = self.inputs()
+        plan = P.build(clear, harden)
+        second = P.form(P.form(self.PAIR))
+        first = P.form(self.PAIR)
+        for inv, mutate in ((15, lambda p: p["period"]["also_watch"].remove(second)),
+                            (6, lambda p: [c.update(target=first) for c in p["claims"] if c["target"] == second][:1]),
+                            (8, lambda p: [st["scope"]["entities"].remove(second) for st in p["steps"]
+                                           if second in st["scope"]["entities"]][:1])):
+            bad = copy.deepcopy(plan)
+            mutate(bad)
+            got = self.lines(P.seal(bad), clear, harden)
+            self.assertTrue(any(x.startswith("I%02d " % inv) for x in got), (inv, got[:5]))
+
+    def test_a_not_assessed_subject_of_an_x_form_written_in_a_list_is_its_own_form(self):
+        clear = P.clear_doc(undetected=("T1003.001", "x-0123456789abcdef"))
+        harden = P.harden_doc(clear)
+        plan = P.build(clear, harden, index=P.INDEX)
+        self.assertIn("x-" + P.h("x-0123456789abcdef")[:16], [r["subject"] for r in plan["not_assessed"]])
+        got = [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
+        self.assertFalse([x for x in got if x.startswith("I29")], got[:5])
+
+
+class LoneSurrogate(Served):
+    """A text with a lone surrogate is unusable: it takes the x- form in every field, `version` and `record_id` too
+    (design 1.3, I29)."""
+
+    def made(self, **fields):
+        clear, harden = P.inputs()
+        stale = clear["sha256"]
+        clear = copy.deepcopy(clear)
+        clear.update(fields)
+        plan = P.build(clear, harden)
+
+        def walk(v):
+            if isinstance(v, dict):
+                return {k: walk(x) for k, x in v.items()}
+            if isinstance(v, list):
+                return [walk(x) for x in v]
+            return None if v == stale else v
+        plan = walk(plan)
+        plan["input"]["harden"]["clear_plan_sha256"] = stale
+        plan["input"]["clear"]["hash_ok"] = False
+        plan["input"]["pair"] = "not-verified"
+        plan["defaults"] += [{"what": "hash-not-verified", "used": "planned", "why": "the hash is not the document's",
+                              "closes": "a sealed document"},
+                             {"what": "pair-not-verified", "used": "planned all the same", "why": "no pair",
+                              "closes": "plans that name each other"}]
+        return P.seal(plan), clear, harden
+
+    def lines(self, plan, clear, harden):
+        return [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
+
+    def test_version_and_record_id_are_shown_in_their_x_form_and_the_plan_is_clean(self):
+        plan, clear, harden = self.made(version="1.0\ud800", record_id="rec\udfff-1")
+        self.assertEqual(plan["input"]["clear"]["version"], "x-" + P.h("1.0\ud800")[:16])
+        self.assertEqual(plan["input"]["clear"]["record_id"], "x-" + P.h("rec\udfff-1")[:16])
+        self.assertEqual(self.lines(plan, clear, harden), [])
+
+    def test_the_text_itself_null_or_another_form_is_refused(self):
+        plan, clear, harden = self.made(version="1.0\ud800", record_id="rec\udfff-1")
+        for key, raw in (("version", "1.0\ud800"), ("record_id", "rec\udfff-1")):
+            for wrong in (raw, None, "x-0000000000000000", "x-" + P.h(raw)[:15], "x-" + P.h(raw + "a")[:16], "1.0"):
+                bad = copy.deepcopy(plan)
+                bad["input"]["clear"][key] = wrong
+                got = self.lines(P.seal(bad), clear, harden) if wrong != raw else self.lines_unsealed(bad, clear, harden)
+                self.assertTrue(any(x.startswith("I29 ") or x.startswith("I23 ") or x.startswith("I01 ") for x in got),
+                                (key, wrong, got[:5]))
+
+    def lines_unsealed(self, bad, clear, harden):
+        try:
+            return self.lines(P.seal(bad), clear, harden)
+        except (UnicodeEncodeError, ValueError):
+            return ["I01 a lone surrogate has no UTF-8 form"]
+
+    def test_a_text_without_a_surrogate_is_shown_as_it_is(self):
+        clear = copy.deepcopy(P.inputs()[0])
+        clear["version"] = "1.0 \u00e9"
+        clear = P.seal(clear)
+        harden = P.harden_doc(clear)
+        plan = P.build(clear, harden)
+        self.assertEqual(plan["input"]["clear"]["version"], "1.0 \u00e9")
+        self.assertEqual(self.lines(plan, clear, harden), [])
+
+
 if __name__ == "__main__":
     unittest.main()

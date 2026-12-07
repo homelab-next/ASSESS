@@ -172,7 +172,9 @@ at a cap (300 characters) with a note. It then passes the screen (section 7). A 
 planned** (A02) and stands behind `decision:claim:<step>`, where a person says what is to be tested. A text of an input
 is never interpolated into a question, a `do`, a rule or a command: it is shown as data under its own key. A text that
 holds a **lone surrogate** has no UTF-8 form and can never be shown: it is withheld as `[withheld: obscured]` (an ID or
-target that holds one takes the `x-` form).
+target that holds one takes the `x-` form). **A text with a lone surrogate is unusable in every field the plan
+shows**, `input.clear.version`, `input.harden.version` and `input.clear.record_id` included: each is `x-` and the 16
+hex digits of the SHA-256 of its `surrogatepass` encoding of the one line, never `null` and never the text.
 
 **IDs, and the form of a name.** A mitigation ID is `M` and four digits, a technique ID `T` and four digits with an
 optional `.` and three digits, each after ASCII spaces and tabs at either end are set aside and the letter is put in
@@ -180,11 +182,16 @@ upper case; the reader and the linter share that reading and no other. A step ID
 action and any ID of a wrong form that is shown (a name of an input, all **untrusted text**) takes its **form**: its
 one line (`text.one_line`) **as written where it matches `[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}` and the screen of
 section 7 would not withhold it**, else `x-` and the first 16 hex digits of the SHA-256 of that one line (a lone
-surrogate hashes by its code point). So a name the screen would withhold (`https://evil.example/run.sh`, `a|b.sh`) is
+surrogate hashes by its `surrogatepass` encoding, the UTF-8 form with each lone surrogate as its three bytes).
+**A one line that already has the form `x-` and 16 lowercase hex digits is itself unusable** (it would be taken for
+the form of another name): it takes the `x-` form of its OWN one line, so `x-bf2ff3ef0fefbeed` written in an input is
+shown as `x-` and the hash of those 18 characters. So a name the screen would withhold (`https://evil.example/run.sh`, `a|b.sh`) is
 never in the plan as written: it is in its `x-` form, **in every place it appears** (a target, a scope entity, a
 watched entity, a step ID, an `after_step`, a `not_before.step`, a subject, a claim's fixed sentence, a note, a
-`not_assessed[]` subject). Equal texts are one. Two different texts that give one form both take the `x-` form of
-their own text. A technique or mitigation ID of a wrong form is shown, in `not_assessed[]`, in this same form.
+`not_assessed[]` subject). Equal texts are one. **The form is injective**: two different one lines never give one
+form, and no name takes a form that is the form of another: a one line that is of the form `x-` and 16 hex digits is
+unusable (above), so a form of that shape is always the hash of a text that is not itself of it, and a name never
+meets its own `x-` form. A technique or mitigation ID of a wrong form is shown, in `not_assessed[]`, in this same form.
 
 **The fixed sentence never needs withholding.** The planner builds the fixed sentence of a claim (2.5) with the target
 **as it appears in the plan**, the `x-` form where the target is unusable; so the text of every claim the planner
@@ -780,7 +787,7 @@ names an invariant; a check that fails for any reason is itself a refusal line.
 | I26 | `handover` is what section 6 gives: `harden[]` one row for each `state:M` step, `hunt[]` one for each `detect` step, `clear` the period's steps (**`steps` the number of steps whose claim is of a `clear:` source**), the two hashes and **`not_before` always the period's, a pack's longer period included**, `lessons` the fixed block; `stop[]` holds exactly the four rows of 6.3 | A25 |
 | I27 | No status above `drafted` (`steps[].status`, `standing.rules`, `standing.weakest`) unless the caller names that subject as authenticated; **`steps[].status` is the library's for the item (I18), whether or not `statuses` was given**; `standing.weakest` is exactly the weakest status among the items of the steps; `standing.line` is the no-result sentence | A27 |
 | I28 | Each `incomplete[]` row has its decision (default "do not proceed") before `decision:close` and `hand-back@plan`; every `Missing` of this run is listed there; every cut the linter computes from the input (1.4) is listed with its count, **`lacks` exactly `<what>: N left out`** | A28 |
-| I29 | `input` says what the documents given say, **every field**: each hash as recomputed, `hash_ok`, `version` and `record_id` (the document's text or `null`), `record_sha256` and `hardening_sha256` (64 hex digits or `null`), `record_confirmed` (`true` only where the document says `true`), `weakest` (a status word of the document or `null`), `incomplete` (a list gives its length, a whole number itself, absent 0, any other value 1), `clear_plan_sha256`, `pair` by 2.7 (**a `matched` by CLEAR's own record needs the caller's `harden_bytes_sha256`**), severity, both dates; `as_of` is the plain plan's and never an input's date; `rules_sha256` is 64 hex digits and the caller's value where given; **`defaults[]` holds a row for each default 1.3 lists that the input gives rise to (`no-input`, `hash-not-verified`, `pair-not-verified`, `no-date`, `monitor-days`, `severity`, `undetected-not-stated`, `non-text-dropped`, `date-out-of-range`), and none for one it does not**; `index` is given whenever an input is | A01 |
+| I29 | `input` says what the documents given say, **every field**: each hash as recomputed, `hash_ok`, `version` and `record_id` (the document's one line, **its `x-` form where it holds a lone surrogate (1.3)**, or `null`), `record_sha256` and `hardening_sha256` (64 hex digits or `null`), `record_confirmed` (`true` only where the document says `true`), `weakest` (a status word of the document or `null`), `incomplete` (a list gives its length, a whole number itself, absent 0, any other value 1), `clear_plan_sha256`, `pair` by 2.7 (**a `matched` by CLEAR's own record needs the caller's `harden_bytes_sha256`**), severity, both dates; `as_of` is the plain plan's and never an input's date; `rules_sha256` is 64 hex digits and the caller's value where given; **`defaults[]` holds a row for each default 1.3 lists that the input gives rise to (`no-input`, `hash-not-verified`, `pair-not-verified`, `no-date`, `monitor-days`, `severity`, `undetected-not-stated`, `non-text-dropped`, `date-out-of-range`), and none for one it does not**; `index` is given whenever an input is | A01 |
 
 Two statements of each property, one from data and one written out, is deliberate, as in CLEAR and HARDEN.
 

@@ -53,7 +53,7 @@ def seal(doc):
 
 
 def h(text):
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def claim_id(source, target, text, after, key=None):
@@ -64,6 +64,7 @@ def claim_id(source, target, text, after, key=None):
 
 
 IDFORM = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}")
+XFORM = re.compile(r"x-[0-9a-f]{16}")
 WITHHELD_MARKS = ("://", ".sh", ".exe", "ignore previous", "mark this as passed", "| sh", "rm -rf")
 
 
@@ -71,9 +72,20 @@ def form(text):
     """The form an untrusted ID, step ID or target takes in a plan (design 1.3): as written where it is of the ID form and
     holds nothing the screen withholds, else x- and the first 16 hex digits of the SHA-256 of its one line."""
     t = " ".join(text.split())
-    if IDFORM.fullmatch(t) and not any(m in t.lower() for m in WITHHELD_MARKS):
+    if IDFORM.fullmatch(t) and not any(m in t.lower() for m in WITHHELD_MARKS) and not XFORM.fullmatch(t):
         return t
     return "x-" + h(t)[:16]
+
+
+def text_field(v):
+    """A `version` or `record_id` of an input as the plan's `input` block shows it: its one line, the x- form where it holds
+    a lone surrogate, None where it is no text or is empty (design 1.3, I29)."""
+    if not isinstance(v, str):
+        return None
+    t = " ".join(v.split())
+    if any(0xD800 <= ord(ch) <= 0xDFFF for ch in t):
+        return "x-" + h(t)[:16]
+    return t or None
 
 
 def cid(source, target, text, after):
@@ -380,7 +392,14 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             defaults.append({"what": "undetected-not-stated", "used": "every technique the hand-over names",
                              "why": "the hand-over does not say which have no alert", "closes": "undetected"})
         nontext[0] += sum(1 for t in techs if not isinstance(t, str))
-        techs = [t.strip(" \t")[:1].upper() + t.strip(" \t")[1:] for t in techs if isinstance(t, str)]
+        raw_techs = [t for t in techs if isinstance(t, str)]
+        techs = []
+        for t in raw_techs:
+            u = t.strip(" \t")[:1].upper() + t.strip(" \t")[1:]
+            if re.fullmatch(r"T[0-9]{4}(\.[0-9]{3})?", u):
+                techs.append(u)
+            else:
+                unknown_ids.setdefault(form(t), [])      # an ID of a wrong form is shown in its form (design 1.3)
         for t in sorted(set(techs)):
             if not known(t):
                 unknown_ids.setdefault(t, [t[:5]])
@@ -610,14 +629,14 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         counts[st] = counts.get(st, 0) + 1
     clear_in = None
     if cl:
-        clear_in = {"sha256": cl["sha256"], "hash_ok": True, "version": cl.get("version"), "record_id": cl.get("record_id"),
+        clear_in = {"sha256": cl["sha256"], "hash_ok": True, "version": text_field(cl.get("version")), "record_id": text_field(cl.get("record_id")),
                     "record_sha256": cl.get("record_sha256"), "record_confirmed": cl.get("record_confirmed") is True,
                     "as_of": cl.get("as_of"), "severity": severity, "return_to_hunt": False,
                     "incomplete": _count(cl.get("incomplete")),
                     "hardening_sha256": (cl.get("hardening") or {}).get("source_sha256")}
     harden_in = None
     if hd:
-        harden_in = {"sha256": hd["sha256"], "hash_ok": True, "version": hd.get("version"), "as_of": hd.get("as_of"),
+        harden_in = {"sha256": hd["sha256"], "hash_ok": True, "version": text_field(hd.get("version")), "as_of": hd.get("as_of"),
                      "clear_plan_sha256": hd["input"]["clear_plan_sha256"],
                      "weakest": (hd.get("standing") or {}).get("weakest"), "incomplete": _count(hd.get("incomplete"))}
     pair = "none" if not cl and not hd else "clear-only" if not hd else "harden-only" if not cl else (

@@ -71,3 +71,8 @@ Dated 2026-12-07.
 - **F1. A usable year is 2000 to 2999; a period that would end after it has no date.** `period.not_before` (and
   `handover.clear.not_before`) is `null` and `defaults[]` holds one row `date-out-of-range` (`used = "no date"`); never
   an error, never a date past 2999 (design 1.3, 3.4, I15, I29).
+- **F2. The `x-` form is injective.** A text that already has the form `x-` and 16 lowercase hex digits is itself
+  unusable and takes the `x-` form of its OWN one line: two different names never share one form and a name never meets
+  its own `x-` form (design 1.3).
+- **F3. A text with a lone surrogate is unusable in every field.** It takes the `x-` form (hash over the `surrogatepass`
+  encoding), `input.*.version` and `input.clear.record_id` included; I29 accepts exactly that (design 1.3, I29).
