@@ -17,3 +17,55 @@ lines = [
   "The step this check re-tests is not recorded done.",
   "The run was invalid: an input differed, a record did not arrive, or the look itself failed.",
 ]
+
+# The words a claim is read by, the fixed sentences of the plan and its fixed rows (design 2.5, 3.5, 6.1, 6.3). A test holds each
+# of them together with the fenced block of docs/design.md that has the same mark.
+# The restore words (`lint-list: restore-words`): a pattern is its head, then its choices joined by the bar, then its tail.
+[[restore]]
+head = '\brestor('
+choices = ["e", "es", "ed", "ing", "ation"]
+tail = ')\b'
+
+[[restore]]
+head = '\brecovery cop('
+choices = ["y", "ies"]
+tail = ')\b'
+
+[[restore]]
+head = '\bbackups?\b'
+
+[sentence]
+in-place = "This check shows that it is in place. It does not show that it works: that needs a test, which this plan does not hold."
+ends-when = "The period ends when its last day is recorded with no sign of the attacker; the date below is the earliest it can end, never the day it does."
+scope-cut = "The scope of this check was cut at the cap; it cannot be answered for the whole scope, so it cannot pass."
+no-result = "This plan states what to check and what would show it. It states no result."
+lessons = "A check that fails, or stays open, is handed back to the library that owns its subject as an improvement/1 record written by a person; this plan carries no lesson and no result."
+
+# The text of a claim the planner makes itself (`lint-table: claim-texts`); <target> and <why> are filled in by the planner.
+[claim_text]
+"clear:undetected" = "A technique with no alert of its own: <target>"
+"clear:watched" = "The entity is watched for the whole period: <target>"
+"harden:assess" = "The measure holds on everything in its scope, and what it was to stop is stopped."
+"harden:normalize" = "The temporary measure is in force, owned and dated."
+"harden:not-planned" = "Named and not planned: <why>"
+
+# The four stop rows, in this order (`lint-table: stop-rows`).
+[[stop]]
+when = "a check fails"
+halts = "closing the period and relying on that subject"
+then = "hand back to the library that owns it"
+
+[[stop]]
+when = "a check would have to change something to be answered"
+halts = "that check"
+then = "it is not this plan's, list it for a later slice or a lab"
+
+[[stop]]
+when = "attacker activity is seen again"
+halts = "everything"
+then = "back to the response"
+
+[[stop]]
+when = "a new CLEAR or HARDEN plan exists for the record"
+halts = "results against the old one, now stale"
+then = "plan again"

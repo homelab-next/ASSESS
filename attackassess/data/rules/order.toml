@@ -1,0 +1,318 @@
+# The rules A01 to A28 of the design (3.2): the numbered rule, the reason it stands and what it guards against.
+# A01, A16, A17 and A18 are applied from data, as an order between two named kinds of step. Every other rule is held by the
+# engine, the reader or the fold (`engine_held = true`): its row keeps the number, the reason and the risk, and an edge or a
+# finding names the rule it comes from. A test holds that every rule from A01 to A28 is exactly one of the two.
+#
+# first and then name: decision:<kind> (input, content, claim, scope, close, unhandled), `check` (any step that is a check),
+# `other-check` (a check that is not an exit check), sustain:exit, or `any` (every step but the decision itself).
+# relate says how the two steps are matched: plan (the whole plan), item (same item) or step (same step).
+# when lists the conditions that must all hold: below-min-status, claim-withheld-or-cut.
+author = "model:assistant"
+
+[[rule]]
+id = "A01"
+kind = "before"
+first = "decision:input"
+then = "any"
+relate = "plan"
+when = []
+engine_held = false
+why = "A01: A person confirms the inputs (decision:input: these plans, by their hashes, of a confirmed record, and how they pair) before any check is offered and before every other decision"
+risk = "Checking against a misread, altered or mismatched hand-over"
+
+[[rule]]
+id = "A02"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A02: Every claim of the inputs is in the claims register, and each has at least one check or a row of not_assessed[] with its reason. None is dropped, whatever its row looks like, and a withheld or cut text does not remove its check"
+risk = "A claim vanishing between two libraries"
+
+[[rule]]
+id = "A03"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A03: Every check names its claim, where the claim came from (library, source, plan hash), its entities and its expected evidence, of which at least one is required"
+risk = "A check nobody can answer"
+
+[[rule]]
+id = "A04"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A04: Missing evidence is unknown. A result counts as pass only where it names this plan and this step's item by hash, covers the whole scope, and gives a locator for every required evidence. No result, a part of the scope, a missing locator, another hash or an invalid run is unknown. unknown is never shown, counted or handed on as pass"
+risk = "Green by absence"
+
+[[rule]]
+id = "A05"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A05: A check reads, or it is not planned. This slice plans a step only where its item is read-only. An item that is changes, destructive or of an unknown effect is listed under not_assessed[] (why changes-a-system), never scheduled"
+risk = "An emulation or a restore run on production as \"a check\""
+
+[[rule]]
+id = "A06"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A06: A step that is not read-only, wherever one appears, is two-person, has decision:scope:<step> (default \"do not proceed\") among its ancestors, a scope that names a lab, and never the gate none. The linter holds this from the first slice although the planner makes no such step"
+risk = "A later slice, a pack or a hand-edited plan slipping a changing check past the gates"
+
+[[rule]]
+id = "A07"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A07: A check is not due before the step it re-tests is recorded done (not_before); where that step cannot be told, it waits for the whole of the plan the claim came from. A result with no prior-step evidence is unknown"
+risk = "A pass about the state before the fix; a fail that is only early"
+
+[[rule]]
+id = "A08"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A08: A silent look proves nothing: every state, detect and sustain:watch check requires reach beside what it observed"
+risk = "An empty search read as \"absent\""
+
+[[rule]]
+id = "A09"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A09: A check says what it proves. in-place is never written as works: a coverage check of a technique says a detection is deployed and fed, and says that it fires only where a test showed it (not in this slice). The sentence is fixed (3.5)"
+risk = "\"deployed\" read as \"detects\"; \"configured\" read as \"stops it\""
+
+[[rule]]
+id = "A10"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A10: A technique the response found with no alert of its own has a detect check. Where the hand-over does not say which techniques those are, every technique it names is planned as undetected"
+risk = "A blind spot nobody re-tests; \"could not tell\" read as \"none\""
+
+[[rule]]
+id = "A11"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A11: A claim that speaks of a restore has a restore check for the record of that restore, beside its state check. Carrying out a restore is A05's"
+risk = "A backup nobody ever read back"
+
+[[rule]]
+id = "A12"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A12: Every measure of HARDEN's plan has a state check, not before its final verification; a mitigation HARDEN named and did not plan is listed under not_assessed[] with why"
+risk = "A measure counted as closed because a plan listed it"
+
+[[rule]]
+id = "A13"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A13: Every temporary measure of HARDEN's plan has a sustain check of its state, its owner and its date, due on the row's date and at once where there is none"
+risk = "A held block nobody owns"
+
+[[rule]]
+id = "A14"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A14: The monitoring period is never shorter than the hand-over states; an absent period is 30 days and a damaged one 90. No end is computed from a clock: period.not_before is the latest usable date and the days, or null, and the period ends when its last day is recorded"
+risk = "Early closure"
+
+[[rule]]
+id = "A15"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A15: Every watched entity, and every entity the hand-over says is watched by no step (also_watch), has a sustain:watch check"
+risk = "An entity nobody watched"
+
+[[rule]]
+id = "A16"
+kind = "before"
+first = "sustain:exit"
+then = "decision:close"
+relate = "plan"
+when = []
+engine_held = false
+why = "A16: Every exit criterion is a check. Every other check precedes it; decision:close (the incident lead; default \"keep watching\") follows the exit checks; hand-back@plan follows everything"
+risk = "Closure before the checks; an exit criterion read as met because nobody asked"
+
+[[rule]]
+id = "A17"
+kind = "before"
+first = "decision:content"
+then = "check"
+relate = "item"
+when = ["below-min-status"]
+engine_held = false
+why = "A17: A check whose item is below the least status asked for (default: below drafted) has decision:content:<item>, where a person says exactly what is looked at and what passes, before it"
+risk = "Generic words carried out as a test"
+
+[[rule]]
+id = "A18"
+kind = "before"
+first = "decision:claim"
+then = "check"
+relate = "step"
+when = ["claim-withheld-or-cut"]
+engine_held = false
+why = "A18: A check whose claim text was withheld or cut has decision:claim:<step> (default \"do not proceed\") before it"
+risk = "A test of a statement nobody could read; a hostile statement steering the test"
+
+[[rule]]
+id = "A19"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A19: Gates are computed from the labels and only ever the stricter: read-only is none; anything else two-person. No tool, flag, pack or model passes a gate or answers a decision"
+risk = "A gate worked out, or talked away"
+
+[[rule]]
+id = "A20"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A20: Severity only adds: HIGH, CRITICAL or an unknown word halves every re-check cadence (at least 1 day). No word shortens a monitoring period, removes a check or changes an order"
+risk = "A calm label relaxing a rule"
+
+[[rule]]
+id = "A21"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A21: Nothing supplied relaxes anything: a context item or a model's text may add how, a window, a holder, a shorter cadence or a longer period, and nothing else (section 8)"
+risk = "A pack or a model talking a check away"
+
+[[rule]]
+id = "A22"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A22: Text from a hand-over, a pack, a model or the web is one line of data: screened, shown under its own key, never part of a question, a do or a rule"
+risk = "A planted instruction"
+
+[[rule]]
+id = "A23"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A23: No command line is in shipped content or in a plain plan. A command exists only in how, from the private overlay"
+risk = "The public library as a toolbox; a command nobody reviewed"
+
+[[rule]]
+id = "A24"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A24: A plan states no result. It never says pass, \"secure\", \"clean\" or \"closed\", of a check or of the whole"
+risk = "False assurance"
+
+[[rule]]
+id = "A25"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A25: A fail is never softened or dropped: it is a hold for the library that owns the subject and a line of the lessons hand-back (section 6). An unknown holds as a fail does"
+risk = "A failed check that nobody heard of"
+
+[[rule]]
+id = "A26"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A26: A result of another plan hash or item hash is stale, and stale counts as unknown"
+risk = "Last quarter's pass standing for today"
+
+[[rule]]
+id = "A27"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A27: No status above drafted, of an item, the rules or a plan, rests on a record nobody authenticated. A result file is a claim written in a file: the fold says what it states and never that a person accepted it"
+risk = "\"reviewed\" or \"passed\" typed into a file"
+
+[[rule]]
+id = "A28"
+kind = "held"
+first = ""
+then = ""
+relate = ""
+when = []
+engine_held = true
+why = "A28: Past a cap the plan says what was left out and how much, behind decision:unhandled:<target>; a check whose scope was cut cannot pass"
+risk = "A silent cut"

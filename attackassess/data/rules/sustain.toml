@@ -1,0 +1,15 @@
+# How long a monitoring period is read to be, and how often a check is made again (design 1.3, 3.4). A cadence is what the plan
+# states; a schedule is the executor's. Severity only adds: a raising word, or a word that is not a severity word, halves a
+# cadence (at least 1 day), and no word shortens a period.
+author = "model:assistant"
+
+[monitor]
+absent_days = 30
+damaged_days = 90
+least_days = 1
+most_days = 3650
+
+# an item whose name matches is checked again every `days`; a pattern ends in * for a prefix
+[[cadence]]
+items = ["state:M*"]
+days = 90
