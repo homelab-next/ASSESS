@@ -161,7 +161,7 @@ class LeafMutation(unittest.TestCase):
     def test_every_value_of_a_plain_plan_is_held(self):
         total = 0
         for name, (plan, clear, harden, kw) in sorted(P.scenarios().items()):
-            if not FULL and name not in ("whole", "incomplete", "hostile", "hostile-names", "pair-b", "empty"):
+            if not FULL and name not in ("whole", "incomplete", "hostile", "hostile-names", "pair-b", "dropped-rows", "empty"):
                 continue
             tried, gaps = self.sweep(name, plan, clear, harden, plan, kw, lambda path: shape(path) == "/sha256")
             total += tried
@@ -173,7 +173,7 @@ class LeafMutation(unittest.TestCase):
         clean is on HOLDS_ONLY_THROUGH_I22, a list of shapes with the reason each is free of the input and the library."""
         found = {}
         for name, (plan, clear, harden, kw) in sorted(P.scenarios().items()):
-            if not FULL and name not in ("whole", "incomplete", "hostile", "hostile-names", "pair-b", "empty", "undetected-not-stated"):
+            if not FULL and name not in ("whole", "incomplete", "hostile", "hostile-names", "pair-b", "dropped-rows", "empty", "undetected-not-stated"):
                 continue
             base = set(self.lines(plan, clear, harden, plan, kw))
             rng = random.Random("shared/%s/%d" % (name, SEED))

@@ -158,6 +158,20 @@ def inputs():
 URL = "https://evil.example/run.sh"
 
 
+def dropped_row_inputs():
+    """Inputs with a row of every kind that cannot be read, an unknown technique of a measure and a wrong-form ID."""
+    clear = copy.deepcopy(clear_doc(extra_claims=(0, {"claim": 5}, {"target": "x"})))
+    clear = seal(clear)
+    harden = copy.deepcopy(harden_doc(clear))
+    harden["measures"] += [{"mitigation": 1032}, 5]
+    harden["measures"][0]["techniques"] += ["T9999", "T1O03", 7]
+    harden["handover"]["assess"] += [{"subject": 1036}, "M1036"]
+    harden["not_planned"] += [{"mitigation": 1041}, {"mitigation": "bad 1"}]
+    harden["if_confirmed"] += [7]
+    harden["normalize"] += [{"action": None, "target": "x"}, "row"]
+    return clear, seal(harden)
+
+
 def hostile_name_inputs():
     """Inputs whose names the screen would withhold: a watched entity, a target, a step ID and a scope entity."""
     clear = clear_doc(
@@ -283,6 +297,16 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
 
     cut_ids = set()
     nontext = [0]
+    unread = [0]
+    unknown_ids = {}
+
+    def unusable(name):
+        """A row that cannot be read: an incomplete row of its own, the first 200; the rest are counted."""
+        unread[0] += 1
+        if unread[0] <= 200:
+            nas.append({"claim": None, "subject": name, "why": "unusable-row", "nearest": []})
+            incomplete.append({"target": name, "decision": "decision:unhandled:" + name, "lacks": "a readable row",
+                               "also": []})
 
     def one(v):
         """(the text cut at 300, whether it was cut, the key: the SHA-256 of the full one-line text)."""
@@ -297,10 +321,8 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         rows = handover.get("claims") or []
         distinct = {}
         for i, r in enumerate(rows):
-            if i in bad_rows or not isinstance(r, dict):
-                nas.append({"claim": None, "subject": "claims[%d]" % i, "why": "unusable-row", "nearest": []})
-                incomplete.append({"target": "claims[%d]" % i, "decision": "decision:unhandled:claims[%d]" % i,
-                                   "lacks": "a readable claim row", "also": []})
+            if i in bad_rows or not isinstance(r, dict) or not (isinstance(r.get("claim"), str) and r["claim"].strip()):
+                unusable("claims[%d]" % i)
                 continue
             text, was_cut, key = one(r["claim"])
             target = form(r["target"]) if isinstance(r.get("target"), str) and r["target"] else "incident"
@@ -345,9 +367,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         techs = [t.strip(" \t")[:1].upper() + t.strip(" \t")[1:] for t in techs if isinstance(t, str)]
         for t in sorted(set(techs)):
             if not known(t):
-                nas.append({"claim": None, "subject": t, "why": "unknown-id", "nearest": [t[:5]]})
-                incomplete.append({"target": t, "decision": "decision:unhandled:" + t, "lacks": "an item of the skeleton",
-                                   "also": []})
+                unknown_ids.setdefault(t, [t[:5]])
                 continue
             c = add_claim("clear:undetected", "clear", t, "A technique with no alert of its own: " + t, None)
             add_step("detect:" + t, "plan", c, "incident-lead")
@@ -388,11 +408,23 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         usable = [d for d in (as_of, cl.get("as_of")) if d]
         period["not_before"] = _date_add(max(usable), days) if usable else None
     if hd:
-        meas = {}
-        for m in hd["measures"]:
-            nontext[0] += sum(1 for w in m["where"] if not isinstance(w, str))
-            meas.setdefault(m["mitigation"], set()).update(form(w) for w in m["where"] if isinstance(w, str))
-        for r in hd.get("handover", {}).get("assess", []):
+        meas, held = {}, set()
+        for i, m in enumerate(hd.get("measures", [])):
+            if not isinstance(m, dict) or not isinstance(m.get("mitigation"), str):
+                unusable("measures[%d]" % i)
+                continue
+            for t in m.get("techniques", []):
+                if not isinstance(t, str):
+                    nontext[0] += 1
+                elif not known(t):
+                    unknown_ids.setdefault(form(t), [])
+            nontext[0] += sum(1 for w in m.get("where", []) if not isinstance(w, str))
+            held.add(m["mitigation"])
+            meas.setdefault(m["mitigation"], set()).update(form(w) for w in m.get("where", []) if isinstance(w, str))
+        for i, r in enumerate(hd.get("handover", {}).get("assess", [])):
+            if not isinstance(r, dict) or not isinstance(r.get("subject"), str):
+                unusable("assess[%d]" % i)
+                continue
             meas.setdefault(r["subject"], set())
         scope, dropped, left = {}, {}, 20000
         for m in sorted(meas):
@@ -412,11 +444,9 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
                                "lacks": "entities in all: %d left out" % over, "also": []})
         for m in sorted(meas):
             if not known(m):
-                nas.append({"claim": None, "subject": m, "why": "unknown-id", "nearest": []})
-                incomplete.append({"target": m, "decision": "decision:unhandled:" + m, "lacks": "an item of the skeleton",
-                                   "also": []})
+                unknown_ids.setdefault(form(m), [])
                 continue
-            if m not in {x["mitigation"] for x in hd["measures"]}:
+            if m not in held:
                 incomplete.append({"target": m, "decision": "decision:unhandled:" + m, "lacks": "a scope for the measure",
                                    "also": []})
             vr = _find(hd, "verify-rollout@" + m)
@@ -424,8 +454,12 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             add_step("state:" + m, "plan", c, role(vr.get("approver") if vr else None), entities=scope[m], cut=dropped[m])
         npl = {}
         for key, why in (("not_planned", "not-planned-by-harden"), ("if_confirmed", "only-suspected")):
-            for r in hd.get(key, []):
-                if r["mitigation"] not in npl or why == "not-planned-by-harden":
+            for i, r in enumerate(hd.get(key, [])):
+                if not isinstance(r, dict) or not isinstance(r.get("mitigation"), str):
+                    unusable("%s[%d]" % (key, i))
+                elif not re.fullmatch(r"M[0-9]{4}", r["mitigation"]):
+                    unknown_ids.setdefault(form(r["mitigation"]), [])
+                elif r["mitigation"] not in npl or why == "not-planned-by-harden":
                     npl[r["mitigation"]] = why
         if len(npl) > 200:
             incomplete.append({"target": "cap:not planned", "decision": "decision:unhandled:cap:not planned",
@@ -436,7 +470,10 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             c["not_assessed"] = why
             nas.append({"claim": c["id"], "subject": mid, "why": why, "nearest": []})
         best = {}
-        for r in hd.get("normalize", []):
+        for i, r in enumerate(hd.get("normalize", [])):
+            if not isinstance(r, dict) or not isinstance(r.get("action"), str) or not isinstance(r.get("target"), str):
+                unusable("normalize[%d]" % i)
+                continue
             key = "%s@%s" % (key_part(r["action"]), key_part(r["target"]))
             owner = role(r.get("owner"))
             cand = (r.get("due") or "", owner, r)
@@ -446,6 +483,16 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             r = best[key][2]
             c = add_claim("harden:normalize", "harden", key, "The temporary measure is in force, owned and dated.", None)
             add_step("sustain:temporary", key, c, role(r.get("owner")), entities=[form(r["target"])], due=r.get("due"))
+    if unread[0] > 200:
+        incomplete.append({"target": "cap:unreadable rows", "decision": "decision:unhandled:cap:unreadable rows",
+                           "lacks": "unreadable rows: %d left out" % (unread[0] - 200), "also": []})
+    for t in sorted(unknown_ids)[:200]:
+        nas.append({"claim": None, "subject": t, "why": "unknown-id", "nearest": unknown_ids[t]})
+        incomplete.append({"target": t, "decision": "decision:unhandled:" + t, "lacks": "an item of the skeleton",
+                           "also": []})
+    if len(unknown_ids) > 200:
+        incomplete.append({"target": "cap:unknown ids", "decision": "decision:unhandled:cap:unknown ids",
+                           "lacks": "unknown ids: %d left out" % (len(unknown_ids) - 200), "also": []})
     # decisions
     def decide(ident, question, decider, default, answers, blocks, informed=()):
         decisions[ident] = {"id": ident, "question": question, "decider": decider,
@@ -668,6 +715,8 @@ def scenarios():
     c6 = clear_doc(hardening_sha256=raw_sha(h6))
     out["pair-b"] = (build(c6, h6, harden_bytes_sha256=raw_sha(h6)), c6, h6,
                      {"index": INDEX, "harden_bytes_sha256": raw_sha(h6)})
+    c7, h7 = dropped_row_inputs()
+    out["dropped-rows"] = (build(c7, h7, index=INDEX), c7, h7, {"index": INDEX})
     out["undetected-not-stated"] = (build(c3, harden_doc(c3)), c3, harden_doc(c3), {"index": INDEX})
     return out
 

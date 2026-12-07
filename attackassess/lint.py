@@ -537,6 +537,30 @@ class Inputs:
         self.not_assessed_unknown = []
         self._clear()
         self._harden()
+        self._cap_lists()
+
+    def _cap_lists(self):
+        """The two lists no other cap bounds: rows that cannot be read, and IDs the skeleton does not have (1.4)."""
+        if len(self.unreadable) > ITEM_CAP:
+            self.cuts.append(("unreadable rows", len(self.unreadable) - ITEM_CAP))
+            self.unreadable = self.unreadable[:ITEM_CAP]
+        ids = sorted(self.unknown_ids | self.bad_ids)
+        if len(ids) > ITEM_CAP:
+            self.cuts.append(("unknown ids", len(ids) - ITEM_CAP))
+            keep = set(ids[:ITEM_CAP])
+            self.unknown_ids &= keep
+            self.bad_ids &= keep
+
+    def _technique(self, text):
+        """A technique ID of an input: its ID, or None after the ID of a wrong form, or one the skeleton does not have, is
+        listed (once each, in its shown form)."""
+        tid = technique_id(text)
+        if tid is None:
+            self.bad_ids.add(safe_id(text))
+        elif not self.known(tid):
+            self.unknown_ids.add(tid)
+            return None
+        return tid
 
     def _texts(self, value):
         """The text items of a list; the others are dropped before anything is counted, and counted here."""
@@ -603,12 +627,8 @@ class Inputs:
                     techs.extend(self._texts(hrow.get("techniques")))
         good = set()
         for t in techs:
-            tid = technique_id(t)
-            if tid is None:
-                self.bad_ids.add(safe_id(t))
-            elif not self.known(tid):
-                self.unknown_ids.add(tid)
-            else:
+            tid = self._technique(t)
+            if tid is not None:
                 good.add(tid)
         good = sorted(good)
         if len(good) > TECHNIQUE_CAP:
@@ -676,26 +696,30 @@ class Inputs:
         ho = _d(doc.get("handover"))
         rows = ho.get("assess")
         meas = {}
-        for m in _l(doc.get("measures")):
-            if not isinstance(m, dict):
+        for i, m in enumerate(_l(doc.get("measures"))):
+            if not isinstance(m, dict) or not isinstance(m.get("mitigation"), str):
+                self.unreadable.append("measures[%d]" % i)
                 continue
-            mid = mitigation_id(m.get("mitigation"))
+            for t in self._texts(m.get("techniques")):
+                self._technique(t)             # an unknown technique of a measure is an ID the skeleton does not have
+            mid = mitigation_id(m["mitigation"])
             if mid is None:
-                if isinstance(m.get("mitigation"), str):
-                    self.bad_ids.add(safe_id(m["mitigation"]))
+                self.bad_ids.add(safe_id(m["mitigation"]))
                 continue
             ents = meas.setdefault(mid, set())
             for w in self._texts(m.get("where")):
                 ents.add(safe_id(w))
         subjects = set()
         if isinstance(rows, list):
-            for r in rows:
-                if isinstance(r, dict) and isinstance(r.get("subject"), str):
-                    mid = mitigation_id(r["subject"])
-                    if mid is None:
-                        self.bad_ids.add(safe_id(r["subject"]))
-                    else:
-                        subjects.add(mid)
+            for i, r in enumerate(rows):
+                if not isinstance(r, dict) or not isinstance(r.get("subject"), str):
+                    self.unreadable.append("assess[%d]" % i)
+                    continue
+                mid = mitigation_id(r["subject"])
+                if mid is None:
+                    self.bad_ids.add(safe_id(r["subject"]))
+                else:
+                    subjects.add(mid)
         self.assess_subjects = sorted(subjects)
         self.held = set(meas)
         for mid in sorted(set(meas) | subjects):
@@ -718,20 +742,22 @@ class Inputs:
         if over:
             self.cuts.append(("entities in all", over))
         for key, why in (("not_planned", "not-planned-by-harden"), ("if_confirmed", "only-suspected")):
-            for r in _l(doc.get(key)):
-                if isinstance(r, dict):
-                    mid = mitigation_id(r.get("mitigation"))
-                    if mid is None:
-                        if isinstance(r.get("mitigation"), str):
-                            self.bad_ids.add(safe_id(r["mitigation"]))
-                    elif mid not in self.not_planned or why == "not-planned-by-harden":
-                        self.not_planned[mid] = why
+            for i, r in enumerate(_l(doc.get(key))):
+                if not isinstance(r, dict) or not isinstance(r.get("mitigation"), str):
+                    self.unreadable.append("%s[%d]" % (key, i))
+                    continue
+                mid = mitigation_id(r["mitigation"])
+                if mid is None:
+                    self.bad_ids.add(safe_id(r["mitigation"]))
+                elif mid not in self.not_planned or why == "not-planned-by-harden":
+                    self.not_planned[mid] = why
         if len(self.not_planned) > ITEM_CAP:
             self.cuts.append(("not planned", len(self.not_planned) - ITEM_CAP))
             self.not_planned = {m: self.not_planned[m] for m in sorted(self.not_planned)[:ITEM_CAP]}
         best = {}
-        for r in _l(doc.get("normalize")):
+        for i, r in enumerate(_l(doc.get("normalize"))):
             if not isinstance(r, dict) or not isinstance(r.get("action"), str) or not isinstance(r.get("target"), str):
+                self.unreadable.append("normalize[%d]" % i)
                 continue
             target = safe_id(r["target"])
             key = key_part(r["action"]) + "@" + key_part(r["target"])
@@ -2299,7 +2325,7 @@ def check_28(x, out):
     na = [r for r in _l(x.p.get("not_assessed")) if isinstance(r, dict)]
     inp = x.inp
     for pos in inp.unreadable:
-        out.missing(28, "a claim row cannot be read", pos, "a readable claim", "decision:unhandled:" + pos, pos in targets)
+        out.missing(28, "a row cannot be read", pos, "a readable row", "decision:unhandled:" + pos, pos in targets)
     for t in sorted(inp.unknown_ids | inp.bad_ids):
         out.missing(28, "an ID the skeleton does not have", t, "an item of the skeleton", "decision:unhandled:" + t,
                     t in targets)

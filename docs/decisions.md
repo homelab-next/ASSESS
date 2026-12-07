@@ -56,3 +56,8 @@ Dated 2026-12-07.
   the cap sort by it too. (Normalize keys, dropped rows and the caps follow in their own entries below.)
 - **A normalize key is `<action>@<target>` with no `@` inside a part**: a part whose form holds `@` takes the `x-` form
   of its one line, so two different rows never share a key (design 2.5, I14).
+- **No row is dropped without a trace, and every list has a cap.** A row that cannot be read (of `claims[]`,
+  `measures[]`, `handover.assess[]`, `not_planned[]`, `if_confirmed[]`, `normalize[]`) and an unknown technique of
+  `measures[].techniques[]` each appear as an incomplete row and a `not_assessed[]` row; the rows that cannot be read
+  and the unknown or wrong-form IDs are capped at 200 each with a counted `unreadable rows: N left out` and
+  `unknown ids: N left out` row (design 1.3, 1.4, 5.5).

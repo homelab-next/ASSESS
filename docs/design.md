@@ -147,11 +147,11 @@ It never raises on content.
 | `sha256` absent or not the document's hash; a lone surrogate anywhere | planned; `hash_ok = false` (`sha256 = null` where the document has no UTF-8 form); the question of `decision:input` says so | default `hash-not-verified` |
 | both documents, and neither names the other (2.7) | planned; `input.pair = "not-verified"`; the question of `decision:input` says so | default `pair-not-verified` |
 | `handover` absent or not an object; `handover.assess` not an object (CLEAR) or not a list (HARDEN); an empty list | as an empty hand-over: **no claims, no `monitor` (so 30 days), `undetected` not stated (so every technique of `handover.harden[].techniques` is planned as undetected)**. A damaged or empty `handover.assess` is never "nothing to watch": a given CLEAR document always has its monitoring period, and everything else the document names is planned | default `no-handover` |
-| a row of `claims[]` that is not an object, or whose `claim` is not text or is empty | left out; an `incomplete[]` row names its position | incomplete |
+| a row that cannot be read: a row of `claims[]` that is not an object, or whose `claim` is not text or is empty; a row of `measures[]`, `not_planned[]` or `if_confirmed[]` that is not an object or whose `mitigation` is not text; a row of HARDEN's `handover.assess[]` that is not an object or whose `subject` is not text; a row of `normalize[]` that is not an object or whose `action` or `target` is not text | **never silently dropped**: it is left out of the plan's checks and named by its position (`claims[3]`, `measures[3]`, `assess[3]`, `not_planned[3]`, `if_confirmed[3]`, `normalize[3]`) in an `incomplete[]` row and in a `not_assessed[]` row `unusable-row` (5.5); the first `ITEM_CAP` of them, in the order of the lists as named here, each have a row of their own and the rest are one counted row (1.4.3) | incomplete |
 | `after_step` absent, `null`, not text, not **exactly** the written ID of a step of that document (no folding, no stripping: a look-alike character names no step; any text that equals a step's written ID names it, whatever its form) | `after_step = null` in the claims register and `not_before.step = null`: the check waits for the whole plan it came from, the most cautious. The register holds **one form**: the **form** (below) of the step's ID where `after_step` names a step of that document, else `null`; so inputs that differ only in a dangling `after_step` give one claim | on the step, `labels_defaulted` |
 | `target` absent or not text | `incident` (CLEAR's own word for "the whole incident") | on the step |
 | `undetected` absent, `null` or not a list | **every** technique named in `handover.harden[].techniques` is planned as undetected | default `undetected-not-stated` |
-| a technique or mitigation ID the skeleton does not have, or one of a wrong form | `not_assessed[]` with the nearest ID as a hint, never substituted; the rows of 5.5 are the only ones accepted | incomplete |
+| a technique or mitigation ID the skeleton does not have, or one of a wrong form, in any list that names one (`undetected[]`, `handover.harden[].techniques[]`, **`measures[].techniques[]`**, `measures[].mitigation`, `handover.assess[].subject`, `not_planned[]`, `if_confirmed[]`) | `not_assessed[]` with the nearest ID as a hint, never substituted; the rows of 5.5 are the only ones accepted | incomplete |
 | `monitor` absent or not an object, or `days` absent | 30 days (CLEAR's own default) | default `monitor-days` |
 | `monitor.days` present and not a whole number (a boolean, a float, text, `null`, a number below 1) | 90 days: a damaged value is read cautiously, and the longer watch is the cautious one | default `monitor-days` |
 | `monitor.days` a whole number over 3650 | **3650 days, never fewer**: the period is capped at 3650 and a stated period is never read as shorter than it states; the plan says so: `period.days_source` is `capped` and `defaults[]` holds a `monitor-days` row (used 3650) | default `monitor-days`, note |
@@ -198,9 +198,28 @@ plan that holds such a row is not part of the shuffle check.
 
 `CLAIMS_CAP = 2000` claims of one document, `ENTITY_CAP = 5000` entities in one measure's scope, `TOTAL_ENTITY_CAP =
 20000` entities in the scopes of all measures, `TECHNIQUE_CAP = 1000`, `NORMALIZE_CAP = 1000`, and `ITEM_CAP = 200` for
-each of three lists: the **watched entities** (`watched` and `also_watch` together, after the duplicates are gone), the
-**exit sentences**, and the **mitigations HARDEN did not plan** (`not_planned[]` and `if_confirmed[]` together). No other
-list is capped (a list that is bounded by another cap needs none).
+each of five lists: the **watched entities** (`watched` and `also_watch` together, after the duplicates are gone), the
+**exit sentences** (distinct by their `key`), the **mitigations HARDEN did not plan** (`not_planned[]` and `if_confirmed[]`
+together, the IDs of the right form; one of a wrong form is an unknown ID), the **rows that cannot be read** (every
+list of 1.3, in the order `claims`, `measures`, `assess`, `not_planned`, `if_confirmed`, `normalize`, each by position) and
+the **IDs the skeleton does not have or of a wrong form** (every list that names one, once each, in plain string order of
+the shown form). **Every list of an input has a cap**, and what a cap leaves out is one counted row with its `what` word
+(1.4.3):
+
+| List | Cap | `what` |
+|---|---|---|
+| claims of one document | `CLAIMS_CAP` 2,000 | `claims` |
+| techniques planned as undetected | `TECHNIQUE_CAP` 1,000 | `techniques` |
+| entities of one measure | `ENTITY_CAP` 5,000 | `entities of <M>` |
+| entities of all measures | `TOTAL_ENTITY_CAP` 20,000 | `entities in all` |
+| temporary measures | `NORMALIZE_CAP` 1,000 | `normalize rows` |
+| watched entities | `ITEM_CAP` 200 | `watched` |
+| exit sentences | `ITEM_CAP` 200 | `exit` |
+| mitigations not planned | `ITEM_CAP` 200 | `not planned` |
+| rows that cannot be read | `ITEM_CAP` 200 | `unreadable rows` |
+| unknown or wrong-form IDs | `ITEM_CAP` 200 | `unknown ids` |
+
+No other list is capped: a list bounded by another cap needs none (`where` by `ENTITY_CAP`, the measures by the ID form).
 
 1. **Sort, then cut.** What is kept past a cap is the first in plain string order of the kept form, never the order of
    the input. The claims register is sorted by `(target, text, after_step, key)`, each the register's own form (a withheld
@@ -211,11 +230,11 @@ list is capped (a list that is bounded by another cap needs none).
    same way whether or not a cut was made.
 2. **Non-text is dropped before anything is counted** (a `where` item that is a number is no entity), and noted with
    the count in one `defaults[]` row, `what = "non-text-dropped"`, `used` the number dropped over all the lists read
-   (techniques, exit sentences, watched and also_watch entries, `where` entries); none where nothing was dropped.
+   (techniques, **the techniques of `measures[]`**, exit sentences, watched and also_watch entries, `where` entries); none where nothing was dropped.
 3. **What was cut is said, with the count**: an `incomplete[]` row `{target, decision: "decision:unhandled:<target>",
    lacks: "<what>: N left out", also: []}`, and that decision stands before `decision:close` and `hand-back@plan`.
-   `<what>` is `claims`, `techniques`, `entities of <M>`, `entities in all`, `normalize rows`, `watched`, `exit` or
-   `not planned`. A check whose scope was cut can never be answered `whole` (4.2), so it cannot pass: the plan says so
+   `<what>` is `claims`, `techniques`, `entities of <M>`, `entities in all`, `normalize rows`, `watched`, `exit`,
+   `not planned`, `unreadable rows` or `unknown ids`. A check whose scope was cut can never be answered `whole` (4.2), so it cannot pass: the plan says so
    on the step (`scope.cut`, the count dropped from that scope).
 4. **The total of entities.** The scope of each measure is first cut at `ENTITY_CAP` (`entities of <M>`). The pairs
    `(mitigation, entity)` of all measures are then taken in plain string order and the first `TOTAL_ENTITY_CAP` are
@@ -373,7 +392,7 @@ harden:not-planned  Named and not planned: <why>
 (`<target>` is the claim's `target`, `<why>` is `not-planned-by-harden` or `only-suspected`.) Rows of `normalize[]`
 with one key (the pair of parts above, so equal only where `action` and `target` are equal as forms) are **one temporary measure**: the row with the earliest `due` is kept (a `null` `due`
 is the earliest: due at once), then the owner in plain string order; the others are the same claim and are not listed.
-A row whose `action` or `target` is not text is no row and is left out. An
+A row whose `action` or `target` is not text is a row that cannot be read (1.3, `normalize[n]`): it is never dropped without its `incomplete[]` row, so a temporary measure never goes without a check unseen. An
 unknown technique or mitigation ID may stand in the register as a claim whose `not_assessed` is `unknown-id`, with no
 step and a row of 5.5 naming the claim, or as a row with `claim = null`; the linter reads both.
 
@@ -796,8 +815,8 @@ Each has `claim` (an ID of the register or `null`), `subject`, `why`:
 
 | why | One row for each | `claim`, `subject` |
 |---|---|---|
-| `unknown-id` | technique or mitigation ID the skeleton does not have, and ID of a wrong form (1.3), once each | the claim of that ID or `null`; the ID in its shown form |
-| `unusable-row` | position in `claims[]` of a CLEAR claim row that cannot be read | `null`; `claims[<n>]` |
+| `unknown-id` | technique or mitigation ID the skeleton does not have, and ID of a wrong form (1.3), of any list that names one (**including `measures[].techniques[]`**), once each, the first `ITEM_CAP` in plain string order | the claim of that ID or `null`; the ID in its shown form |
+| `unusable-row` | row that cannot be read (1.3), by position, the first `ITEM_CAP` of them: `claims[n]`, `measures[n]`, `assess[n]`, `not_planned[n]`, `if_confirmed[n]`, `normalize[n]` | `null`; that name |
 | `over-the-cap` | none is required; one is accepted only where a cut of 1.4 exists | `null` |
 | `changes-a-system` | claim with an item whose effect is not `read-only` (A05) | that claim; its item |
 | `not-planned-by-harden`, `only-suspected` | mitigation of `not_planned[]` and `if_confirmed[]` (1.4, kept) | its claim (`harden:not-planned`); the mitigation |
@@ -806,7 +825,7 @@ Each has `claim` (an ID of the register or `null`), `subject`, `why`:
 
 | | Which | What happens |
 |---|---|---|
-| **Missing**: the input names something and the plan holds nothing for it that can be checked | a claim row that cannot be read; an ID the skeleton does not have; what a cap left out; a measure of `handover.assess[]` that `measures[]` does not hold | `decision:unhandled:<target>` (incident lead, "do not proceed") stands before `decision:close` and `hand-back@plan`; the plan is served **incomplete**, exit 3 |
+| **Missing**: the input names something and the plan holds nothing for it that can be checked | a row that cannot be read (of any list of 1.3); an ID the skeleton does not have; what a cap left out; a measure of `handover.assess[]` that `measures[]` does not hold | `decision:unhandled:<target>` (incident lead, "do not proceed") stands before `decision:close` and `hand-back@plan`; the plan is served **incomplete**, exit 3 |
 | **Wrong**: every line of every other invariant | all others | the plan is **refused**, always: exit 1 with the lines |
 
 `serve.build(...)`: read, plan the plain plan, plan with the pack where there is one, lint; if every line is `Missing`,

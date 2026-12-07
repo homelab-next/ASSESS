@@ -2,6 +2,7 @@
 import copy
 import json
 import re
+import time
 import unittest
 
 from attackassess import lint
@@ -1376,6 +1377,106 @@ class ClaimIdentity(Served):
         merged["handover"]["clear"]["exit"] = list(merged["period"]["exit"])
         got = self.lines(P.seal(merged), clear, harden)
         self.assertTrue(any(x.startswith(("I06 ", "I17 ")) for x in got), got[:5])
+
+
+class SilentDrops(Served):
+    """No row of an input is dropped without a trace, and every list that no other cap bounds has its own (design 1.4,
+    5.5): a row that cannot be read is an incomplete row of its own, the first 200; the rest are one counted row."""
+
+    def damaged(self, **lists):
+        clear = P.clear_doc()
+        harden = copy.deepcopy(P.harden_doc(clear))
+        for key, rows in lists.items():
+            if key == "assess":
+                harden["handover"]["assess"] += rows
+            elif key == "claims":
+                clear = copy.deepcopy(clear)
+                clear["handover"]["assess"]["claims"] += rows
+                clear = P.seal(clear)
+                harden = copy.deepcopy(P.harden_doc(clear))
+            else:
+                harden[key] = harden.get(key, []) + rows
+        return clear, P.seal(harden)
+
+    def lint(self, plan, clear, harden):
+        return lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)
+
+    def test_every_dropped_row_is_an_incomplete_row_named_by_position(self):
+        clear, harden = self.damaged(
+            measures=[{"mitigation": 1032, "where": ["device:x"]}, {"mitigation": None}, {"where": ["a"]}, 5],
+            assess=[{"subject": 1036}, "M1036"], not_planned=[{"mitigation": 1041}, "M1041"], if_confirmed=[7],
+            normalize=[{"action": None, "target": "x"}, {"action": "a"}, "row"])
+        names = ["measures[%d]" % i for i in range(2, 6)] + ["assess[2]", "assess[3]", "not_planned[1]", "not_planned[2]",
+                                                              "if_confirmed[1]", "normalize[1]", "normalize[2]", "normalize[3]"]
+        plan = P.build(clear, harden, index=P.INDEX)
+        got = self.lint(plan, clear, harden)
+        self.assertEqual(lint.verdict(got), "incomplete", [str(x) for x in got[:5]])
+        self.assertEqual(sorted(x.target for x in got), sorted(names), [str(x) for x in got[:5]])
+        have = {r["subject"] for r in plan["not_assessed"] if r["why"] == "unusable-row"}
+        self.assertEqual(have, set(names))
+        for name in names:
+            self.assertIn("decision:unhandled:" + name, [d["id"] for d in plan["decisions"]])
+
+    def test_a_plan_that_leaves_one_dropped_row_unlisted_is_refused(self):
+        clear, harden = self.damaged(measures=[{"mitigation": None}], not_planned=[3], normalize=[{"target": "x"}])
+        plan = P.build(clear, harden, index=P.INDEX)
+        self.assertEqual(lint.verdict(self.lint(plan, clear, harden)), "incomplete")
+        for name in ("measures[2]", "not_planned[1]", "normalize[1]"):
+            with self.subTest(name=name):
+                bad = copy.deepcopy(plan)
+                bad["incomplete"] = [r for r in bad["incomplete"] if r["target"] != name]
+                bad["not_assessed"] = [r for r in bad["not_assessed"] if r["subject"] != name]
+                remove_node(bad, "decision:unhandled:" + name)
+                got = self.lint(P.seal(bad), clear, harden)
+                self.assertTrue(any(isinstance(x, lint.Missing) and x.target == name for x in got), [str(x) for x in got[:5]])
+                self.assertEqual(lint.verdict(got), "refused")
+
+    def test_an_unknown_technique_of_a_measure_is_an_unknown_id_row_and_a_non_text_one_is_counted(self):
+        clear = P.clear_doc()
+        harden = copy.deepcopy(P.harden_doc(clear))
+        harden["measures"][0]["techniques"] += ["T9999", "T1O03", 7]
+        harden = P.seal(harden)
+        plan = P.build(clear, harden, index=P.INDEX)
+        got = self.lint(plan, clear, harden)
+        self.assertEqual(lint.verdict(got), "incomplete", [str(x) for x in got[:5]])
+        self.assertEqual(sorted(x.target for x in got), ["T1O03", "T9999"])
+        self.assertEqual(sorted(r["subject"] for r in plan["not_assessed"] if r["why"] == "unknown-id"), ["T1O03", "T9999"])
+        row = [d for d in plan["defaults"] if d["what"] == "non-text-dropped"][0]
+        self.assertEqual(row["used"], 1)
+        bad = copy.deepcopy(plan)
+        bad["defaults"] = [d for d in bad["defaults"] if d["what"] != "non-text-dropped"]
+        got = [str(x) for x in self.lint(P.seal(bad), clear, harden)]
+        self.assertTrue(any(x.startswith("I29 ") for x in got), got[:5])
+
+    def test_rows_that_cannot_be_read_are_capped_at_200_and_counted(self):
+        clear, harden = self.damaged(claims=[0] * 5000)
+        plan = P.build(clear, harden, index=P.INDEX)
+        t0 = time.process_time()
+        got = self.lint(plan, clear, harden)
+        self.assertLess(time.process_time() - t0, 5)
+        self.assertEqual(lint.verdict(got), "incomplete", [str(x) for x in got[:5]])
+        self.assertEqual(len(got), 201)
+        self.assertEqual([r["lacks"] for r in plan["incomplete"] if r["target"] == "cap:unreadable rows"],
+                         ["unreadable rows: 4800 left out"])
+        for lacks in ("unreadable rows: 4799 left out", "unreadable rows: 4801 left out"):
+            bad = copy.deepcopy(plan)
+            [r for r in bad["incomplete"] if r["target"] == "cap:unreadable rows"][0]["lacks"] = lacks
+            self.assertEqual(lint.verdict(self.lint(P.seal(bad), clear, harden)), "refused")
+
+    def test_unknown_ids_and_wrong_forms_are_capped_at_200_and_counted(self):
+        for lists in ({"measures": [{"mitigation": "Q%04d" % i, "where": []} for i in range(1000)]},
+                      {"not_planned": [{"mitigation": "bad %d" % i} for i in range(1000)]},
+                      {"measures": [{"mitigation": "M1032", "techniques": ["T%04d" % (2000 + i) for i in range(1000)]}]}):
+            clear, harden = self.damaged(**lists)
+            plan = P.build(clear, harden, index=P.INDEX)
+            got = self.lint(plan, clear, harden)
+            self.assertEqual(lint.verdict(got), "incomplete", [str(x) for x in got[:5]])
+            cap = [r["lacks"] for r in plan["incomplete"] if r["target"] == "cap:unknown ids"]
+            self.assertEqual(cap, ["unknown ids: 800 left out"], list(lists))
+            self.assertEqual(len([r for r in plan["not_assessed"] if r["why"] == "unknown-id"]), 200)
+            bad = copy.deepcopy(plan)
+            [r for r in bad["incomplete"] if r["target"] == "cap:unknown ids"][0]["lacks"] = "unknown ids: 801 left out"
+            self.assertEqual(lint.verdict(self.lint(P.seal(bad), clear, harden)), "refused")
 
 
 class DamagedHandover(Served):
