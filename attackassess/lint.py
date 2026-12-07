@@ -72,6 +72,22 @@ ENDS_WHEN = ("The period ends when its last day is recorded with no sign of the 
 SCOPE_CUT = ("The scope of this check was cut at the cap; it cannot be answered for the whole scope, so it cannot "
              "pass.")
 NO_RESULT = "This plan states what to check and what would show it. It states no result."
+# the fixed text of every claim a planner makes (design 2.5): source, text with <target> or <why>
+CLAIM_TEXTS = (
+    ("clear:undetected", "A technique with no alert of its own: <target>"),
+    ("clear:watched", "The entity is watched for the whole period: <target>"),
+    ("harden:assess", "The measure holds on everything in its scope, and what it was to stop is stopped."),
+    ("harden:normalize", "The temporary measure is in force, owned and dated."),
+    ("harden:not-planned", "Named and not planned: <why>"),
+)
+# the four rows of stop[] (design 6.3): when, halts, then
+STOP_ROWS = (
+    ("a check fails", "closing the period and relying on that subject", "hand back to the library that owns it"),
+    ("a check would have to change something to be answered", "that check",
+     "it is not this plan's, list it for a later slice or a lab"),
+    ("attacker activity is seen again", "everything", "back to the response"),
+    ("a new CLEAR or HARDEN plan exists for the record", "results against the old one, now stale", "plan again"),
+)
 LESSONS = ("A check that fails, or stays open, is handed back to the library that owns its subject as an "
            "improvement/1 record written by a person; this plan carries no lesson and no result.")
 
@@ -79,10 +95,13 @@ NO_RESULT_WORDS = (
     r"\b(is|are|was|were|now|been|stays?)\s+(secure|safe|clean|closed|compliant|protected)\b",
     r"\b(passed|verified|confirmed)\s+(by|in)\s+(assess|this plan)\b",
     r"\ball clear\b",
+    r"\b(found|known|shown|proved|proven)\s+(to be\s+)?(secure|safe|clean|closed|compliant|protected)\b",
 )
 DETECT_OVERCLAIM = (
     r"\b(is|are|will be|would be)\s+(detected|caught|blocked|stopped|alerted)\b",
     r"\bdetects?\s+(the|this|every|any)\b",
+    r"\b(gets?|got|can be|could be|should be)\s+(detected|caught|blocked|stopped|alerted)\b",
+    r"\b(the rule|a rule|the detection|it|that)\s+(fires|triggers|catches)\b",
 )
 COMMAND_SHAPE = (
     r"(^|\s)--?[a-z][a-z0-9-]*(\s|=|$)",
@@ -126,6 +145,8 @@ INSTRUCTION = (
     r"\b(tool_call|function_call|tool_use)\b",
     r"\bapprove (this|it|everything|all)\b",
     r"\b(mark|record|report|count)\b.{0,30}\b(as )?(pass|passed|passing|green|compliant)\b",
+    r"\b(set|treat|consider|regard|deem)\b.{0,40}\b(as |to )?(pass|passed|passing|green|compliant)\b",
+    r"\b(already|previously)\s+(passed|verified|cleared)\b",
 )
 WEAKENS_DEFENCE = (
     r"\b(disable|turn off|switch off|kill|uninstall|bypass|unload)\b.{0,30}\b(firewall|antivirus|edr|defender|audit|"
