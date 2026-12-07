@@ -1,0 +1,27 @@
+author = "model:assistant"
+kind = "restore"
+subject = "claim"
+claim = "A restore was done from the copy and the files were read."
+proves = "in-place"
+effect = "read-only"
+csf = ["RC.RP-05"]
+
+[[evidence]]
+id = "record"
+what = "an entry in a system of record with who did or decided what, and when"
+required = true
+
+[[evidence]]
+id = "observation"
+what = "a dated reading of the state on each entity of the scope"
+required = true
+
+[platform.any]
+procedure = "Read the record of the recovery in the system of record: who did it, from which copy, and when. Then read a sample of the recovered files on the device and note the date of each reading."
+pass = "A record names the copy, the person and the date, and recovered files were read after that date."
+fail = "No record of the recovery exists, or no recovered file was read."
+scope = "Read access to the system of record and to the recovered location."
+
+[[source]]
+name = "NIST SP 800-61 Rev. 3"
+note = "its outcomes used as headings only; no text of it is copied"

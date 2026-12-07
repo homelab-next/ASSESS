@@ -304,7 +304,7 @@ class Library:
             title, platforms = FIXED[item_id], ("any",)
         written, problems, text = self._written.get(item_id, (None, [], None))
         if written is not None:
-            problems = checks.item_problems(written, item_id, self.index, self.denied, self.screen)
+            problems = checks.item_problems(written, item_id, self.index, self.denied, self.screen, self._rules)
         return Item(item_id, kind, subject, title, platforms, entry, written, problems, text, self._rules)
 
     def records(self, item_id):

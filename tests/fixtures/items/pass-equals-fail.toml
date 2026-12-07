@@ -1,0 +1,21 @@
+author = "model:assistant"
+claim = "The control is in force on everything in its scope."
+proves = "in-place"
+effect = "read-only"
+cadence_days = 90
+
+[[evidence]]
+id = "observation"
+what = "a dated reading of the state on each entity of the scope"
+required = true
+
+[[evidence]]
+id = "reach"
+what = "the same look finding something that is known to be there"
+required = true
+
+[platform.windows]
+procedure = "Read the setting from the management record of each device in the scope and note the date."
+pass = "Every device in the scope shows the setting as stated, and the same reading showed a known difference."
+fail = "Every device in the scope shows the setting as stated, and the same reading showed a known difference."
+scope = "Read access to the management record of the devices."

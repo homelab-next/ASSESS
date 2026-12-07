@@ -1,0 +1,26 @@
+author = "model:assistant"
+kind = "state"
+subject = "verify-rotation"
+claim = "The secrets that were changed are the ones now in use."
+proves = "in-place"
+effect = "read-only"
+
+[[evidence]]
+id = "observation"
+what = "a dated reading of the state on each entity of the scope"
+required = true
+
+[[evidence]]
+id = "reach"
+what = "the same look finding something that is known to be there"
+required = true
+
+[platform.any]
+procedure = "Read the date of the last change of each named secret in its store, and the version the service reports using. Record both. Show that the same reading shows an older version for a secret that was not changed."
+pass = "For every named secret the stored version and the version in use agree and are dated after the response."
+fail = "For a named secret the version in use is older than the stored one, or older than the response."
+scope = "Read access to the secret store's metadata and to the service's report of the version in use. The secret values are never read."
+
+[[source]]
+name = "NIST SP 800-61 Rev. 3"
+note = "its outcomes used as headings only; no text of it is copied"

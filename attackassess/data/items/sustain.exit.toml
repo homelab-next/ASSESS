@@ -1,0 +1,26 @@
+author = "model:assistant"
+kind = "sustain"
+subject = "exit"
+claim = "The exit criterion of the monitoring period holds."
+proves = "in-place"
+effect = "read-only"
+
+[[evidence]]
+id = "record"
+what = "an entry in a system of record with who did or decided what, and when"
+required = true
+
+[[evidence]]
+id = "period"
+what = "the start and the end of what was watched, in UTC"
+required = true
+
+[platform.any]
+procedure = "Read the record that answers the criterion, with the dates it covers. Record where it is and the period it covers."
+pass = "A record answers the criterion for every day of the period."
+fail = "A record shows the criterion unmet on a day of the period."
+scope = "Read access to the record that answers the criterion."
+
+[[source]]
+name = "NIST SP 800-61 Rev. 3"
+note = "its outcomes used as headings only; no text of it is copied"

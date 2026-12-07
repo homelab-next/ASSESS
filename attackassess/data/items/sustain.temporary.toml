@@ -1,0 +1,26 @@
+author = "model:assistant"
+kind = "sustain"
+subject = "temporary"
+claim = "The temporary measure is in its stated state, has an owner and has a date."
+proves = "in-place"
+effect = "read-only"
+
+[[evidence]]
+id = "record"
+what = "an entry in a system of record with who did or decided what, and when"
+required = true
+
+[[evidence]]
+id = "observation"
+what = "a dated reading of the state on each entity of the scope"
+required = true
+
+[platform.any]
+procedure = "Read the record of the measure for its owner and its due date. Read the state of the measure on each entity of its scope and note the date of the reading."
+pass = "The record names an owner and a due date that has not passed, and each entity shows the stated state."
+fail = "No owner or date is recorded, the date has passed, or an entity is not in the stated state."
+scope = "Read access to the record of the measure and to the entities of its scope."
+
+[[source]]
+name = "NIST SP 800-61 Rev. 3"
+note = "its outcomes used as headings only; no text of it is copied"

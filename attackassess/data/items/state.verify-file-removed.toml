@@ -1,0 +1,26 @@
+author = "model:assistant"
+kind = "state"
+subject = "verify-file-removed"
+claim = "The file the response named no longer exists on the device."
+proves = "in-place"
+effect = "read-only"
+
+[[evidence]]
+id = "observation"
+what = "a dated reading of the state on each entity of the scope"
+required = true
+
+[[evidence]]
+id = "reach"
+what = "the same look finding something that is known to be there"
+required = true
+
+[platform.any]
+procedure = "Look for the file by its path and by its content hash on the device. Record the dated result. Show that the look finds a file that is known to exist in the same folder."
+pass = "The folder was looked at, the file was not found by path or by hash, and the known file was found."
+fail = "The file is found by its path or by its hash."
+scope = "Read access to the folder and the file's recorded hash."
+
+[[source]]
+name = "NIST SP 800-61 Rev. 3"
+note = "its outcomes used as headings only; no text of it is copied"

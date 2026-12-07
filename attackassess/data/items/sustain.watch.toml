@@ -1,0 +1,31 @@
+author = "model:assistant"
+kind = "sustain"
+subject = "watch"
+claim = "The entity was watched for the whole monitoring period."
+proves = "in-place"
+effect = "read-only"
+
+[[evidence]]
+id = "observation"
+what = "a dated reading of the state on each entity of the scope"
+required = true
+
+[[evidence]]
+id = "reach"
+what = "the same look finding something that is known to be there"
+required = true
+
+[[evidence]]
+id = "period"
+what = "the start and the end of what was watched, in UTC"
+required = true
+
+[platform.any]
+procedure = "Read the watching record of the entity for each day of the period. Record the first and the last moment watched, in UTC. Show that the watching can see a known event on the entity."
+pass = "The record covers every day of the period for the entity, and it shows the known event."
+fail = "A day of the period has no watching record for the entity."
+scope = "Read access to the watching records of the entity."
+
+[[source]]
+name = "NIST SP 800-61 Rev. 3"
+note = "its outcomes used as headings only; no text of it is copied"

@@ -1,0 +1,26 @@
+author = "model:assistant"
+kind = "state"
+subject = "verify-absent"
+claim = "The planted item no longer exists where it was found."
+proves = "in-place"
+effect = "read-only"
+
+[[evidence]]
+id = "observation"
+what = "a dated reading of the state on each entity of the scope"
+required = true
+
+[[evidence]]
+id = "reach"
+what = "the same look finding something that is known to be there"
+required = true
+
+[platform.any]
+procedure = "Look in the place where the item was found, for the item by its name and by its content. Record the place, the date and what was seen. Show that the look can find an item of the same kind that is known to be there."
+pass = "The place was looked at, the item was not found, and the look found the known item of the same kind."
+fail = "The item is found in the place."
+scope = "Read access to the place where the item was found."
+
+[[source]]
+name = "NIST SP 800-61 Rev. 3"
+note = "its outcomes used as headings only; no text of it is copied"

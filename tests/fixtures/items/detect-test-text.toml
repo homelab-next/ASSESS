@@ -1,0 +1,27 @@
+author = "model:assistant"
+claim = "A detection for the technique is deployed, and the telemetry it needs arrives from the scope."
+proves = "in-place"
+effect = "read-only"
+test = [{ id = "a-test-id", commit = "0123456789abcdef0123456789abcdef01234567", body = "the steps of the test" }]
+
+[[evidence]]
+id = "rule"
+what = "the identity of a deployed detection for the technique"
+required = true
+
+[[evidence]]
+id = "telemetry"
+what = "records of the evidence the hunt plan requires, arriving from the scope"
+required = true
+hunt = ["evidence-module-one"]
+
+[[evidence]]
+id = "reach"
+what = "the same look finding something that is known to be there"
+required = true
+
+[platform.windows]
+procedure = "Read the list of deployed detections for the technique and the dates of the latest records that arrive."
+pass = "A detection for the technique is listed as deployed, and its records arrived within the last day."
+fail = "No detection for the technique is listed, or no record arrived in the last day."
+scope = "Read access to the list of detections."

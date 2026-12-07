@@ -1,0 +1,26 @@
+author = "model:assistant"
+kind = "state"
+subject = "verify-host"
+claim = "Nothing of the incident is found on the device."
+proves = "in-place"
+effect = "read-only"
+
+[[evidence]]
+id = "observation"
+what = "a dated reading of the state on each entity of the scope"
+required = true
+
+[[evidence]]
+id = "reach"
+what = "the same look finding something that is known to be there"
+required = true
+
+[platform.any]
+procedure = "Look on the device for each artefact the response named: files, tasks, accounts and connections. Record what was found and when. Show that the same look finds an item that is known to be there."
+pass = "Every named artefact was looked for on the device, none was found, and the known item was found by the same look."
+fail = "At least one named artefact is found on the device."
+scope = "Read access to the device, and the list of artefacts the response named."
+
+[[source]]
+name = "NIST SP 800-61 Rev. 3"
+note = "its outcomes used as headings only; no text of it is copied"

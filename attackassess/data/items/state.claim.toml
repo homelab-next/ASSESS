@@ -1,0 +1,27 @@
+author = "model:assistant"
+kind = "state"
+subject = "claim"
+claim = "A statement of a response module holds as it reads."
+proves = "in-place"
+effect = "read-only"
+unknown = ["The statement is too vague to say what a look would find."]
+
+[[evidence]]
+id = "observation"
+what = "a dated reading of the state on each entity of the scope"
+required = true
+
+[[evidence]]
+id = "reach"
+what = "the same look finding something that is known to be there"
+required = true
+
+[platform.any]
+procedure = "Take the statement from the claim record. Look on each entity of the scope for exactly what it names, and record what was seen with its date. Show that the same look finds something that is known to be there."
+pass = "Every entity of the scope was read and shows what the statement says, and the same look found the known item."
+fail = "An entity of the scope shows the opposite of what the statement says."
+scope = "Read access to the entities the claim names, and the date of the reading."
+
+[[source]]
+name = "NIST SP 800-61 Rev. 3"
+note = "its outcomes used as headings only; no text of it is copied"

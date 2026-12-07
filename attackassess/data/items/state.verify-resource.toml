@@ -1,0 +1,26 @@
+author = "model:assistant"
+kind = "state"
+subject = "verify-resource"
+claim = "The hosted resource has the configuration its owner stated after the response."
+proves = "in-place"
+effect = "read-only"
+
+[[evidence]]
+id = "observation"
+what = "a dated reading of the state on each entity of the scope"
+required = true
+
+[[evidence]]
+id = "reach"
+what = "the same look finding something that is known to be there"
+required = true
+
+[platform.any]
+procedure = "Read the resource's configuration from its management record. Compare it with the configuration its owner stated. Record the differences with their dates. Show that the same reading shows a difference that is known to exist."
+pass = "Every stated setting is found as stated, and the reading showed the known difference."
+fail = "A stated setting is found different."
+scope = "Read access to the resource's management record and the owner's statement."
+
+[[source]]
+name = "NIST SP 800-61 Rev. 3"
+note = "its outcomes used as headings only; no text of it is copied"
