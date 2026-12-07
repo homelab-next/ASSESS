@@ -6,8 +6,6 @@ what would change a system is listed under `not_assessed[]` and never planned. N
 `do`, a `title` or a rule: a claim's text is shown as data under `claims[]`, beside the step that tests it.
 """
 
-import datetime
-
 from . import claims as register_of, contract, gates, status
 from .graph import Graph
 from .intake import _calendar
@@ -45,10 +43,30 @@ def clamp(min_status):
     return "drafted"
 
 
+def _ordinal(year, month, day):
+    """Days from a fixed day to the date, in the proleptic Gregorian calendar (no clock, no library)."""
+    year -= month <= 2
+    era = year // 400
+    of_era = year - era * 400
+    of_year = (153 * (month + (-3 if month > 2 else 9)) + 2) // 5 + day - 1
+    return era * 146097 + of_era * 365 + of_era // 4 - of_era // 100 + of_year
+
+
+def _civil(ordinal):
+    era = ordinal // 146097
+    of_era = ordinal - era * 146097
+    year_of_era = (of_era - of_era // 1460 + of_era // 36524 - of_era // 146096) // 365
+    of_year = of_era - (365 * year_of_era + year_of_era // 4 - year_of_era // 100)
+    shifted = (5 * of_year + 2) // 153
+    day = of_year - (153 * shifted + 2) // 5 + 1
+    month = shifted + (3 if shifted < 10 else -9)
+    return year_of_era + era * 400 + (month <= 2), month, day
+
+
 def date_after(date, days):
     """YYYY-MM-DD of a real date from 2000 to 2999 plus whole days; no clock is read."""
     year, month, day = (int(p) for p in date.split("-"))
-    return (datetime.date(year, month, day) + datetime.timedelta(days=days)).isoformat()
+    return "%04d-%02d-%02d" % _civil(_ordinal(year, month, day) + days)
 
 
 class Facts:

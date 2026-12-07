@@ -14,7 +14,8 @@ def one_line(value, cap=300):
     """(one printable line, whether it was cut). A value that is not a text gives ("", False).
 
     NFKC; every white-space character, a new line included, becomes one space; control and format characters (a
-    zero-width space, a right-to-left mark) and lone surrogates are removed; the line is cut at cap.
+    zero-width space, a right-to-left mark) and lone surrogates are removed; the line is cut at cap, exactly there: a space
+    the cut leaves at its end is kept (the linter, written apart from the design alone, reads the cut so).
     """
     if not isinstance(value, str):
         return "", False
@@ -24,7 +25,7 @@ def one_line(value, cap=300):
     line = " ".join(kept.split())
     if len(line) <= cap:
         return line, False
-    return line[:cap].rstrip(), True
+    return line[:cap], True
 
 
 def fold(value):

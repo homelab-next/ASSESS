@@ -89,15 +89,17 @@ class Checks(unittest.TestCase):
     def test_the_period_is_the_days_and_the_later_date(self):
         period = self.doc["period"]
         self.assertEqual((period["days"], period["days_source"], period["ends_when"]), (30, "stated", RULES.sentences["ends-when"]))
-        self.assertEqual(period["not_before"], "2027-01-06")        # CLEAR's own date, plus the days: no clock
-        dated = built(CLEAR, None, as_of="2026-12-20")
-        self.assertEqual(dated["period"]["not_before"], "2027-01-19")
-        earlier = built(CLEAR, None, as_of="2026-01-01")
-        self.assertEqual(earlier["period"]["not_before"], "2027-01-06")
+        self.assertEqual(period["not_before"], "2027-01-06")        # --as-of plus the days: no clock is read
         self.assertEqual(self.doc["as_of"], "2026-12-07")
-        none = built(CLEAR, None, as_of=None)
-        self.assertIsNone(none["as_of"])
-        self.assertEqual(none["period"]["not_before"], "2027-01-06")      # CLEAR's date is a usable date
+        for given, expected in (("2026-12-20", "2027-01-19"), ("2026-01-01", "2027-01-06")):
+            clear = copy.deepcopy(CLEAR)
+            clear["as_of"] = given
+            self.assertEqual(built(clear, None)["period"]["not_before"], expected, given)
+        clear = copy.deepcopy(CLEAR)
+        clear["as_of"] = "2026-12-20"
+        doc = built(clear, None, as_of=None)
+        self.assertIsNone(doc["as_of"])
+        self.assertEqual(doc["period"]["not_before"], "2027-01-19")     # CLEAR's date is a usable date, the plan's own is none
 
     def test_with_no_usable_date_at_all_the_period_has_no_date(self):
         clear = copy.deepcopy(CLEAR)
@@ -215,6 +217,19 @@ scope = "A lab copy of the device."
         self.assertNotIn("result", self.doc)
         self.assertEqual(self.doc["standing"]["line"], RULES.sentences["no-result"])
         self.assertEqual((self.doc["incomplete"], self.doc["not_assessed"]), ([], []))
+
+
+class Dates(unittest.TestCase):
+    def test_a_date_plus_days_is_the_calendars_with_no_library_to_say_so(self):
+        import datetime
+        import random
+        rnd = random.Random(7)
+        for _ in range(2000):
+            start = datetime.date(2000, 1, 1) + datetime.timedelta(days=rnd.randrange(0, 365 * 1000))
+            days = rnd.randrange(1, 3651)
+            self.assertEqual(plan.date_after(start.isoformat(), days), (start + datetime.timedelta(days=days)).isoformat())
+        self.assertEqual(plan.date_after("2028-02-28", 2), "2028-03-01")
+        self.assertEqual(plan.date_after("2999-12-31", 3650), "3009-12-29")
 
 
 class Ordering(unittest.TestCase):

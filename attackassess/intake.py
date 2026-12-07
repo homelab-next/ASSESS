@@ -224,28 +224,32 @@ class _Reader:
             self.note(f"{where}: withheld ({found})")
         return shown, found, cut, _digest(one)
 
+    def key(self, value):
+        """The text as it is held: a text with a lone surrogate as it is (it takes the `x-` form), else as one line cut at
+        the cap. Two texts that are one line are one."""
+        return value if SURROGATE.search(value) else text.one_line(value, LINE_CAP)[0]
+
     def form(self, value):
         """An ID or a target as it is held (design 1.3): the text as one line, itself where that is of the ID form, else its
-        `x-` form; a text with a lone surrogate takes the `x-` form of its own text. It is data, shown under its own key and
-        never in a question or a `do`, so no screen turns it into anything else."""
+        `x-` form. It is data, shown under its own key and never in a question or a `do`, so no screen turns it into
+        anything else."""
         if not isinstance(value, str):
             return _x("\x00" + repr(value))
         found = self.forms.get(value)
         if found is None:
-            if SURROGATE.search(value):
-                found = _x(value)
-            else:
-                found = text.safe_id(text.one_line(value, 10 ** 9)[0])
-            self.forms[value] = found
+            found = self.forms[value] = text.safe_id(self.key(value))
         return found
 
     def forms_of(self, values):
-        """{text: form} for texts, where two different texts that give one form both take the `x-` form."""
-        made = {v: self.form(v) for v in set(values)}
+        """{text: form} for texts. Texts that are one line are one; two different lines that give one form both take the
+        `x-` form of their own text."""
+        keys = {v: self.key(v) for v in set(values)}
+        lines = set(keys.values())
+        made = {k: text.safe_id(k) for k in lines}
         count = {}
-        for v, f in made.items():
+        for f in made.values():
             count[f] = count.get(f, 0) + 1
-        return {v: (f if count[f] == 1 else _x(v)) for v, f in made.items()}
+        return {v: (made[k] if count[made[k]] == 1 else _x(k)) for v, k in keys.items()}
 
     def texts(self, value, where, count=True):
         """The members of a list that are text, as a list; the others are dropped before anything is counted, and counted. A

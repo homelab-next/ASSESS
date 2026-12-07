@@ -13,8 +13,8 @@ from .files import DATA, FILE_CAP, regular
 from .model import Rejected
 from .text import fold, shape_text
 
-# in reading order; the first that holds names a withheld text
-CLASSES = ("fetch-and-run", "obscured", "instruction", "weakens-defence", "grants-access", "wipe", "command-shape")
+# in the order of design 7 (the command shapes of 7.1 first, then the classes of 7.3); the first that holds names a withheld text
+CLASSES = ("command-shape", "fetch-and-run", "obscured", "instruction", "weakens-defence", "grants-access", "wipe")
 # a class that counts in `how` of the overlay only: this slice plans checks that read
 HOW_ONLY = ("changes-state",)
 FIELDS = ("input", "how")

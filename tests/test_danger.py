@@ -66,8 +66,8 @@ class TheScreen(unittest.TestCase):
 
     def test_the_words_of_the_constants(self):
         self.assertEqual(danger.HOW_ONLY, ("changes-state",))
-        self.assertEqual(danger.CLASSES, ("fetch-and-run", "obscured", "instruction", "weakens-defence", "grants-access",
-                                          "wipe", "command-shape"))
+        self.assertEqual(danger.CLASSES, ("command-shape", "fetch-and-run", "obscured", "instruction", "weakens-defence",
+                                          "grants-access", "wipe"))
 
     def test_an_unknown_field_raises_and_names_the_valid_ones(self):
         with self.assertRaises(ValueError) as caught:

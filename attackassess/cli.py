@@ -8,16 +8,18 @@ Exit 0; 1 for a failed check; 2 for input it does not know; 3 for a document pri
 """
 
 import argparse
+import json
 import os
 import re
 import sys
 import traceback
 
-from . import contract, render, status, text
+from . import contract, render, serve, status, text
 from .library import Library, UnknownId, UnknownPlatform, UnknownSection
+from .intake import MAX_BYTES
 from .model import KINDS, SECTIONS, STATUSES, BadInput, Rejected
 
-COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe")
+COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe", "plan", "lint", "handover")
 NOTE_CAP = 3
 
 
@@ -208,12 +210,95 @@ def run_check(library, args, private):
     return None, code
 
 
-RUNNERS = {"get": run_get, "list": run_list, "gaps": run_gaps, "hash": run_hash, "check": run_check}
+def read_file(path, what):
+    """The bytes of an input file, or BadInput saying which input could not be read (never the path)."""
+    if path is None:
+        return None
+    try:
+        with open(path, "rb") as handle:
+            raw = handle.read(MAX_BYTES + 1)
+    except (OSError, ValueError):
+        raise BadInput(f"{what} cannot be read") from None
+    return raw
+
+
+def inputs_of(args):
+    return read_file(getattr(args, "source", None), "the --from file"), read_file(getattr(args, "harden", None), "the --harden file")
+
+
+def refused(command, lines, wants, private=True):
+    """A refusal prints its lines: exit 1."""
+    if wants:
+        emit(contract.failure(command, "rejected", "the plan breaks an invariant, so it is not served", problems=lines,
+                              private=private))
+    else:
+        write("assessplan: the plan breaks an invariant, so it is not served\n" + "\n".join(lines) + "\n")
+    return contract.ERRORS["rejected"]
+
+
+def run_plan(library, args, private):
+    clear, harden = inputs_of(args)
+    document, verdict, lines = serve.build(library, clear, harden, as_of=args.as_of, min_status=args.min_status)
+    wants = args.json or args.format == "json"
+    if document is None:
+        return None, refused("plan", lines, args.json)
+    if wants:
+        emit(document)
+    else:
+        write(render.plan_text(document, [] if verdict == serve.CLEAN else lines))
+    return None, 3 if verdict == serve.INCOMPLETE else 0
+
+
+def run_lint(library, args, private):
+    clear, harden = inputs_of(args)
+    given = read_file(args.plan, "the plan file")
+    try:
+        document = json.loads(given.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise BadInput("the plan file is not JSON") from None
+    verdict, lines, notes = serve.lint_plan(document, clear, harden, library, as_of=args.as_of, min_status=args.min_status)
+    if verdict == serve.REFUSED:
+        return None, refused("lint", lines, args.json)
+    data = {"verdict": verdict, "lines": lines}
+    if args.json:
+        return contract.answer("lint", data, notes=notes, private=True), 3 if verdict == serve.INCOMPLETE else 0
+    print(verdict)
+    print("\n".join(lines))
+    return None, 3 if verdict == serve.INCOMPLETE else 0
+
+
+def run_handover(library, args, private):
+    clear, harden = inputs_of(args)
+    given = read_file(args.plan, "the plan file")
+    try:
+        document = json.loads(given.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise BadInput("the plan file is not JSON") from None
+    verdict, lines, notes = serve.lint_plan(document, clear, harden, library, as_of=args.as_of, min_status=args.min_status)
+    if verdict == serve.REFUSED:
+        return None, refused("handover", lines, args.json)
+    part = document["handover"]
+    part = part["harden"] if args.to == "harden" else part["hunt"] if args.to == "hunt" else part["clear"] \
+        if args.to == "clear" else part["lessons"]
+    answer = contract.answer("handover", {"to": args.to, "part": part, "verdict": verdict}, notes=notes, private=True)
+    code = 3 if verdict == serve.INCOMPLETE else 0
+    if args.json:
+        return answer, code
+    write(json.dumps(part, sort_keys=True, indent=1, ensure_ascii=False) + "\n")
+    return None, code
+
+
+RUNNERS = {"plan": run_plan, "lint": run_lint, "handover": run_handover, "get": run_get, "list": run_list, "gaps": run_gaps, "hash": run_hash, "check": run_check}
 
 
 def emit(document):
     """Written as UTF-8 whatever the locale says."""
-    body, binary = contract.dumps(document), getattr(sys.stdout, "buffer", None)
+    write(contract.dumps(document))
+
+
+def write(body):
+    """A text written to standard output as UTF-8 whatever the locale says."""
+    binary = getattr(sys.stdout, "buffer", None)
     if binary is None:
         sys.stdout.write(body)
     else:
@@ -347,6 +432,28 @@ def parser(kind=argparse.ArgumentParser):
     shot = add("catalogue", "every item, for another library to match against")
     shot.add_argument("--date", help="the day the snapshot is taken, YYYY-MM-DD; without it none is written")
     add("describe", "what this library emits, for a program that has never seen it")
+
+    def inputs(one):
+        one.add_argument("--as-of", dest="as_of", help="the date the plan is made for, YYYY-MM-DD; without it the plan has none")
+        one.add_argument("--min-status", dest="min_status", default="drafted", choices=STATUSES,
+                         help="hold checks whose item is below this status; a word below drafted is read as drafted")
+
+    made = add("plan", "an assessment plan from a response plan and a hardening plan, checked before it is served")
+    made.add_argument("--from", dest="source", help="a clear-plan/1 file")
+    made.add_argument("--harden", help="a harden-plan/1 file")
+    made.add_argument("--format", choices=("md", "json"), default="md")
+    inputs(made)
+    linted = add("lint", "judge a plan against the inputs it was made from")
+    linted.add_argument("plan")
+    linted.add_argument("--from", dest="source")
+    linted.add_argument("--harden")
+    inputs(linted)
+    handed = add("handover", "one part of a plan's hand-over")
+    handed.add_argument("plan")
+    handed.add_argument("--to", required=True, choices=("clear", "harden", "hunt", "lessons"))
+    handed.add_argument("--from", dest="source")
+    handed.add_argument("--harden")
+    inputs(handed)
     return top
 
 
