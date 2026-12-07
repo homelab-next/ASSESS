@@ -512,7 +512,8 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         "handover": {
             "clear": ({"plan_sha256": chash, "close": "decision:close" if period else None,
                        "exit": [s["id"] for s in exit_steps], "not_before": period["not_before"] if period else None,
-                       "steps": len(steps)} if cl else None),
+                       "steps": sum(1 for s in steps if s["claim"] and by_cid[s["claim"]]["source"].startswith("clear:"))}
+                      if cl else None),
             "harden": [{"mitigation": s["item"][6:], "step": s["id"], "after_step": s["not_before"]["step"],
                         "ref": s["ref"]} for s in steps if s["item"] and s["item"].startswith("state:M")],
             "hunt": [{"technique": s["item"][7:], "step": s["id"],

@@ -263,6 +263,8 @@ def fold(value):
 
 
 def screen_class(text):
+    if any(unicodedata.category(ch) == "Cs" for ch in text):
+        return "obscured"          # a lone surrogate has no UTF-8 form: it can never be shown (design 1.3)
     f = fold(text)
     for name, pats in SCREEN:
         if _any(pats, f):
@@ -800,6 +802,7 @@ class Ctx:
         self.min_status = plan.get("min_status") if plan.get("min_status") in STATUSES[2:] else "drafted"
 
     def anc(self, node):
+        node = hk(node)
         if node in self._anc:
             return self._anc[node]
         seen, stack = set(), list(self.preds.get(node, ()))
@@ -1092,20 +1095,20 @@ def check_03(x, out):
     edges = [e for e in _l(p.get("edges")) if isinstance(e, dict)]
     for e in edges:
         for end in ("from", "to"):
-            if e.get(end) not in x.nodes:
+            if hk(e.get(end)) not in x.nodes:
                 out.add(3, "an edge has %s that is no step or decision: %s" % (end, nid(e.get(end))))
     for dc in x.decisions.values():
         for key in ("blocks", "informed_by"):
             for r in _l(dc.get(key)):
-                if r not in x.nodes:
+                if hk(r) not in x.nodes:
                     out.add(3, "a decision names %s that does not exist (%s)" % (key, nid(r)))
         for o in _l(dc.get("options")):
             for r in _l(_d(o).get("unblocks")):
-                if r not in x.nodes:
+                if hk(r) not in x.nodes:
                     out.add(3, "an option unblocks a node that does not exist (%s)" % nid(r))
     for sid, s in x.sid.items():
         after = _l(s.get("after"))
-        if set(after) != x.preds[sid] or len(after) != len(set(map(str, after))):
+        if set(map(hk, after)) != x.preds[sid] or len(after) != len(set(map(str, after))):
             out.add(3, "after[] of %s and the edges say different things" % nid(sid))
     order = _toposort(x)
     if order is None:
@@ -1212,7 +1215,7 @@ def check_06(x, out):
                 out.add(6, "the ID of a claim is not the hash of its content")
     pairs_by_source = {}
     for c in x.claims:
-        pairs_by_source.setdefault(c.get("source"), []).append(c)
+        pairs_by_source.setdefault(hk(c.get("source")), []).append(c)
     # clear:claims, item for item; under a cap the register is the first CLAIMS_CAP and nothing else
     wanted = {}
     for e in inp.claims:
@@ -1285,6 +1288,7 @@ def _expected_for(x, claim):
     """The (item, subject) pairs the table of 2.5 gives for a claim of the register, or [] and a why word."""
     inp = x.inp
     src, tgt = claim.get("source"), claim.get("target")
+    tgt = tgt if isinstance(tgt, str) else "\x00"
     if src == "clear:claims":
         text = claim.get("text")
         after = hk(claim.get("after_step"))
@@ -1320,8 +1324,8 @@ def check_07(x, out):
             continue
         by_claim.setdefault(c, []).append(s)
         item = s.get("item")
-        known = (item in FIXED_ITEMS or item in x.items or (isinstance(item, str) and (
-            re.fullmatch(ITEM_STATE_M, item) or re.fullmatch(ITEM_DETECT, item))))
+        known = isinstance(item, str) and (item in FIXED_ITEMS or item in x.items or bool(
+            re.fullmatch(ITEM_STATE_M, item) or re.fullmatch(ITEM_DETECT, item)))
         if not known:
             out.add(7, "step %s has an item that is not known (%s)" % (nid(s.get("id")), sh(item)))
             continue
@@ -1335,14 +1339,14 @@ def check_07(x, out):
     na_by_claim = {}
     for r in _l(p.get("not_assessed")):
         if isinstance(r, dict) and r.get("claim") is not None:
-            na_by_claim.setdefault(r["claim"], []).append(r)
+            na_by_claim.setdefault(hk(r["claim"]), []).append(r)
     for c in x.claims:
-        cid = c.get("id")
+        cid = hk(c.get("id"))
         steps = by_claim.get(cid, [])
         exp = _expected_for(x, c)
         why = c.get("not_assessed")
         rows = na_by_claim.get(cid, [])
-        if sorted(_l(c.get("steps"))) != sorted(s.get("id") for s in steps if isinstance(s.get("id"), str)):
+        if sorted(_l(c.get("steps")), key=str) != sorted(s.get("id") for s in steps if isinstance(s.get("id"), str)):
             out.add(7, "steps[] of claim %s is not the steps that name it" % sh(cid))
         if why is not None and not any(r.get("why") == why for r in rows):
             out.add(7, "claim %s says it is not assessed and no row says why" % sh(cid))
@@ -1358,7 +1362,7 @@ def check_07(x, out):
             continue
         if not exp:
             continue
-        if c.get("source") in ("clear:undetected", "harden:assess") and c.get("target") in inp.unknown_ids:
+        if c.get("source") in ("clear:undetected", "harden:assess") and hk(c.get("target")) in inp.unknown_ids:
             if steps:
                 out.add(7, "a claim of an ID the skeleton does not have has a step (%s)" % sh(cid))
             continue
@@ -1375,13 +1379,13 @@ def check_07(x, out):
                 out.add(7, "subject of the step for claim %s is not the claim's" % sh(cid))
         wanted = {it for it, _ in exp}
         for s in steps:
-            if s.get("item") not in wanted:
+            if hk(s.get("item")) not in wanted:
                 out.add(7, "the item of step %s is not the one the table gives for its claim" % nid(s.get("id")))
     # a restore word needs both steps: the expectation above lists restore:claim among the items
 
 
 def _expected_entities(x, claim):
-    src, tgt = claim.get("source"), claim.get("target")
+    src, tgt = claim.get("source"), hk(claim.get("target"))
     if src == "clear:claims" or src == "clear:watched":
         return [tgt], 0
     if src == "harden:assess":
@@ -1463,7 +1467,7 @@ def expected_approver(x, claim):
         step = "verify-rollout@" + str(claim.get("target"))
         return _role(_d(inp.harden.steps.get(step)).get("approver")) if inp.harden.given else "incident-lead"
     if src == "harden:normalize":
-        row = inp.normalize_by_key.get(claim.get("target"))
+        row = inp.normalize_by_key.get(hk(claim.get("target")))
         return row[2] if row else "incident-lead"
     return "incident-lead"
 
@@ -1587,11 +1591,8 @@ def check_11(x, out):
             continue
         sid = nid(s.get("id"))
         item = s.get("item")
-        want = None
-        if isinstance(x.items.get(item), dict) and "proves" in x.items[item]:
-            want = x.items[item]["proves"]
-        else:
-            want = "in-place"
+        entry = x.entry(item)
+        want = entry["proves"] if "proves" in entry else "in-place"
         if s.get("proves") != want:
             out.add(11, "proves of %s is not its item's" % sid)
         if s.get("proves") == "in-place" and s.get("proves_note") != IN_PLACE:
@@ -1630,7 +1631,7 @@ def check_13(x, out):
     if not inp.harden.given:
         return
     h = inp.harden
-    na = {_d(r).get("subject"): _d(r).get("why") for r in _l(x.p.get("not_assessed"))}
+    na = {hk(_d(r).get("subject")): _d(r).get("why") for r in _l(x.p.get("not_assessed"))}
     held = set()
     for mm in _l(_d(h.doc).get("measures")):
         mid = mitigation_id(_d(mm).get("mitigation"))
@@ -1708,7 +1709,7 @@ def check_15(x, out):
     if set(map(hk, _l(per.get("watched")))) != inp.watched_main or set(map(hk, _l(per.get("also_watch")))) != inp.watched_also:
         out.add(15, "period.watched and also_watch are not the kept entities of their own lists of the input")
     ex = sorted(s["id"] for s in x.steps if s.get("item") == "sustain:exit" and isinstance(s.get("id"), str))
-    if sorted(_l(per.get("exit"))) != ex:
+    if sorted(_l(per.get("exit")), key=str) != ex:
         out.add(15, "period.exit is not the exit steps")
     if per.get("close") != "decision:close":
         out.add(15, "period.close is not decision:close")
@@ -1761,14 +1762,14 @@ def check_17(x, out):
         if close.get("default") != WATCH or close.get("decider") != "incident-lead":
             out.add(17, "decision:close is not the incident lead's with the default keep watching")
         for e in exit_steps:
-            if e.get("id") not in x.anc("decision:close"):
+            if hk(e.get("id")) not in x.anc("decision:close"):
                 out.add(17, "an exit step is not before decision:close")
         for s in x.steps:
             if s.get("kind") != "conclude" and s.get("item") != "sustain:exit":
                 for e in exit_steps:
-                    if s.get("id") not in x.anc(e.get("id")):
+                    if hk(s.get("id")) not in x.anc(hk(e.get("id"))):
                         out.add(17, "check %s is not before an exit step" % nid(s.get("id")))
-                if s.get("id") not in x.anc("decision:close"):
+                if hk(s.get("id")) not in x.anc("decision:close"):
                     out.add(17, "check %s is not before decision:close" % nid(s.get("id")))
     elif close is not None:
         out.add(17, "decision:close exists with no monitoring period")
@@ -1789,7 +1790,7 @@ def check_18(x, out):
                 out.add(18, "%s is below the minimum status and has no content decision before it" % nid(s.get("id")))
             elif d.get("default") != STOP:
                 out.add(18, "the content decision of %s is not defaulted to do not proceed" % nid(s.get("id")))
-            elif d.get("decider") not in {t.get("approver") for t in x.steps_of(item)}:
+            elif hk(d.get("decider")) not in {hk(t.get("approver")) for t in x.steps_of(item)}:
                 out.add(18, "the content decision of %s is not decided by an approver of the item" % nid(s.get("id")))
 
 
@@ -1828,16 +1829,16 @@ def check_20(x, out):
             out.add(20, "default of %s is not its row's" % nid(did))
         if row[1] is not None and d.get("decider") not in row[1]:
             out.add(20, "decider of %s is not its row's" % nid(did))
-        blocks = set(_l(d.get("blocks")))
+        blocks = set(map(hk, _l(d.get("blocks"))))
         answers = [_d(o).get("answer") for o in _l(d.get("options"))]
         if d.get("default") not in answers:
             out.add(20, "the default of %s is not one of its options" % nid(did))
         for o in _l(d.get("options")):
             o = _d(o)
-            if isinstance(o.get("answer"), str) and o["answer"].strip().lower() == "pass":
+            if isinstance(o.get("answer"), str) and re.fullmatch(r"pass(ed)?", o["answer"].strip().lower()):
                 out.add(20, "an option of %s is named pass" % nid(did))
             for u in _l(o.get("unblocks")):
-                if u not in blocks:
+                if hk(u) not in blocks:
                     out.add(20, "an option of %s unblocks a step outside its blocks" % nid(did))
 
 
@@ -2120,13 +2121,20 @@ def check_26(x, out):
         if not isinstance(cl, dict):
             out.add(26, "handover.clear is missing for a CLEAR input")
         else:
+            n_clear = 0
+            for st in x.steps:
+                c = x.claim_of(st)
+                if c is not None and isinstance(c.get("source"), str) and c["source"].startswith("clear:"):
+                    n_clear += 1
+            if cl.get("steps") != n_clear or not _isint(cl.get("steps")):
+                out.add(26, "handover.clear.steps is not the number of steps of clear: claims")
             if cl.get("plan_sha256") != x.inp.clear.hash:
                 out.add(26, "handover.clear.plan_sha256 is not the CLEAR plan's hash")
             want_close = "decision:close" if x.inp.period else None
             if cl.get("close") != want_close:
                 out.add(26, "handover.clear.close is not the period's decision")
             ex = sorted(s["id"] for s in x.steps_of("sustain:exit") if isinstance(s.get("id"), str))
-            if sorted(_l(cl.get("exit"))) != ex:
+            if sorted(_l(cl.get("exit")), key=str) != ex:
                 out.add(26, "handover.clear.exit is not the exit steps")
             if cl.get("not_before") != (_d(per).get("not_before") if isinstance(per, dict) else None):
                 out.add(26, "handover.clear.not_before is not the period's")
@@ -2135,11 +2143,11 @@ def check_26(x, out):
     ls = _d(h.get("lessons"))
     if ls != {"schema": "improvement/1", "phase": "assess", "says": LESSONS}:
         out.add(26, "handover.lessons is not the fixed block")
-    stop = [r for r in _l(x.p.get("stop")) if isinstance(r, dict)]
-    stops = ("fails", "change", "attacker", "new clear or harden plan")
-    if len(stop) != 4 or any(stop[i].get("when") is None or stops[i] not in str(stop[i].get("when")).lower()
-                             for i in range(min(4, len(stop)))):
-        out.add(26, "stop[] does not hold the four rows of 6.3 in order")
+    stop = _l(x.p.get("stop"))
+    if len(stop) != len(STOP_ROWS) or any(
+            not isinstance(r, dict) or (r.get("when"), r.get("halts"), r.get("then")) != row
+            for r, row in zip(stop, STOP_ROWS)):
+        out.add(26, "stop[] does not hold exactly the four rows of 6.3 in order")
 
 
 def check_27(x, out):
@@ -2182,7 +2190,7 @@ def check_28(x, out):
     p_close = "decision:close" in x.decisions
     for r in inc:
         dec = r.get("decision")
-        d = x.decisions.get(dec)
+        d = x.decisions.get(hk(dec))
         if not isinstance(dec, str) or not dec.startswith("decision:unhandled:") or d is None:
             out.add(28, "an incomplete row has no decision")
             continue
@@ -2205,7 +2213,7 @@ def check_28(x, out):
         if isinstance(lacks, str) and re.fullmatch(r".*: [0-9]+ left out", lacks) and lacks not in named:
             out.add(28, "an incomplete row names a cut the input does not give")
     # the other Missing: unreadable rows and IDs the skeleton does not have; the rows of 5.5 are exactly the input's
-    targets = {r.get("target"): r for r in inc}
+    targets = {hk(r.get("target")): r for r in inc}
     na = [r for r in _l(x.p.get("not_assessed")) if isinstance(r, dict)]
     inp = x.inp
     for pos in inp.unreadable:
@@ -2229,7 +2237,7 @@ def _expected_rows(x):
     exp |= {(why, m) for m, why in inp.not_planned.items()}
     for c in x.claims:
         pairs = _expected_for(x, c)
-        if pairs and not (c.get("source") in ("clear:undetected", "harden:assess") and c.get("target") in inp.unknown_ids):
+        if pairs and not (c.get("source") in ("clear:undetected", "harden:assess") and hk(c.get("target")) in inp.unknown_ids):
             if any(x.item_effect(item) != "read-only" for item, _ in pairs):
                 exp.add(("changes-a-system", c.get("id")))
     return exp
@@ -2248,8 +2256,8 @@ def _check_rows(x, out, na):
             if not cuts or r.get("claim") is not None:
                 out.add(28, "a not_assessed over-the-cap row has no cut of the input behind it")
             continue
-        key = (why, r.get("claim") if why == "changes-a-system" else r.get("subject"))
-        if not isinstance(key[1], str) or key not in exp:
+        key = (why, hk(r.get("claim") if why == "changes-a-system" else r.get("subject")))
+        if key not in exp:
             out.add(28, "a not_assessed row (%s) that the input gives no reason for" % why)
         elif key in seen:
             out.add(28, "a not_assessed row (%s) is there twice" % why)

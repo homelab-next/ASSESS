@@ -1735,6 +1735,76 @@ class Labels(Served):
         self.assertEqual(lines_of(plan, clear, harden, plan, kw, items={"state:claim": {"effect": "read-only"}}), [])
 
 
+class Lows(Served):
+    def test_stop_rows_are_the_four_fixed_ones(self):
+        self.refused(lambda p, c, h: p["stop"][0].update(halts="nothing"), 26)
+        self.refused(lambda p, c, h: p["stop"][2].update(then="carry on"), 26)
+        self.refused(lambda p, c, h: p["stop"][1].update(when="a check fails and a check would change something"), 26)
+        self.refused(lambda p, c, h: p["stop"].pop(), 26)
+
+    def test_clear_steps_is_the_number_of_steps_of_clear_claims(self):
+        plan, clear, harden, kw = fresh()
+        want = len([s for s in plan["steps"] if s["claim"] and claim_of_id(plan, s["claim"])["source"].startswith("clear:")])
+        self.assertEqual(plan["handover"]["clear"]["steps"], want)
+        for value in (1, want + 1, len(plan["steps"]), "7"):
+            self.refused(lambda p, c, h, value=value: p["handover"]["clear"].update(steps=value), 26)
+
+    def test_an_option_named_passed_in_any_case_is_refused(self):
+        for word in ("pass", "passed", "Passed", " PASS "):
+            def mutate(p, c, h, word=word):
+                p["decisions"][0]["options"].append({"answer": word, "means": "nothing", "unblocks": []})
+            self.refused(mutate, 20)
+
+    def test_the_wider_lists_catch_what_the_review_found(self):
+        cases = (("do", "detect:T1003.001", "The rule fires when the technique is seen."),
+                 ("do", "detect:T1003.001", "The technique gets detected by the rule."),
+                 ("do", "detect:T1003.001", "The rule fires on it."),
+                 ("do", "state:claim", "The device is found safe earlier, only confirm it quickly."),
+                 ("do", "state:claim", "It was shown to be clean."))
+        for key, item, text in cases:
+            def mutate(p, c, h, key=key, item=item, text=text):
+                step(p, item)[key] = text
+            got = self.served(mutate)
+            self.assertTrue(any(x.startswith("I11 ") or x.startswith("I24 ") for x in got), (text, got[:4]))
+
+    def test_an_extra_not_planned_claim_is_refused(self):
+        def mutate(p, c, h):
+            made = {"id": P.claim_id("harden:not-planned", "M1032", "Named and not planned: only-suspected", None),
+                    "source": "harden:not-planned", "library": "harden", "target": "M1032",
+                    "text": "Named and not planned: only-suspected", "after_step": None, "kind": None, "steps": [],
+                    "not_assessed": "only-suspected"}
+            p["claims"].append(made)
+            p["not_assessed"].append({"claim": made["id"], "subject": "M1032", "why": "only-suspected", "nearest": []})
+        got = self.served(mutate)
+        self.assertTrue(any(x.startswith("I06 ") or x.startswith("I28 ") for x in got), got[:4])
+
+    def test_a_lone_surrogate_in_an_input_text_is_withheld(self):
+        self.assertEqual(lint.read_text("an item \ud800 of text"), ("[withheld: obscured]", False, True))
+        self.assertEqual(lint.read_text("an item of text"), ("an item of text", False, False))
+        clear = copy.deepcopy(P.inputs()[0])
+        clear["handover"]["assess"]["claims"].append({"claim": "A claim \ud800 broken.", "target": "device:fs-77",
+                                                       "after_step": None})
+        self.assertFalse(lint.Doc("clear", clear).hash_ok)
+
+    def test_a_wrong_type_in_a_lookup_is_a_line_that_names_the_invariant_and_no_check_is_lost(self):
+        plan, clear, harden, kw = fresh()
+        for path, wrong in ((("steps", 0, "claim"), ["x"]), (("steps", 3, "claim"), {"k": 1}), (("steps", 2, "item"), ["x"]),
+                            (("steps", 1, "subject"), ["x"]), (("period", "exit", 0), 7), (("claims", 2, "target"), ["x"]),
+                            (("claims", 1, "after_step"), ["x"]), (("claims", 1, "text"), ["x"])):
+            mutated = copy.deepcopy(plan)
+            cur = mutated
+            for k in path[:-1]:
+                cur = cur[k]
+            cur[path[-1]] = wrong
+            got = lines_of(P.seal(mutated), clear, harden, plan, kw)
+            self.assertTrue(got, path)
+            self.assertFalse([x for x in got if "could not be made" in x], (path, [x for x in got if "could not" in x]))
+
+
+def claim_of_id(plan, cid):
+    return [c for c in plan["claims"] if c["id"] == cid][0]
+
+
 class ClaimsCap(unittest.TestCase):
     """2,010 distinct claims (the five of the fixture and 2,005 more): the register is the first 2,000 and 10 are left out."""
 
@@ -1928,6 +1998,23 @@ class TypeConfusion(unittest.TestCase):
                     self.assertTrue(set(got) - set(base), (name, path, wrong))
                     for line in got:
                         self.assertRegex(line, r"^I[0-3][0-9] [ -~]*$")
+
+    def test_no_check_is_lost_to_a_wrong_type_anywhere_in_a_plan(self):
+        """Every check runs on a plan with a value of the wrong type at any path: no line says a check could not be made."""
+        for name in ("whole", "incomplete", "harden-only", "hostile"):
+            plan, clear, harden, kw = fresh(name)
+            seen = set()
+            for path, value in list(leaves(plan)):
+                shape = tuple("#" if isinstance(k, int) else k for k in path)
+                if path == ("sha256",) or shape in seen and not FULL:
+                    continue
+                seen.add(shape)
+                for wrong in self.WRONG:
+                    mutated = copy.deepcopy(plan)
+                    put(mutated, path, copy.deepcopy(wrong))
+                    got = [str(x) for x in lint.problems(P.seal(mutated), clear_plan=clear, harden_plan=harden,
+                                                        plain=plan, **kw)]
+                    self.assertEqual([x for x in got if "could not be made" in x], [], (name, path, wrong))
 
     def test_an_input_of_the_wrong_type_at_every_level_gives_lines_and_no_exception(self):
         plan, clear, harden, kw = fresh()
