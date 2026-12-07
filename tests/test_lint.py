@@ -1623,6 +1623,118 @@ class PackAndTexts(Served):
             self.refused(mutate, 23)
 
 
+class Labels(Served):
+    def test_a_scope_that_is_not_the_inputs_is_refused_for_every_source(self):
+        cases = (("detect:T1003.001", ["device:x"]), ("sustain:exit", ["device:x"]), ("sustain:temporary", []),
+                 ("sustain:temporary", ["device:other"]), ("state:claim", []), ("sustain:watch", []),
+                 ("state:M1032", []), ("restore:claim", ["device:other"]))
+        for item, ents in cases:
+            with self.subTest(item=item, entities=ents):
+                def mutate(p, c, h, item=item, ents=ents):
+                    step(p, item)["scope"]["entities"] = ents
+                self.refused(mutate, 8)
+
+    def test_a_check_that_reads_is_as_agreed_with_no_second_person_and_no_reversible_word(self):
+        for key, value in (("environment", "lab"),):
+            self.refused(lambda p, c, h: step(p, "state:claim")["scope"].update(environment="lab"), 8)
+        self.refused(lambda p, c, h: step(p, "state:claim").update(second="legal"), 8)
+        self.refused(lambda p, c, h: step(p, "state:claim").update(reversible="yes"), 8)
+
+    def test_the_approver_of_every_check_is_what_3_4_gives(self):
+        for item, role in (("state:verify-host", "legal"), ("state:M1032", "incident-lead"), ("state:M1018", "cloud-admin"),
+                           ("sustain:temporary", "network-admin"), ("detect:T1003.001", "system-owner"),
+                           ("sustain:watch", "legal"), ("sustain:exit", "legal"), ("state:claim", "legal")):
+            with self.subTest(item=item):
+                def mutate(p, c, h, item=item, role=role):
+                    st = step(p, item)
+                    st["approver"] = role
+                    for dc in p["decisions"]:           # the content decision of the item is decided by an approver of it
+                        if dc["id"] == "decision:content:" + item:
+                            dc["decider"] = role
+                self.refused(mutate, 8)
+
+    def test_the_approver_rule_holds_for_a_look_alike_role_and_an_unknown_one(self):
+        plan, clear, harden, kw = fresh()
+        # HARDEN's verify-rollout@M1018 has a role that is no role: the check is the incident lead's
+        self.assertEqual(step(plan, "state:M1018")["approver"], "incident-lead")
+        self.assertEqual(step(plan, "state:verify-host")["approver"], "system-owner")
+
+    def test_the_item_hash_and_the_item_texts_are_compared_with_the_library_where_it_gives_them(self):
+        plan, clear, harden, kw = fresh()
+        st = step(plan, "state:claim")
+        items = {"state:claim": {"effect": "read-only", "sha256": st["ref"]["item_sha256"], "title": st["title"], "do": st["do"],
+                                 "pass": st["pass"], "fail": st["fail"],
+                                 "evidence": {e["id"]: e["what"] for e in st["evidence"]}}}
+        self.assertEqual(lines_of(plan, clear, harden, plan, kw, items=items), [])
+        for change in (lambda it: it.update(sha256="f" * 64), lambda it: it.update(title="Another title."),
+                       lambda it: it.update(do="Another do."), lambda it: it.update(pass_="x") or it.update(
+                           **{"pass": "Another pass."}), lambda it: it.update(fail="Another fail."),
+                       lambda it: it["evidence"].update(observation="Another what.")):
+            wrong = copy.deepcopy(items)
+            change(wrong["state:claim"])
+            got = lines_of(plan, clear, harden, plan, kw, items=wrong)
+            self.assertTrue(any(x.startswith("I08 ") for x in got), got[:4])
+
+    def test_a_rewritten_text_the_plain_plan_shares_is_still_refused_with_the_library_given(self):
+        plan, clear, harden, kw = fresh()
+        st = step(plan, "state:claim")
+        items = {"state:claim": {"effect": "read-only", "do": st["do"], "title": st["title"],
+                                 "evidence": {e["id"]: e["what"] for e in st["evidence"]}}}
+        for e in st["evidence"]:
+            e["what"] = "Rewritten."
+        got = lines_of(P.seal(plan), clear, harden, plan, kw, items=items)
+        self.assertTrue(any(x.startswith("I08 ") for x in got), got[:4])
+
+    def test_the_reference_of_a_step_is_assess_and_its_item(self):
+        for change in (lambda r: r.update(library="hunt"), lambda r: r.update(id="state:M9999")):
+            def mutate(p, c, h, change=change):
+                change(step(p, "state:claim")["ref"])
+            self.refused(mutate, 8)
+
+    def test_the_hand_back_step_is_the_fixed_one(self):
+        for key, value in (("item", "state:claim"), ("claim", "c-000000000000"), ("subject", "device:x"),
+                           ("approver", "legal"), ("title", None)):
+            if key == "title":
+                continue
+            def mutate(p, c, h, key=key, value=value):
+                [s for s in p["steps"] if s["kind"] == "conclude"][0][key] = value
+            self.refused(mutate, 8)
+        self.refused(lambda p, c, h: [s for s in p["steps"] if s["kind"] == "conclude"][0]["scope"].update(
+            entities=["device:x"]), 8)
+
+    def test_the_library_of_the_plan_is_assess(self):
+        self.refused(lambda p, c, h: p.update(library="assessx"), 1)
+
+    def test_an_edge_names_a_rule_and_says_why_it_begins_with_it(self):
+        self.refused(lambda p, c, h: p["edges"][0].update(rule="A99"), 4)
+        self.refused(lambda p, c, h: p["edges"][0].update(why="because"), 4)
+        self.refused(lambda p, c, h: p["edges"][0].update(rule=None), 4)
+        self.refused(lambda p, c, h: step(p, "state:claim").update(because=["A03", "X1"]), 4)
+
+    def test_a_measure_with_no_step_is_refused_even_where_only_the_assess_row_names_it(self):
+        clear, harden = P.inputs()
+        harden = copy.deepcopy(harden)
+        harden["measures"] = [m for m in harden["measures"] if m["mitigation"] != "M1018"]
+        harden = P.seal(harden)
+        plan = P.build(clear, harden)
+        self.assertEqual(step(plan, "state:M1018")["scope"], {"environment": "as-agreed", "entities": [], "cut": 0})
+        remove_node(plan, "state:M1018@plan")
+        remove_node(plan, "decision:content:state:M1018")
+        plan["handover"]["harden"] = [r for r in plan["handover"]["harden"] if r["mitigation"] != "M1018"]
+        claim_of(plan, "harden:assess", "M1018")["steps"] = []
+        have = [t["status"] for t in plan["steps"] if t["status"]]
+        plan["standing"]["counts"] = {w: have.count(w) for w in sorted(set(have))}
+        got = [str(x) for x in lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)]
+        self.assertTrue(any(x.startswith("I13 ") or x.startswith("I07 ") for x in got), got[:5])
+
+    def test_a_written_item_with_no_effect_is_read_as_destructive(self):
+        plan, clear, harden, kw = fresh()
+        for items in ({"state:claim": {}}, {"state:claim": {"effect": "banana"}}, {"state:claim": {"effect": None}}):
+            got = lines_of(plan, clear, harden, plan, kw, items=items)
+            self.assertTrue(any(x.startswith("I09 ") for x in got), (items, got[:4]))
+        self.assertEqual(lines_of(plan, clear, harden, plan, kw, items={"state:claim": {"effect": "read-only"}}), [])
+
+
 class ClaimsCap(unittest.TestCase):
     """2,010 distinct claims (the five of the fixture and 2,005 more): the register is the first 2,000 and 10 are left out."""
 

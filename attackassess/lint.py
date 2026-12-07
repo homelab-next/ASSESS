@@ -812,11 +812,18 @@ class Ctx:
         self._anc[node] = seen
         return seen
 
+    def entry(self, item):
+        """The caller's entry for an item (design 5.1), or an empty one."""
+        v = self.items.get(item) if isinstance(item, str) else None
+        return v if isinstance(v, dict) else {}
+
     def item_effect(self, item):
-        v = self.items.get(item)
-        if isinstance(v, dict) and "effect" in v:
-            return v["effect"]
-        return "read-only"
+        """The effect of an item: a word the code does not know, and a written item with none, read as destructive."""
+        v = self.items.get(item) if isinstance(item, str) else None
+        if v is None:
+            return "read-only"
+        eff = v.get("effect") if isinstance(v, dict) else None
+        return eff if isinstance(eff, str) and eff in EFFECTS else "destructive"
 
     def item_status(self, item):
         if not isinstance(item, str):
@@ -1009,6 +1016,8 @@ def check_01(x, out):
             out.add(1, "value of %s has the wrong type, is not one printable line, or has a key too many" % k)
     if p.get("schema") != "assess-plan/1":
         out.add(1, "schema is not assess-plan/1")
+    if p.get("library") != TOKEN:
+        out.add(1, "library is not assess")
     if x.has_context:
         if not _obj(CONTEXT_SPEC)(p["context"]):
             out.add(1, "context block has the wrong shape")
@@ -1144,8 +1153,16 @@ def check_04(x, out):
         if dc.get("decider") not in ROLES:
             out.add(4, "decider of %s is not a role" % nid(dc.get("id")))
     for e in _l(x.p.get("edges")):
-        if _d(e).get("kind") not in EDGE_KINDS:
+        e = _d(e)
+        if e.get("kind") not in EDGE_KINDS:
             out.add(4, "an edge kind is unknown")
+        rule, why = e.get("rule"), e.get("why")
+        if not isinstance(rule, str) or not re.fullmatch(RULE_ID, rule) or not isinstance(why, str) \
+                or not why.startswith(rule + " "):
+            out.add(4, "an edge has no rule of A01 to A28 or a reason that begins with it")
+    for s in x.steps:
+        if not all(isinstance(r, str) and re.fullmatch(RULE_ID, r) for r in _l(s.get("because"))):
+            out.add(4, "because[] of %s holds a word that is no rule of A01 to A28" % nid(s.get("id")))
     for c in x.claims:
         if c.get("source") not in SOURCES:
             out.add(4, "a claim source is unknown (%s)" % sh(c.get("source")))
@@ -1411,9 +1428,7 @@ def check_08(x, out):
         if len(ids) != len(set(map(str, ids))):
             out.add(8, "evidence of %s names a word twice" % sid)
         need = req_words(str(s.get("item")))
-        if isinstance(x.items.get(s.get("item")), dict):
-            need |= set(_l(x.items[s["item"]].get("evidence_required")))
-        nb = s.get("not_before")
+        need |= {w for w in _l(x.entry(s.get("item")).get("evidence_required")) if isinstance(w, str)}
         for w in sorted(need):
             hit = [e for e in evs if _d(e).get("id") == w]
             if not hit:
@@ -1431,6 +1446,67 @@ def check_08(x, out):
                         out.add(8, "the telemetry of %s does not carry the HUNT reference" % sid)
     if total > TOTAL_ENTITY_CAP:
         out.add(8, "the scopes hold more entities than the total cap")
+    _check_labels(x, out)
+
+
+def _role(v):
+    return v if isinstance(v, str) and v in ROLES else "incident-lead"
+
+
+def expected_approver(x, claim):
+    """The approver design 3.4 gives for a check of a claim."""
+    inp, src = x.inp, claim.get("source")
+    if src == "clear:claims":
+        after = x.step_after_names(claim)
+        return _role(_d(inp.clear.steps.get(after)).get("approver")) if after else "incident-lead"
+    if src == "harden:assess":
+        step = "verify-rollout@" + str(claim.get("target"))
+        return _role(_d(inp.harden.steps.get(step)).get("approver")) if inp.harden.given else "incident-lead"
+    if src == "harden:normalize":
+        row = inp.normalize_by_key.get(claim.get("target"))
+        return row[2] if row else "incident-lead"
+    return "incident-lead"
+
+
+def _check_labels(x, out):
+    """Approver, phase, environment, reference and the item's own words, for every check; the hand-back step."""
+    for s in x.steps:
+        sid = nid(s.get("id"))
+        if s.get("kind") == "conclude":
+            if s.get("item") is not None or s.get("claim") is not None or s.get("subject") != "plan" \
+                    or s.get("source") is not None or s.get("ref") is not None or s.get("evidence") != [] \
+                    or s.get("scope") != {"environment": "as-agreed", "entities": [], "cut": 0} \
+                    or s.get("approver") != "incident-lead" or s.get("unknown") != [] or s.get("proves") is not None \
+                    or s.get("pass") is not None or s.get("fail") is not None or s.get("cadence") is not None \
+                    or s.get("due") is not None or s.get("status") is not None or s.get("second") is not None:
+                out.add(8, "the hand-back step is not the fixed one of 5.4")
+            continue
+        c = x.claim_of(s)
+        if c is not None and s.get("approver") != expected_approver(x, c):
+            out.add(8, "approver of %s is not the one 3.4 gives" % sid)
+        if s.get("phase") != s.get("kind"):
+            out.add(8, "phase of %s is not its kind" % sid)
+        if s.get("action_effect") == "read-only":
+            if _d(s.get("scope")).get("environment") != "as-agreed":
+                out.add(8, "%s reads and its scope is not as-agreed" % sid)
+            if s.get("second") is not None or s.get("reversible") is not None:
+                out.add(8, "%s reads and has a second person or a reversible word" % sid)
+        item = s.get("item")
+        ref = s.get("ref")
+        want = x.entry(item)
+        if not isinstance(ref, dict) or ref.get("library") != "assess" or ref.get("id") != item:
+            out.add(8, "ref of %s is not the item's reference" % sid)
+        elif "sha256" in want and ref.get("item_sha256") != want["sha256"]:
+            out.add(8, "ref.item_sha256 of %s is not the library's hash of its item" % sid)
+        for key in ("title", "do", "pass", "fail"):
+            if key in want and s.get(key) != want[key]:
+                out.add(8, "%s of %s is not the item's own text" % (key, sid))
+        whats = want.get("evidence")
+        if isinstance(whats, dict):
+            for e in _l(s.get("evidence")):
+                e = _d(e)
+                if e.get("id") in whats and e.get("what") != whats[e["id"]]:
+                    out.add(8, "the what of evidence %s of %s is not the item's own text" % (sh(e.get("id")), sid))
 
 
 def check_09(x, out):
@@ -1563,8 +1639,7 @@ def check_13(x, out):
     for m in inp.measures:
         ss = x.steps_of("state:" + m)
         if not ss:
-            if m in held:    # a subject only handover.assess[] names is Missing (see I28), not a refusal
-                out.add(13, "a measure has no state step (%s)" % sh(m))
+            out.add(13, "a measure has no state step (%s)" % sh(m))
             continue
         for s in ss:
             if not str(s.get("id")).startswith("state:%s@plan" % m) and s.get("subject") != "plan":
