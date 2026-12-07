@@ -1,0 +1,1030 @@
+{
+ "hunt-outcome-only": {
+  "clear": {
+   "as_of": null,
+   "attack_version": "20.1",
+   "declaration": {
+    "severity": "LOW"
+   },
+   "handover": {
+    "assess": {
+     "claims": [
+      {
+       "after_step": "verify-host@device:ws-0377",
+       "claim": "Verify the device is clean",
+       "target": "device:ws-0377"
+      }
+     ],
+     "monitor": {
+      "also_watch": [],
+      "days": 30,
+      "exit": [
+       "No sign of the attacker on anything watched for the whole period.",
+       "Every verification of the plan has passed.",
+       "Each temporary measure is lifted, or kept by a named owner."
+      ],
+      "watched": [
+       "device:ws-0377"
+      ]
+     },
+     "undetected": []
+    },
+    "harden": []
+   },
+   "incomplete": [],
+   "library": "clear",
+   "record_confirmed": false,
+   "record_id": "INC-X5",
+   "record_sha256": "18b92b01e4ec1f28fa0a5616796fbfb8808369fbd44bf1e333fbe42aad1e3e82",
+   "return_to_hunt": false,
+   "schema": "clear-plan/1",
+   "sha256": "98cfd50702dbd55896a80e459d0d882ef94065e5677c738457f998a683cc0944",
+   "standing": {
+    "weakest": "drafted"
+   },
+   "steps": [
+    {
+     "action": "verify-host",
+     "approver": "forensics",
+     "id": "verify-host@device:ws-0377",
+     "target": "device:ws-0377",
+     "title": "Verify the device is clean"
+    }
+   ],
+   "version": "0.1.0"
+  },
+  "harden": {
+   "as_of": "2026-12-07",
+   "handover": {
+    "assess": []
+   },
+   "if_confirmed": [
+    {
+     "mitigation": "M1026"
+    }
+   ],
+   "incomplete": [],
+   "input": {
+    "clear_plan_sha256": "98cfd50702dbd55896a80e459d0d882ef94065e5677c738457f998a683cc0944"
+   },
+   "library": "harden",
+   "measures": [],
+   "normalize": [
+    {
+     "action": "isolate-host",
+     "clear_lifts": true,
+     "clear_step": "isolate-host@device:ws-0377",
+     "due": "2026-12-14",
+     "owner": "system-owner",
+     "subject": "isolate-host@device:ws-0377",
+     "target": "device:ws-0377"
+    }
+   ],
+   "not_planned": [],
+   "schema": "harden-plan/1",
+   "sha256": "aee7530fe71eda7cb170b521862c4e5e0a121e60eddb5de70c9a4328fe50f26d",
+   "standing": {
+    "weakest": "skeleton"
+   },
+   "steps": [],
+   "version": "0.1.0"
+  }
+ },
+ "identity-no-foothold": {
+  "clear": {
+   "as_of": null,
+   "attack_version": "20.1",
+   "declaration": {
+    "severity": "LOW"
+   },
+   "handover": {
+    "assess": {
+     "claims": [
+      {
+       "after_step": "verify-host@device:ws-0412",
+       "claim": "Verify the device is clean",
+       "target": "device:ws-0412"
+      },
+      {
+       "after_step": "verify-rotation@incident",
+       "claim": "Verify the changed secrets",
+       "target": "incident"
+      },
+      {
+       "after_step": null,
+       "claim": "The directory's own secret has been changed twice since the last administrator who knew it left.",
+       "target": "user:corp.example\\krbtgt"
+      }
+     ],
+     "monitor": {
+      "also_watch": [],
+      "days": 30,
+      "exit": [
+       "No sign of the attacker on anything watched for the whole period.",
+       "Every verification of the plan has passed.",
+       "Each temporary measure is lifted, or kept by a named owner."
+      ],
+      "watched": [
+       "device:ws-0412"
+      ]
+     },
+     "undetected": [
+      "T1558.001"
+     ]
+    },
+    "harden": [
+     {
+      "mitigation": "M1015",
+      "techniques": [
+       "T1558.001"
+      ],
+      "where": [
+       "user:corp.example\\krbtgt"
+      ]
+     },
+     {
+      "mitigation": "M1026",
+      "techniques": [
+       "T1558.001"
+      ],
+      "where": [
+       "user:corp.example\\krbtgt"
+      ]
+     }
+    ]
+   },
+   "incomplete": [],
+   "library": "clear",
+   "record_confirmed": false,
+   "record_id": "INC-X4",
+   "record_sha256": "7bd827fd2a49c0be3ad573a96be9a907d80a11181c5fd95b985751b1203ce7dc",
+   "return_to_hunt": true,
+   "schema": "clear-plan/1",
+   "sha256": "3d869a00939b9487c530767cb4fc121c5b1be16baf9dcf55aebbe6606e08902a",
+   "standing": {
+    "weakest": "drafted"
+   },
+   "steps": [
+    {
+     "action": "verify-host",
+     "approver": "forensics",
+     "id": "verify-host@device:ws-0412",
+     "target": "device:ws-0412",
+     "title": "Verify the device is clean"
+    },
+    {
+     "action": "verify-rotation",
+     "approver": "forensics",
+     "id": "verify-rotation@incident",
+     "target": "incident",
+     "title": "Verify the changed secrets"
+    }
+   ],
+   "version": "0.1.0"
+  },
+  "harden": {
+   "as_of": "2026-12-07",
+   "handover": {
+    "assess": [
+     {
+      "after_step": "verify-rollout@M1015",
+      "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+      "subject": "M1015"
+     },
+     {
+      "after_step": "verify-rollout@M1026",
+      "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+      "subject": "M1026"
+     }
+    ]
+   },
+   "if_confirmed": [],
+   "incomplete": [],
+   "input": {
+    "clear_plan_sha256": "3d869a00939b9487c530767cb4fc121c5b1be16baf9dcf55aebbe6606e08902a"
+   },
+   "library": "harden",
+   "measures": [
+    {
+     "mitigation": "M1015",
+     "name": "Active Directory Configuration",
+     "techniques": [
+      "T1558.001"
+     ],
+     "where": [
+      "user:corp.example\\krbtgt"
+     ]
+    },
+    {
+     "mitigation": "M1026",
+     "name": "Privileged Account Management",
+     "techniques": [
+      "T1558.001"
+     ],
+     "where": [
+      "user:corp.example\\krbtgt"
+     ]
+    }
+   ],
+   "normalize": [
+    {
+     "action": "isolate-host",
+     "clear_lifts": true,
+     "clear_step": "isolate-host@device:ws-0412",
+     "due": "2026-12-14",
+     "owner": "system-owner",
+     "subject": "isolate-host@device:ws-0412",
+     "target": "device:ws-0412"
+    }
+   ],
+   "not_planned": [],
+   "schema": "harden-plan/1",
+   "sha256": "8d254762c463f816c614fe246fecd5e46334a11a60d0e6e57de22d025e8e05d6",
+   "standing": {
+    "weakest": "skeleton"
+   },
+   "steps": [
+    {
+     "action": "verify-rollout",
+     "approver": "identity-admin",
+     "id": "verify-rollout@M1015",
+     "subject": "M1015"
+    },
+    {
+     "action": "verify-rollout",
+     "approver": "identity-admin",
+     "id": "verify-rollout@M1026",
+     "subject": "M1026"
+    }
+   ],
+   "version": "0.1.0"
+  }
+ },
+ "leaked-cloud-key": {
+  "clear": {
+   "as_of": null,
+   "attack_version": "20.1",
+   "declaration": {
+    "severity": "LOW"
+   },
+   "handover": {
+    "assess": {
+     "claims": [
+      {
+       "after_step": null,
+       "claim": "A key that is used from an address that is not the organisation's raises an alert.",
+       "target": "device:build-04"
+      },
+      {
+       "after_step": "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+       "claim": "Verify the planted item is gone",
+       "target": "persistence:account/svc-sync-2@ex-acct-4410"
+      },
+      {
+       "after_step": "verify-absent@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+       "claim": "Verify the planted item is gone",
+       "target": "persistence:key-or-token/exkey-7f3a91@ex-acct-4410"
+      },
+      {
+       "after_step": "verify-absent@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+       "claim": "Verify the planted item is gone",
+       "target": "persistence:key-or-token/exkey-c41d02@ex-acct-4410"
+      },
+      {
+       "after_step": "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+       "claim": "A key that is used from an address that is not the organisation's raises an alert.",
+       "target": "resource:ex-acct-4410"
+      },
+      {
+       "after_step": null,
+       "claim": "The account cannot sign in from an address outside the organisation without a second factor.",
+       "target": "resource:ex-billing-archive"
+      }
+     ],
+     "monitor": {
+      "also_watch": [
+       "endpoint:198.51.100.23",
+       "user:ci-bot"
+      ],
+      "days": 30,
+      "exit": [
+       "No sign of the attacker on anything watched for the whole period.",
+       "Every verification of the plan has passed.",
+       "Each temporary measure is lifted, or kept by a named owner."
+      ],
+      "watched": []
+     },
+     "undetected": [
+      "T1078.004",
+      "T1098.001",
+      "T1552.001"
+     ]
+    },
+    "harden": [
+     {
+      "mitigation": "M1015",
+      "techniques": [
+       "T1078.004"
+      ],
+      "where": [
+       "resource:ex-billing-archive",
+       "user:ci-bot"
+      ]
+     },
+     {
+      "mitigation": "M1017",
+      "techniques": [
+       "T1552.001"
+      ],
+      "where": [
+       "file:/srv/build/deploy.env",
+       "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+       "resource:ex-acct-4410"
+      ]
+     },
+     {
+      "mitigation": "M1018",
+      "techniques": [
+       "T1078.004",
+       "T1098.001"
+      ],
+      "where": [
+       "persistence:account/svc-sync-2@ex-acct-4410",
+       "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+       "resource:ex-acct-4410"
+      ]
+     }
+    ]
+   },
+   "incomplete": [],
+   "library": "clear",
+   "record_confirmed": false,
+   "record_id": "INC-X3",
+   "record_sha256": "50576f26a17cad6369ebc2349f716640ac6d3783fc8b2d76d01d23825381f6f6",
+   "return_to_hunt": false,
+   "schema": "clear-plan/1",
+   "sha256": "d1858d21da8336fa39dc914db82585c9944b748c44454a46892fdcce80d1fca9",
+   "standing": {
+    "weakest": "drafted"
+   },
+   "steps": [
+    {
+     "action": "verify-absent",
+     "approver": "forensics",
+     "id": "verify-absent@persistence:account/svc-sync-2@ex-acct-4410",
+     "target": "persistence:account/svc-sync-2@ex-acct-4410",
+     "title": "Verify the planted item is gone"
+    },
+    {
+     "action": "verify-absent",
+     "approver": "forensics",
+     "id": "verify-absent@persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+     "target": "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+     "title": "Verify the planted item is gone"
+    },
+    {
+     "action": "verify-absent",
+     "approver": "forensics",
+     "id": "verify-absent@persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "target": "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+     "title": "Verify the planted item is gone"
+    }
+   ],
+   "version": "0.1.0"
+  },
+  "harden": {
+   "as_of": "2026-12-07",
+   "handover": {
+    "assess": [
+     {
+      "after_step": "verify-rollout@M1015",
+      "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+      "subject": "M1015"
+     },
+     {
+      "after_step": "verify-rollout@M1018",
+      "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+      "subject": "M1018"
+     },
+     {
+      "after_step": "verify-rollout@M1022",
+      "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+      "subject": "M1022"
+     }
+    ]
+   },
+   "if_confirmed": [],
+   "incomplete": [],
+   "input": {
+    "clear_plan_sha256": "d1858d21da8336fa39dc914db82585c9944b748c44454a46892fdcce80d1fca9"
+   },
+   "library": "harden",
+   "measures": [
+    {
+     "mitigation": "M1015",
+     "name": "Active Directory Configuration",
+     "techniques": [
+      "T1078.004"
+     ],
+     "where": [
+      "resource:ex-billing-archive",
+      "user:ci-bot"
+     ]
+    },
+    {
+     "mitigation": "M1018",
+     "name": "User Account Management",
+     "techniques": [
+      "T1078.004",
+      "T1098.001"
+     ],
+     "where": [
+      "persistence:account/svc-sync-2@ex-acct-4410",
+      "persistence:key-or-token/exkey-c41d02@ex-acct-4410",
+      "resource:ex-acct-4410"
+     ]
+    },
+    {
+     "mitigation": "M1022",
+     "name": "Restrict File and Directory Permissions",
+     "techniques": [
+      "T1552.001"
+     ],
+     "where": [
+      "file:/srv/build/deploy.env",
+      "persistence:key-or-token/exkey-7f3a91@ex-acct-4410",
+      "resource:ex-acct-4410"
+     ]
+    }
+   ],
+   "normalize": [
+    {
+     "action": "block-endpoint",
+     "clear_lifts": false,
+     "clear_step": "block-endpoint@endpoint:198.51.100.23",
+     "due": "2026-12-14",
+     "owner": "network-admin",
+     "subject": "block-endpoint@endpoint:198.51.100.23",
+     "target": "endpoint:198.51.100.23"
+    },
+    {
+     "action": "disable-account",
+     "clear_lifts": true,
+     "clear_step": "disable-account@user:ci-bot",
+     "due": "2026-12-21",
+     "owner": "identity-admin",
+     "subject": "disable-account@user:ci-bot",
+     "target": "user:ci-bot"
+    }
+   ],
+   "not_planned": [
+    {
+     "mitigation": "M1017"
+    }
+   ],
+   "schema": "harden-plan/1",
+   "sha256": "883f3302afe8261a74840a131de6c014ab82471613644d3fd4c358c20f0277b4",
+   "standing": {
+    "weakest": "skeleton"
+   },
+   "steps": [
+    {
+     "action": "verify-rollout",
+     "approver": "identity-admin",
+     "id": "verify-rollout@M1015",
+     "subject": "M1015"
+    },
+    {
+     "action": "verify-rollout",
+     "approver": "identity-admin",
+     "id": "verify-rollout@M1018",
+     "subject": "M1018"
+    },
+    {
+     "action": "verify-rollout",
+     "approver": "identity-admin",
+     "id": "verify-rollout@M1022",
+     "subject": "M1022"
+    }
+   ],
+   "version": "0.1.0"
+  }
+ },
+ "phished-workstation": {
+  "clear": {
+   "as_of": null,
+   "attack_version": "20.1",
+   "declaration": {
+    "severity": "LOW"
+   },
+   "handover": {
+    "assess": {
+     "claims": [
+      {
+       "after_step": "verify-absent@persistence:scheduled-task/\\exampleupdater@fs-02",
+       "claim": "A workstation cannot open a remote desktop session to a file server.",
+       "target": "device:fs-02"
+      },
+      {
+       "after_step": "verify-host@device:ws-0142",
+       "claim": "A script that is not approved does not run on the machine.",
+       "target": "device:ws-0142"
+      },
+      {
+       "after_step": "verify-absent@persistence:scheduled-task/\\exampleupdater@fs-02",
+       "claim": "Verify the planted item is gone",
+       "target": "persistence:scheduled-task/\\exampleupdater@fs-02"
+      },
+      {
+       "after_step": "verify-credential-dead@user:adm.kline",
+       "claim": "A workstation cannot open a remote desktop session to a file server.",
+       "target": "user:adm.kline"
+      },
+      {
+       "after_step": "verify-credential-dead@user:m.ortiz",
+       "claim": "Verify the old credential is refused",
+       "target": "user:m.ortiz"
+      }
+     ],
+     "monitor": {
+      "also_watch": [
+       "endpoint:updates.example.net",
+       "user:adm.kline",
+       "user:m.ortiz"
+      ],
+      "days": 30,
+      "exit": [
+       "No sign of the attacker on anything watched for the whole period.",
+       "Every verification of the plan has passed.",
+       "Each temporary measure is lifted, or kept by a named owner."
+      ],
+      "watched": [
+       "device:fs-02",
+       "device:ws-0142"
+      ]
+     },
+     "undetected": [
+      "T1003.001"
+     ]
+    },
+    "harden": [
+     {
+      "mitigation": "M1018",
+      "techniques": [
+       "T1021.001",
+       "T1053.005"
+      ],
+      "where": [
+       "device:fs-02",
+       "persistence:scheduled-task/\\exampleupdater@fs-02",
+       "user:adm.kline"
+      ]
+     },
+     {
+      "mitigation": "M1025",
+      "techniques": [
+       "T1003.001"
+      ],
+      "where": [
+       "device:ws-0142"
+      ]
+     },
+     {
+      "mitigation": "M1026",
+      "techniques": [
+       "T1003.001",
+       "T1021.001",
+       "T1053.005",
+       "T1059.001"
+      ],
+      "where": [
+       "device:fs-02",
+       "device:ws-0142",
+       "persistence:scheduled-task/\\exampleupdater@fs-02"
+      ]
+     }
+    ]
+   },
+   "incomplete": [],
+   "library": "clear",
+   "record_confirmed": false,
+   "record_id": "INC-X1",
+   "record_sha256": "a332affcf00bc5e64e88f43ab5cd25e253fc4ca1e02631a9d87d1a3101a78ee1",
+   "return_to_hunt": false,
+   "schema": "clear-plan/1",
+   "sha256": "0bda581f8b988483e94fbb90e7ffd96a22b1c3f3d91a7594d176751c7c898910",
+   "standing": {
+    "weakest": "drafted"
+   },
+   "steps": [
+    {
+     "action": "verify-host",
+     "approver": "forensics",
+     "id": "verify-host@device:ws-0142",
+     "target": "device:ws-0142",
+     "title": "Verify the device is clean"
+    },
+    {
+     "action": "verify-absent",
+     "approver": "forensics",
+     "id": "verify-absent@persistence:scheduled-task/\\exampleupdater@fs-02",
+     "target": "persistence:scheduled-task/\\exampleupdater@fs-02",
+     "title": "Verify the planted item is gone"
+    },
+    {
+     "action": "verify-credential-dead",
+     "approver": "forensics",
+     "id": "verify-credential-dead@user:adm.kline",
+     "target": "user:adm.kline",
+     "title": "Verify the old credential is refused"
+    },
+    {
+     "action": "verify-credential-dead",
+     "approver": "forensics",
+     "id": "verify-credential-dead@user:m.ortiz",
+     "target": "user:m.ortiz",
+     "title": "Verify the old credential is refused"
+    }
+   ],
+   "version": "0.1.0"
+  },
+  "harden": {
+   "as_of": "2026-12-07",
+   "handover": {
+    "assess": [
+     {
+      "after_step": "verify-rollout@M1018",
+      "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+      "subject": "M1018"
+     },
+     {
+      "after_step": "verify-rollout@M1025",
+      "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+      "subject": "M1025"
+     },
+     {
+      "after_step": "verify-rollout@M1026",
+      "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+      "subject": "M1026"
+     }
+    ]
+   },
+   "if_confirmed": [
+    {
+     "mitigation": "M1017"
+    }
+   ],
+   "incomplete": [],
+   "input": {
+    "clear_plan_sha256": "0bda581f8b988483e94fbb90e7ffd96a22b1c3f3d91a7594d176751c7c898910"
+   },
+   "library": "harden",
+   "measures": [
+    {
+     "mitigation": "M1018",
+     "name": "User Account Management",
+     "techniques": [
+      "T1021.001",
+      "T1053.005"
+     ],
+     "where": [
+      "device:fs-02",
+      "persistence:scheduled-task/\\exampleupdater@fs-02",
+      "user:adm.kline"
+     ]
+    },
+    {
+     "mitigation": "M1025",
+     "name": "Privileged Process Integrity",
+     "techniques": [
+      "T1003.001"
+     ],
+     "where": [
+      "device:ws-0142"
+     ]
+    },
+    {
+     "mitigation": "M1026",
+     "name": "Privileged Account Management",
+     "techniques": [
+      "T1003.001",
+      "T1021.001",
+      "T1053.005",
+      "T1059.001"
+     ],
+     "where": [
+      "device:fs-02",
+      "device:ws-0142",
+      "persistence:scheduled-task/\\exampleupdater@fs-02"
+     ]
+    }
+   ],
+   "normalize": [
+    {
+     "action": "block-endpoint",
+     "clear_lifts": false,
+     "clear_step": "block-endpoint@endpoint:updates.example.net",
+     "due": "2026-12-14",
+     "owner": "network-admin",
+     "subject": "block-endpoint@endpoint:updates.example.net",
+     "target": "endpoint:updates.example.net"
+    },
+    {
+     "action": "disable-account",
+     "clear_lifts": true,
+     "clear_step": "disable-account@user:adm.kline",
+     "due": "2026-12-21",
+     "owner": "identity-admin",
+     "subject": "disable-account@user:adm.kline",
+     "target": "user:adm.kline"
+    }
+   ],
+   "not_planned": [],
+   "schema": "harden-plan/1",
+   "sha256": "db3a83d16992994f7335ff774eec4de086e2fd332bf4712ce03f4cd5d1f847f5",
+   "standing": {
+    "weakest": "skeleton"
+   },
+   "steps": [
+    {
+     "action": "verify-rollout",
+     "approver": "identity-admin",
+     "id": "verify-rollout@M1018",
+     "subject": "M1018"
+    },
+    {
+     "action": "verify-rollout",
+     "approver": "identity-admin",
+     "id": "verify-rollout@M1025",
+     "subject": "M1025"
+    },
+    {
+     "action": "verify-rollout",
+     "approver": "identity-admin",
+     "id": "verify-rollout@M1026",
+     "subject": "M1026"
+    }
+   ],
+   "version": "0.1.0"
+  }
+ },
+ "ransomware-in-progress": {
+  "clear": {
+   "as_of": null,
+   "attack_version": "20.1",
+   "declaration": {
+    "severity": "LOW"
+   },
+   "handover": {
+    "assess": {
+     "claims": [
+      {
+       "after_step": "verify-host@device:192.0.2.77",
+       "claim": "Verify the device is clean",
+       "target": "device:192.0.2.77"
+      },
+      {
+       "after_step": "verify-host@device:bk-03",
+       "claim": "No single account can delete every recovery copy.",
+       "target": "device:bk-03"
+      },
+      {
+       "after_step": "verify-host@device:fs-11",
+       "claim": "A recovery copy of the shared files exists that no account used for administration can delete.",
+       "target": "device:fs-11"
+      },
+      {
+       "after_step": "verify-host@device:fs-11",
+       "claim": "A restore of the shared files from that copy has been done and the files read.",
+       "target": "device:fs-11"
+      },
+      {
+       "after_step": "verify-host@device:ws-0310",
+       "claim": "Verify the device is clean",
+       "target": "device:ws-0310"
+      },
+      {
+       "after_step": "verify-credential-dead@user:adm.vega",
+       "claim": "A workstation cannot open the administrative shares of a file server.",
+       "target": "user:adm.vega"
+      }
+     ],
+     "monitor": {
+      "also_watch": [
+       "user:adm.vega"
+      ],
+      "days": 30,
+      "exit": [
+       "No sign of the attacker on anything watched for the whole period.",
+       "Every verification of the plan has passed.",
+       "Each temporary measure is lifted, or kept by a named owner."
+      ],
+      "watched": [
+       "device:192.0.2.77",
+       "device:bk-03",
+       "device:fs-11"
+      ]
+     },
+     "undetected": [
+      "T1021.002",
+      "T1486",
+      "T1490"
+     ]
+    },
+    "harden": [
+     {
+      "mitigation": "M1018",
+      "techniques": [
+       "T1490"
+      ],
+      "where": [
+       "dataset:recovery-copies",
+       "device:bk-03",
+       "user:adm.vega"
+      ]
+     },
+     {
+      "mitigation": "M1026",
+      "techniques": [
+       "T1021.002"
+      ],
+      "where": [
+       "device:fs-11",
+       "user:adm.vega"
+      ]
+     },
+     {
+      "mitigation": "M1027",
+      "techniques": [
+       "T1021.002"
+      ],
+      "where": [
+       "device:fs-11",
+       "user:adm.vega"
+      ]
+     }
+    ]
+   },
+   "incomplete": [],
+   "library": "clear",
+   "record_confirmed": false,
+   "record_id": "INC-X2",
+   "record_sha256": "a9bb5587b7326b0741968595d2983fdbc0d69710a1749ec20f4f31fb9627ed24",
+   "return_to_hunt": false,
+   "schema": "clear-plan/1",
+   "sha256": "7bce862e05953797c932dff335e208439b71ffc71543ed607f56abbdb0edcd59",
+   "standing": {
+    "weakest": "drafted"
+   },
+   "steps": [
+    {
+     "action": "verify-host",
+     "approver": "forensics",
+     "id": "verify-host@device:bk-03",
+     "target": "device:bk-03",
+     "title": "Verify the device is clean"
+    },
+    {
+     "action": "verify-host",
+     "approver": "forensics",
+     "id": "verify-host@device:ws-0310",
+     "target": "device:ws-0310",
+     "title": "Verify the device is clean"
+    },
+    {
+     "action": "verify-host",
+     "approver": "forensics",
+     "id": "verify-host@device:192.0.2.77",
+     "target": "device:192.0.2.77",
+     "title": "Verify the device is clean"
+    },
+    {
+     "action": "verify-host",
+     "approver": "forensics",
+     "id": "verify-host@device:fs-11",
+     "target": "device:fs-11",
+     "title": "Verify the device is clean"
+    },
+    {
+     "action": "verify-credential-dead",
+     "approver": "forensics",
+     "id": "verify-credential-dead@user:adm.vega",
+     "target": "user:adm.vega",
+     "title": "Verify the old credential is refused"
+    }
+   ],
+   "version": "0.1.0"
+  },
+  "harden": {
+   "as_of": "2026-12-07",
+   "handover": {
+    "assess": [
+     {
+      "after_step": "verify-rollout@M1018",
+      "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+      "subject": "M1018"
+     },
+     {
+      "after_step": "verify-rollout@M1026",
+      "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+      "subject": "M1026"
+     },
+     {
+      "after_step": "verify-rollout@M1027",
+      "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+      "subject": "M1027"
+     }
+    ]
+   },
+   "if_confirmed": [],
+   "incomplete": [],
+   "input": {
+    "clear_plan_sha256": "7bce862e05953797c932dff335e208439b71ffc71543ed607f56abbdb0edcd59"
+   },
+   "library": "harden",
+   "measures": [
+    {
+     "mitigation": "M1018",
+     "name": "User Account Management",
+     "techniques": [
+      "T1490"
+     ],
+     "where": [
+      "dataset:recovery-copies",
+      "device:bk-03",
+      "user:adm.vega"
+     ]
+    },
+    {
+     "mitigation": "M1026",
+     "name": "Privileged Account Management",
+     "techniques": [
+      "T1021.002"
+     ],
+     "where": [
+      "device:fs-11",
+      "user:adm.vega"
+     ]
+    },
+    {
+     "mitigation": "M1027",
+     "name": "Password Policies",
+     "techniques": [
+      "T1021.002"
+     ],
+     "where": [
+      "device:fs-11",
+      "user:adm.vega"
+     ]
+    }
+   ],
+   "normalize": [
+    {
+     "action": "disable-account",
+     "clear_lifts": true,
+     "clear_step": "disable-account@user:adm.vega",
+     "due": "2026-12-21",
+     "owner": "identity-admin",
+     "subject": "disable-account@user:adm.vega",
+     "target": "user:adm.vega"
+    },
+    {
+     "action": "isolate-host",
+     "clear_lifts": true,
+     "clear_step": "isolate-host@device:192.0.2.77",
+     "due": "2026-12-14",
+     "owner": "system-owner",
+     "subject": "isolate-host@device:192.0.2.77",
+     "target": "device:192.0.2.77"
+    }
+   ],
+   "not_planned": [],
+   "schema": "harden-plan/1",
+   "sha256": "6fc52e1025baa0317719cfd780af047dd740be452eefbb2997cb5143239a1c7a",
+   "standing": {
+    "weakest": "skeleton"
+   },
+   "steps": [
+    {
+     "action": "verify-rollout",
+     "approver": "identity-admin",
+     "id": "verify-rollout@M1018",
+     "subject": "M1018"
+    },
+    {
+     "action": "verify-rollout",
+     "approver": "identity-admin",
+     "id": "verify-rollout@M1026",
+     "subject": "M1026"
+    },
+    {
+     "action": "verify-rollout",
+     "approver": "identity-admin",
+     "id": "verify-rollout@M1027",
+     "subject": "M1027"
+    }
+   ],
+   "version": "0.1.0"
+  }
+ }
+}
