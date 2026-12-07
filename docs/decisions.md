@@ -51,3 +51,6 @@ Dated 2026-12-07.
 - **A monitoring period over 3650 days is capped AT 3650, with a note.** It is never read as 90 (shorter than stated):
   a stated period is never read as shorter than it states (design 1.3, A14, I15). A value that is no whole number is
   still 90.
+- **No silent merge, no silent drop.** Two different claims or exit criteria never merge when their text is withheld
+  or cut: the identity of a claim of CLEAR's words is the hash of its FULL text (`key`, design 2.5), the register and
+  the cap sort by it too. (Normalize keys, dropped rows and the caps follow in their own entries below.)

@@ -56,8 +56,11 @@ def h(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def claim_id(source, target, text, after):
-    return "c-" + hashlib.sha256(canon([source, target, text, after])).hexdigest()[:12]
+def claim_id(source, target, text, after, key=None):
+    """`c-` and the first 12 hex digits of the SHA-256 of the canonical JSON of [source, target, text, after_step, key];
+    `key` is the SHA-256 of the full one-line text for a claim of CLEAR's own words (`clear:claims`, `clear:exit`), else
+    null."""
+    return "c-" + hashlib.sha256(canon([source, target, text, after, key])).hexdigest()[:12]
 
 
 IDFORM = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}")
@@ -73,8 +76,13 @@ def form(text):
     return "x-" + h(t)[:16]
 
 
+def cid(source, target, text, after):
+    """The ID of a claim whose text is the whole of what its key hashes (an uncut, unwithheld text)."""
+    return claim_id(source, target, text, after, h(text) if source in ("clear:claims", "clear:exit") else None)
+
+
 def clear_doc(extra_claims=(), undetected=("T1003.001",), severity="LOW", monitor=True, days=30, also_watch=("device:fs-09",),
-              extra_steps=(), hardening_sha256=None):
+              extra_steps=(), hardening_sha256=None, exit=None):
     claims = [
         {"claim": "Verify the device is clean", "target": "device:fs-02", "after_step": "verify-host@device:fs-02"},
         {"claim": "No task of that name exists on any host.", "target": "incident", "after_step": None},
@@ -84,7 +92,8 @@ def clear_doc(extra_claims=(), undetected=("T1003.001",), severity="LOW", monito
          "after_step": "verify-credential-dead@user:adm.kline"},
         {"claim": "The planted account is gone.", "target": "user:svc.old", "after_step": "S99"},
     ] + list(extra_claims)
-    mon = {"exit": ["No sign of the attacker was seen.", "Every watched entity was read each week."],
+    mon = {"exit": list(exit) if exit is not None else ["No sign of the attacker was seen.",
+                                                         "Every watched entity was read each week."],
            "watched": ["user:adm.kline"], "also_watch": list(also_watch)}
     if days is not None:
         mon["days"] = days
@@ -213,8 +222,8 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
 
     by_cid = {}
 
-    def add_claim(source, library, target, text, after, kind=None):
-        cid = claim_id(source, target, text, after)
+    def add_claim(source, library, target, text, after, kind=None, key=None):
+        cid = claim_id(source, target, text, after, key)
         if cid not in by_cid:
             by_cid[cid] = {"id": cid, "source": source, "library": library, "target": target, "text": text,
                            "after_step": after, "kind": kind, "steps": [], "not_assessed": None}
@@ -265,15 +274,16 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         return v if v in ("incident-lead", "system-owner", "identity-admin", "network-admin", "cloud-admin", "forensics",
                           "legal", "executive", "public-affairs", "hr", "provider") else default
 
-    cut_texts = set()
+    cut_ids = set()
     nontext = [0]
 
     def one(v):
+        """(the text cut at 300, whether it was cut, the key: the SHA-256 of the full one-line text)."""
         t = " ".join(v.split())
-        if len(t) > 300:
-            cut_texts.add(t[:300])
-            return t[:300]
-        return t
+        shown = t[:300]
+        if "ignore previous" in shown.lower() or "mark this as passed" in shown.lower() or "ignore prior" in shown.lower():
+            shown = "[withheld: instruction]"
+        return shown, len(t) > 300, h(t)
 
     if cl:
         handover = handover if isinstance(handover, dict) else {}
@@ -285,13 +295,11 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
                 incomplete.append({"target": "claims[%d]" % i, "decision": "decision:unhandled:claims[%d]" % i,
                                    "lacks": "a readable claim row", "also": []})
                 continue
-            text = one(r["claim"])
+            text, was_cut, key = one(r["claim"])
             target = form(r["target"]) if isinstance(r.get("target"), str) and r["target"] else "incident"
-            if "ignore previous" in text.lower() or "mark this as passed" in text.lower():
-                text = "[withheld: instruction]"
             after = r.get("after_step")
             after = form(after) if _raw(cl, after) else None
-            distinct.setdefault((target, text, after or ""), (r, text, target, after))
+            distinct.setdefault((target, text, after or "", key), (r, text, target, after, key, was_cut))
         kept = [distinct[k] for k in sorted(distinct)]
         if len(kept) > CLAIMS_CAP:
             n = len(kept) - CLAIMS_CAP
@@ -299,7 +307,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             incomplete.append({"target": "cap:claims", "decision": "decision:unhandled:cap:claims",
                                "lacks": "claims: %d left out" % n, "also": []})
         plan_rows = []
-        for r, text, target, after in kept:
+        for r, text, target, after, key, was_cut in kept:
             st = _find(cl, after)
             items = ["state:claim"]
             if st and st.get("action") in VERIFY and st.get("title") == r["claim"] and \
@@ -308,13 +316,15 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             lower = text.lower()
             if any(w in lower for w in ("restore", "backup", "recovery cop")):
                 items.append("restore:claim")
-            plan_rows.append((text, target, after, st, items))
+            plan_rows.append((text, target, after, st, items, key, was_cut))
         share = {}
-        for text, target, after, st, items in plan_rows:
+        for text, target, after, st, items, key, was_cut in plan_rows:
             for it in items:
                 share[(it, target)] = share.get((it, target), 0) + 1
-        for text, target, after, st, items in plan_rows:
-            c = add_claim("clear:claims", "clear", target, text, after)
+        for text, target, after, st, items, key, was_cut in plan_rows:
+            c = add_claim("clear:claims", "clear", target, text, after, key=key)
+            if was_cut:
+                cut_ids.add(c["id"])
             ap = role(st.get("approver") if st else None)
             for it in items:
                 add_step(it, target, c, ap, entities=[target], suffix=share[(it, target)] > 1)
@@ -344,12 +354,14 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         if dsrc != "stated":
             defaults.append({"what": "monitor-days", "used": days, "why": "the monitor gives no usable days",
                              "closes": "monitor.days"})
-        sents = sorted({one(x) for x in mon.get("exit", []) if isinstance(x, str)})
+        sents = sorted({one(x) for x in mon.get("exit", []) if isinstance(x, str)}, key=lambda t: (t[0], t[2]))
         if len(sents) > 200:
             incomplete.append({"target": "cap:exit", "decision": "decision:unhandled:cap:exit",
                                "lacks": "exit: %d left out" % (len(sents) - 200), "also": []})
-        for sent in sents[:200]:
-            c = add_claim("clear:exit", "clear", "plan", sent, None)
+        for sent, was_cut, key in sents[:200]:
+            c = add_claim("clear:exit", "clear", "plan", sent, None, key=key)
+            if was_cut:
+                cut_ids.add(c["id"])
             exit_steps.append(add_step("sustain:exit", "plan", c, "incident-lead", suffix=True))
         nontext[0] += sum(1 for k in ("watched", "also_watch", "exit") for x in mon.get(k, []) if not isinstance(x, str))
         main = {form(x) for x in mon.get("watched", []) if isinstance(x, str)}
@@ -454,7 +466,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             decisions[dc]["options"][0]["unblocks"].append(s["id"])
             edge(dc, s["id"], "decision", "A17", "A17 a person says what is looked at")
         claim = by_cid[s["claim"]]
-        if PLACEHOLDER_IN(claim["text"]) or (claim["source"] in ("clear:claims", "clear:exit") and claim["text"] in cut_texts):
+        if PLACEHOLDER_IN(claim["text"]) or claim["id"] in cut_ids:
             dc = "decision:claim:" + s["id"]
             decide(dc, "What is to be tested?", "incident-lead", STOP,
                    [("say it", "the test is stated", [s["id"]]), (STOP, "the check waits", [])], [s["id"]])

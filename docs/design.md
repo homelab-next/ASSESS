@@ -203,8 +203,9 @@ each of three lists: the **watched entities** (`watched` and `also_watch` togeth
 list is capped (a list that is bounded by another cap needs none).
 
 1. **Sort, then cut.** What is kept past a cap is the first in plain string order of the kept form, never the order of
-   the input. The claims register is sorted by `(target, text, after_step)`, each the register's own form (a withheld
-   text is its placeholder, a `null` `after_step` sorts as the empty string); after the duplicates are gone, **the first
+   the input. The claims register is sorted by `(target, text, after_step, key)`, each the register's own form (a withheld
+   text is its placeholder, a `null` `after_step` sorts as the empty string, `key` as 2.5 gives it, so that equal
+   shown texts never sort by the order of the input); the exit sentences by `(text, key)`; after the duplicates are gone, **the first
    `CLAIMS_CAP` are the register and nothing else is**; the others are counted, never listed, and the count in
    `lacks` is exactly the number dropped. A claim kept is checked in full: the register is compared with the input the
    same way whether or not a cut was made.
@@ -327,7 +328,15 @@ Strat2Task's snapshot check as it stands, which already knows the library `asses
 
 A claim is one row of the **claims register** of the plan (`claims[]`): every statement the inputs make that ASSESS
 could test, each with an ID `c-` and the first 12 hex digits of the SHA-256 of the canonical JSON of
-`[source, target, text, after_step]` (after the reading of 1.3). Equal rows are one claim. The sources are a closed list:
+`[source, target, text, after_step, key]` (after the reading of 1.3). **`key` is the identity of the text**: for a claim
+of CLEAR's own words (`clear:claims`, `clear:exit`) the SHA-256, 64 lower-case hex digits, of the **whole one line**
+of the text (`text.one_line` with no cut: NFKC, control and format characters out, white space folded, stripped), taken
+before the screen and before the cut; for every other source `null` (its text is a fixed sentence). So two different
+texts are two claims **even when the plan shows the same words for both** (a withheld text is its placeholder, a cut text
+its first 300 characters), and one text read twice is one claim. Equal rows (equal `source`, `target`, `text`,
+`after_step`, `key`) are one claim; where equal rows of `clear:claims` differ in `kind`, `restore` wins (a word that adds
+a check is never lost to the order of the input). The same holds for the exit sentences: two different criteria are two
+exit checks, whatever the plan shows of them. The sources are a closed list:
 
 <!-- lint-table: claim-sources -->
 ```
@@ -690,7 +699,7 @@ names an invariant; a check that fails for any reason is itself a refusal line.
 | I03 | The graph is closed and acyclic; `after[]` and `edges[]` say the same; the `wave` of every step is exactly the length of the longest chain before it, decisions counted, from 0 | |
 | I04 | Every label is a known word; every approver and decider a role; `standing.rules` and `standing.weakest` are status words | |
 | I05 | `decision:input` is an ancestor of every step and every other decision; its default is "do not proceed"; its decider the incident lead | A01 |
-| I06 | **The claims register is the inputs'**: recomputed here from the documents given, it equals `claims[]` item for item (ID, source, library, target, text or its withheld form, `after_step`, each as 2.5 gives it); **under a cap, the register is exactly the first `CLAIMS_CAP` of 1.4.1 and nothing else, and the count in `lacks` is the count dropped**; with no document given, a plan that names one is refused; **the text of every claim the planner makes is its fixed sentence built with the target as it appears in the plan (2.5), never a placeholder, and the `after_step` of a claim is the form of 1.3** | A02 |
+| I06 | **The claims register is the inputs'**: recomputed here from the documents given, it equals `claims[]` item for item (ID with its `key`, source, library, target, text or its withheld form, `after_step`, each as 2.5 gives it; **two claims of CLEAR's words that the plan shows alike are two rows if their full texts differ**); **under a cap, the register is exactly the first `CLAIMS_CAP` of 1.4.1 and nothing else, and the count in `lacks` is the count dropped**; with no document given, a plan that names one is refused; **the text of every claim the planner makes is its fixed sentence built with the target as it appears in the plan (2.5), never a placeholder, and the `after_step` of a claim is the form of 1.3** | A02 |
 | I07 | Every claim names at least one step that exists, or a row of `not_assessed[]` that 5.5 allows for it; every step names a claim of the register (but `hand-back@plan`); the item of each step is the one the table of 2.5 gives for its claim, **one step for each item of the claim, whatever rows there are**; a claim with a restore word has both steps; the steps of a `harden:normalize` claim are `sustain:temporary` alone. **`not_assessed[]` holds exactly the rows the input gives reason for (5.5), no more and no fewer** | A02, A11 |
 | I08 | Every check has `claim`, `source {library, source, plan_sha256}` equal to its claim's, `scope.entities` and `scope.cut` equal to what the input gives (1.4 applied; `[target]` for a check of a CLEAR claim, a watch and a temporary measure, `[]` for a `detect` and an exit check, the measure's kept entities for a measure), `evidence[]` holding at least the required words of 2.6 for its item, each `required = true`; **`approver` as 3.4 gives it** (never the plan's own word), `phase` its kind, `scope.environment` `as-agreed` for a check that reads, `second` and `reversible` `null` for it; `ref` `{library: "assess", id: item, item_sha256}` with the hash of `items` where the caller gives it, and `title`, `do`, `pass`, `fail` and each evidence `what` equal to `items` where it gives them; the hand-back step has no item, no claim, subject `plan`, an empty scope and no evidence; top `library` is `assess` | A03, A08 |
 | I09 | Every step is `read-only` with gate `none`; **or** it is `two-person`, has `decision:scope:<step>` with default "do not proceed" among its ancestors, a `second` that is not its approver, and `scope.environment = "lab"`. An item whose effect (`items`, else the skeleton's) is not `read-only` has no step in a plan of this slice and a `not_assessed[]` row `changes-a-system` | A05, A06, A19 |
@@ -701,7 +710,7 @@ names an invariant; a check that fails for any reason is itself a refusal line.
 | I14 | Every distinct `<action>@<target>` of the HARDEN input's `normalize[]` (2.5) has exactly one `harden:normalize` claim with the fixed text, and exactly one `sustain:temporary` step, scope `[target]`, with `due` the kept row's date or `null`, approver the kept row's owner where a role | A13 |
 | I15 | `period.days` is what 1.3 reads (never less than a stated whole number, **a stated whole number over 3650 is 3650**, 30 for an absent value, 90 for a damaged one, a pack's longer value by 8); `period.not_before` is the latest usable date plus the days, or `null`; `period.ends_when` is the sentence of 3.5; `period.watched` and `period.also_watch` are each the kept entities of their own list of the input, **each in plain string order** (an entity of both is in `watched`); **a given CLEAR document always has a period** (whatever its `handover.assess` holds), and with no CLEAR document there is no `period`, no exit step and no `decision:close` | A14 |
 | I16 | Every kept entity of `watched` and `also_watch` has one `sustain:watch` step, and none else has | A15 |
-| I17 | Every exit sentence of the input has one `sustain:exit` step; every other check is an ancestor of every exit step; `decision:close` has every exit step among its ancestors, the default "keep watching" and the incident lead as decider; `hand-back@plan` is a descendant of every step and decision and has no successor | A16 |
+| I17 | Every exit sentence of the input (each distinct by its `key`) has one `sustain:exit` step; every other check is an ancestor of every exit step; `decision:close` has every exit step among its ancestors, the default "keep watching" and the incident lead as decider; `hand-back@plan` is a descendant of every step and decision and has no successor | A16 |
 | I18 | A check whose item's status is below the plan's `min_status` has `decision:content:<item>` among its ancestors, default "do not proceed". **The item's status is the library's (`statuses`, 5.1), never the step's own word; a step whose `status` differs from it is refused, and `min_status` is `drafted` or above** | A17 |
 | I19 | A check whose claim text is withheld or cut has `decision:claim:<step>` among its ancestors, default "do not proceed". Cut and withheld are tracked for **every text taken from an input** (a claim's text, an exit sentence), by the reading of 1.3 | A18 |
 | I20 | Every default of every decision is its row's of 3.3; every decider is its row's; no option of any decision is named `pass` or `passed` (or the same word in another case) or unblocks a step outside its `blocks` | A19, A24 |

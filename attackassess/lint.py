@@ -251,7 +251,7 @@ def one_line(value, cap=TEXT_CAP):
     t = unicodedata.normalize("NFKC", value)
     t = re.sub(r"\s+", " ", t)
     t = "".join(ch for ch in t if unicodedata.category(ch) not in ("Cc", "Cf")).strip()
-    if len(t) > cap:
+    if cap is not None and len(t) > cap:
         return t[:cap], True
     return t, False
 
@@ -273,16 +273,19 @@ def screen_class(text):
 
 
 def read_text(value):
-    """The reading of a text taken from an input: (shown, cut, withheld) or None where it is no text or is empty."""
+    """The reading of a text taken from an input: (shown, cut, withheld, key) or None where it is no text or is empty.
+    `key` is the SHA-256 of the whole one line, before any cut: the identity of the claim (design 2.5)."""
     if not isinstance(value, str):
         return None
-    t, cut = one_line(value)
-    if not t:
+    full, _ = one_line(value, None)
+    if not full:
         return None
+    t, cut = full[:TEXT_CAP], len(full) > TEXT_CAP
+    key = _h(full)
     cls = screen_class(t)
     if cls:
-        return "[withheld: %s]" % cls, cut, True
-    return t, cut, False
+        return "[withheld: %s]" % cls, cut, True, key
+    return t, cut, False, key
 
 
 def safe_id(value):
@@ -355,8 +358,9 @@ def add_days(date, days):
     return out if valid_date(out) else None
 
 
-def claim_id(source, target, text, after_step):
-    return "c-" + hashlib.sha256(canonical([source, target, text, after_step])).hexdigest()[:12]
+def claim_id(source, target, text, after_step, key=None):
+    """The ID of a claim (design 2.5): `key` is the hash of the full text for `clear:claims` and `clear:exit`, else None."""
+    return "c-" + hashlib.sha256(canonical([source, target, text, after_step, key])).hexdigest()[:12]
 
 
 def severity_of(doc):
@@ -509,9 +513,10 @@ class Inputs:
         self.exit = []
         self.watched_main = set()
         self.watched_also = set()
-        self.placeholder_index = {}
-        self.claim_index = {}     # (target, text, after_step) -> the expected clear:claims row
-        self.claim_cut = {}       # (source, target, text, after_step) -> the text was cut at the cap
+        self.claim_by_id = {}     # claim ID -> the expected clear:claims row
+        self.claim_cut = {}       # claim ID -> the text was cut at the cap
+        self.exit_ids = []
+        self.exit_rows = {}       # claim ID -> shown text of an exit criterion
         self.watched = []
         self.period = False
         self.days = 30
@@ -562,24 +567,24 @@ class Inputs:
                     continue
                 target = safe_id(row["target"]) if isinstance(row.get("target"), str) else "incident"
                 after = c.form_of(row.get("after_step"))
-                key = (target, r[0], after)
+                key = (target, r[0], after, r[3])
                 if key in seen:
-                    seen[key]["cut"] = seen[key]["cut"] or r[1]
+                    if row.get("kind") == "restore":           # equal claims are one; any row that says restore adds it
+                        seen[key]["kind"] = "restore"
                     continue
-                seen[key] = {"target": target, "text": r[0], "cut": r[1], "withheld": r[2], "after": after,
-                             "kind": row.get("kind"), "key": key}
+                cid = claim_id("clear:claims", target, r[0], after, r[3])
+                seen[key] = {"id": cid, "target": target, "text": r[0], "cut": r[1], "withheld": r[2], "after": after,
+                             "kind": row.get("kind"), "key": r[3]}
                 distinct.append(seen[key])
-        distinct.sort(key=lambda e: (e["target"], e["text"], e["after"] or ""))
-        for e in distinct:
-            self.claim_cut[("clear:claims", e["target"], e["text"], e["after"])] = e["cut"]
+        distinct.sort(key=lambda e: (e["target"], e["text"], e["after"] or "", e["key"]))
         over = len(distinct) - CLAIMS_CAP
         if over > 0:
             self.cuts.append(("claims", over))
             distinct = distinct[:CLAIMS_CAP]
         for e in distinct:
+            self.claim_cut[e["id"]] = e["cut"]
             self.claims.append(self._classify(e))
-            self.claim_index[(e["target"], e["text"], e["after"])] = e
-            self.placeholder_index.setdefault((e["target"], e["after"]), e)
+            self.claim_by_id[e["id"]] = e
         und = assess.get("undetected")
         techs = []
         if isinstance(und, list):
@@ -616,14 +621,18 @@ class Inputs:
         ex = {}
         for x in self._texts(mon.get("exit")):
             r = read_text(x)
-            if r is not None:
-                ex[r[0]] = ex.get(r[0], False) or r[1]
-        self.exit = sorted(ex)
-        if len(self.exit) > ITEM_CAP:
-            self.cuts.append(("exit", len(self.exit) - ITEM_CAP))
-            self.exit = self.exit[:ITEM_CAP]
-        for text in self.exit:
-            self.claim_cut[("clear:exit", "plan", text, None)] = ex[text]
+            if r is not None and (r[0], r[3]) not in ex:
+                ex[(r[0], r[3])] = r[1]
+        keys = sorted(ex)
+        if len(keys) > ITEM_CAP:
+            self.cuts.append(("exit", len(keys) - ITEM_CAP))
+            keys = keys[:ITEM_CAP]
+        self.exit = [k[0] for k in keys]
+        for text, key in keys:
+            cid = claim_id("clear:exit", "plan", text, None, key)
+            self.exit_ids.append(cid)
+            self.claim_cut[cid] = ex[(text, key)]
+            self.exit_rows[cid] = text
         main = {safe_id(x) for x in self._texts(mon.get("watched"))}
         also = {safe_id(x) for x in self._texts(mon.get("also_watch"))}
         allw = sorted(main | also)
@@ -1226,16 +1235,16 @@ def check_06(x, out):
             out.add(6, "a claim names the wrong library for its source")
         if all(isinstance(c.get(k), str) for k in ("source", "target", "text")) and (c.get("after_step") is None or
                                                                                     isinstance(c["after_step"], str)):
-            if c.get("id") != claim_id(c["source"], c["target"], c["text"], c.get("after_step")):
+            # a claim of CLEAR's own words also holds the hash of its full text: its ID is matched against the input's
+            if c["source"] not in KEYED_SOURCES and c.get("id") != claim_id(c["source"], c["target"], c["text"],
+                                                                           c.get("after_step")):
                 out.add(6, "the ID of a claim is not the hash of its content")
     pairs_by_source = {}
     for c in x.claims:
         pairs_by_source.setdefault(hk(c.get("source")), []).append(c)
     # clear:claims, item for item; under a cap the register is the first CLAIMS_CAP and nothing else
-    wanted = {}
-    for e in inp.claims:
-        wanted.setdefault((e["target"], e["after"]), []).append(e["text"])
-    _match_source(out, pairs_by_source.get("clear:claims", []), wanted, {}, True, "clear:claims")
+    _match_by_id(out, pairs_by_source.get("clear:claims", []),
+                 {e["id"]: (e["target"], e["text"], e["after"]) for e in inp.claims}, "clear:claims")
     # the other sources: the target, the fixed text and the pinned after_step of each (design 2.5)
     wanted, optional = {}, {}
     for t in inp.undetected:
@@ -1243,28 +1252,28 @@ def check_06(x, out):
     for t in inp.unknown_ids:
         if technique_id(t) is not None:
             optional.setdefault((t, None), []).append(claim_text("clear:undetected", t))
-    _match_source(out, pairs_by_source.get("clear:undetected", []), wanted, optional, False, "clear:undetected")
-    wanted = {("plan", None): list(inp.exit)} if inp.exit else {}
-    _match_source(out, pairs_by_source.get("clear:exit", []), wanted, {}, True, "clear:exit")
+    _match_source(out, pairs_by_source.get("clear:undetected", []), wanted, optional, "clear:undetected")
+    _match_by_id(out, pairs_by_source.get("clear:exit", []),
+                 {cid: ("plan", inp.exit_rows[cid], None) for cid in inp.exit_ids}, "clear:exit")
     wanted = {}
     for w in inp.watched:
         wanted.setdefault((w, None), []).append(claim_text("clear:watched", w))
-    _match_source(out, pairs_by_source.get("clear:watched", []), wanted, {}, False, "clear:watched")
+    _match_source(out, pairs_by_source.get("clear:watched", []), wanted, {}, "clear:watched")
     wanted, optional = {}, {}
     for m in inp.measures:
         wanted.setdefault((m, inp.rollout(m)), []).append(claim_text("harden:assess", m))
     for m in inp.unknown_ids:
         if mitigation_id(m) is not None:
             optional.setdefault((m, inp.rollout(m)), []).append(claim_text("harden:assess", m))
-    _match_source(out, pairs_by_source.get("harden:assess", []), wanted, optional, False, "harden:assess")
+    _match_source(out, pairs_by_source.get("harden:assess", []), wanted, optional, "harden:assess")
     wanted = {}
     for key in inp.normalize_keys():
         wanted.setdefault((key, None), []).append(claim_text("harden:normalize", key))
-    _match_source(out, pairs_by_source.get("harden:normalize", []), wanted, {}, False, "harden:normalize")
+    _match_source(out, pairs_by_source.get("harden:normalize", []), wanted, {}, "harden:normalize")
     wanted = {}
     for m, why in inp.not_planned.items():
         wanted.setdefault((m, None), []).append(claim_text("harden:not-planned", m, why))
-    _match_source(out, pairs_by_source.get("harden:not-planned", []), wanted, {}, False, "harden:not-planned")
+    _match_source(out, pairs_by_source.get("harden:not-planned", []), wanted, {}, "harden:not-planned")
 
 
 def claim_text(source, target, why=None):
@@ -1275,7 +1284,24 @@ def claim_text(source, target, why=None):
     return ""
 
 
-def _match_source(out, rows, wanted, optional, placeholder, label):
+KEYED_SOURCES = ("clear:claims", "clear:exit")
+
+
+def _match_by_id(out, rows, wanted, label):
+    """The register's rows of a source of CLEAR's own words against the input's: each by the ID that holds the hash of
+    its full text, with the target, text and after_step the input gives (a withheld or cut text is not another's)."""
+    left = dict(wanted)
+    for c in rows:
+        cid = hk(c.get("id"))
+        if cid in left and left[cid] == (hk(c.get("target")), hk(c.get("text")), hk(c.get("after_step"))):
+            del left[cid]
+        else:
+            out.add(6, "the register holds a %s claim that the input does not give (target %s)" % (label, sh(c.get("target"))))
+    for cid in sorted(left):
+        out.add(6, "a %s claim of the input is not in the register (target %s)" % (label, sh(left[cid][0])))
+
+
+def _match_source(out, rows, wanted, optional, label):
     """Compare the register's rows of one source with the expected (target, after_step) -> texts, as multisets."""
     stray = []
     for c in rows:
@@ -1288,12 +1314,8 @@ def _match_source(out, rows, wanted, optional, placeholder, label):
                 break
         else:
             stray.append(c)
-    for c in stray:
-        texts = wanted.get((hk(c.get("target")), hk(c.get("after_step"))))
-        if placeholder and texts and re.fullmatch(PLACEHOLDER, str(c.get("text"))):
-            texts.pop()
-        else:
-            out.add(6, "the register holds a %s claim that the input does not give (target %s)" % (label, sh(c.get("target"))))
+    for c in stray:       # a fixed sentence only: a placeholder in its place is no claim the input gives
+        out.add(6, "the register holds a %s claim that the input does not give (target %s)" % (label, sh(c.get("target"))))
     for (tgt, _), texts in wanted.items():
         for _ in texts:
             out.add(6, "a %s claim of the input is not in the register (target %s)" % (label, sh(tgt)))
@@ -1305,11 +1327,7 @@ def _expected_for(x, claim):
     src, tgt = claim.get("source"), claim.get("target")
     tgt = tgt if isinstance(tgt, str) else "\x00"
     if src == "clear:claims":
-        text = claim.get("text")
-        after = hk(claim.get("after_step"))
-        e = inp.claim_index.get((hk(tgt), hk(text), after))
-        if e is None and isinstance(text, str) and re.fullmatch(PLACEHOLDER, text):
-            e = inp.placeholder_index.get((hk(tgt), after))
+        e = inp.claim_by_id.get(hk(claim.get("id")))
         if e is None:
             return None
         return [(it, tgt) for it in e["items"]]
@@ -1767,10 +1785,8 @@ def check_17(x, out):
     inp = x.inp
     exit_steps = [s for s in x.steps if s.get("item") == "sustain:exit"]
     if inp.period:
-        for t in inp.exit:
-            ss = [s for s in exit_steps if _d(x.claim_of(s)).get("source") == "clear:exit"
-                  and (_d(x.claim_of(s)).get("text") == t or re.fullmatch(PLACEHOLDER, 
-                      str(_d(x.claim_of(s)).get("text"))))]
+        for cid in inp.exit_ids:
+            ss = [s for s in exit_steps if hk(s.get("claim")) == cid]
             if not ss:
                 out.add(17, "an exit sentence has no exit step")
         if len(exit_steps) > len(inp.exit):
@@ -1833,7 +1849,7 @@ def check_19(x, out):
         c = x.claim_of(s)
         if c is None or not isinstance(c.get("text"), str):
             continue
-        cut = x.inp.claim_cut.get((hk(c.get("source")), hk(c.get("target")), c["text"], hk(c.get("after_step"))), False)
+        cut = x.inp.claim_cut.get(hk(c.get("id")), False)
         if re.fullmatch(PLACEHOLDER, c["text"]) or cut:
             dec = "decision:claim:%s" % s.get("id")
             d = x.decisions.get(dec)
