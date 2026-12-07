@@ -676,6 +676,14 @@ class Inputs:
             distinct = distinct[:NORMALIZE_CAP]
         self.normalize = distinct
 
+    def rollout(self, m):
+        """The after_step of a measure's claim: `verify-rollout@M` where HARDEN's plan has that step, else None."""
+        step = "verify-rollout@" + m
+        return step if self.harden.given and step in self.harden.steps else None
+
+    def normalize_keys(self):
+        return sorted({key for key, _, _ in self.normalize})
+
     def doc_of(self, library):
         return self.clear if library == "clear" else self.harden if library == "harden" else None
 
@@ -1140,59 +1148,68 @@ def check_06(x, out):
     wanted = {}
     for e in inp.claims:
         wanted.setdefault((e["target"], e["after"]), []).append(e["text"])
+    _match_source(out, pairs_by_source.get("clear:claims", []), wanted, {}, True, "clear:claims")
+    # the other sources: the target, the fixed text and the pinned after_step of each (design 2.5)
+    wanted, optional = {}, {}
+    for t in inp.undetected:
+        wanted.setdefault((t, None), []).append(claim_text("clear:undetected", t))
+    for t in inp.unknown_ids:
+        if technique_id(t) is not None:
+            optional.setdefault((t, None), []).append(claim_text("clear:undetected", t))
+    _match_source(out, pairs_by_source.get("clear:undetected", []), wanted, optional, False, "clear:undetected")
+    wanted = {("plan", None): list(inp.exit)} if inp.exit else {}
+    _match_source(out, pairs_by_source.get("clear:exit", []), wanted, {}, True, "clear:exit")
+    wanted = {}
+    for w in inp.watched:
+        wanted.setdefault((w, None), []).append(claim_text("clear:watched", w))
+    _match_source(out, pairs_by_source.get("clear:watched", []), wanted, {}, False, "clear:watched")
+    wanted, optional = {}, {}
+    for m in inp.measures:
+        wanted.setdefault((m, inp.rollout(m)), []).append(claim_text("harden:assess", m))
+    for m in inp.unknown_ids:
+        if mitigation_id(m) is not None:
+            optional.setdefault((m, inp.rollout(m)), []).append(claim_text("harden:assess", m))
+    _match_source(out, pairs_by_source.get("harden:assess", []), wanted, optional, False, "harden:assess")
+    wanted = {}
+    for key in inp.normalize_keys():
+        wanted.setdefault((key, None), []).append(claim_text("harden:normalize", key))
+    _match_source(out, pairs_by_source.get("harden:normalize", []), wanted, {}, False, "harden:normalize")
+    wanted = {}
+    for m, why in inp.not_planned.items():
+        wanted.setdefault((m, None), []).append(claim_text("harden:not-planned", m, why))
+    _match_source(out, pairs_by_source.get("harden:not-planned", []), wanted, {}, False, "harden:not-planned")
+
+
+def claim_text(source, target, why=None):
+    """The fixed text of a claim a planner makes (design 2.5)."""
+    for src, text in CLAIM_TEXTS:
+        if src == source:
+            return text.replace("<target>", target).replace("<why>", why or "")
+    return ""
+
+
+def _match_source(out, rows, wanted, optional, placeholder, label):
+    """Compare the register's rows of one source with the expected (target, after_step) -> texts, as multisets."""
     stray = []
-    for c in pairs_by_source.get("clear:claims", []):
+    for c in rows:
         key = (hk(c.get("target")), hk(c.get("after_step")))
-        texts = wanted.get(key)
-        if texts and hk(c.get("text")) in texts:
-            texts.remove(c["text"])
+        text = hk(c.get("text"))
+        for pool in (wanted, optional):
+            texts = pool.get(key)
+            if texts and text in texts:
+                texts.remove(text)
+                break
         else:
             stray.append(c)
     for c in stray:
-        key = (hk(c.get("target")), hk(c.get("after_step")))
-        texts = wanted.get(key)
-        if texts and re.fullmatch(PLACEHOLDER, str(c.get("text"))):
+        texts = wanted.get((hk(c.get("target")), hk(c.get("after_step"))))
+        if placeholder and texts and re.fullmatch(PLACEHOLDER, str(c.get("text"))):
             texts.pop()
         else:
-            out.add(6, "the register holds a clear:claims claim that the input does not give (target %s)" % sh(c.get("target")))
+            out.add(6, "the register holds a %s claim that the input does not give (target %s)" % (label, sh(c.get("target"))))
     for (tgt, _), texts in wanted.items():
         for _ in texts:
-            out.add(6, "a claim of the input is not in the register (target %s)" % sh(tgt))
-    # the other sources
-    def have(source, pred):
-        return [c for c in pairs_by_source.get(source, []) if pred(c)]
-    for t in inp.undetected:
-        if not have("clear:undetected", lambda c: c.get("target") == t):
-            out.add(6, "an undetected technique has no claim (%s)" % sh(t))
-    allowed = set(inp.undetected) | set(inp.unknown_ids)
-    for c in pairs_by_source.get("clear:undetected", []):
-        if technique_id(c.get("target")) is None or c.get("target") not in allowed:
-            out.add(6, "a clear:undetected claim names a technique the input does not give")
-    for t in inp.exit:
-        if not have("clear:exit", lambda c: c.get("text") == t or re.fullmatch(PLACEHOLDER, str(c.get("text")))):
-            out.add(6, "an exit sentence has no claim")
-    if len(pairs_by_source.get("clear:exit", [])) > len(inp.exit):
-        out.add(6, "the register holds more exit claims than the input gives")
-    for w in inp.watched:
-        if not have("clear:watched", lambda c: c.get("target") == w):
-            out.add(6, "a watched entity has no claim (%s)" % sh(w))
-    for c in pairs_by_source.get("clear:watched", []):
-        if c.get("target") not in inp.watched:
-            out.add(6, "a watched claim names an entity the input does not give")
-    ms = set(inp.measures) | set(inp.unknown_ids)
-    for m in inp.measures:
-        if not have("harden:assess", lambda c: c.get("target") == m):
-            out.add(6, "a measure has no claim (%s)" % sh(m))
-    for c in pairs_by_source.get("harden:assess", []):
-        if c.get("target") not in ms:
-            out.add(6, "a harden:assess claim names a measure the input does not give")
-    n_norm = len(pairs_by_source.get("harden:normalize", []))
-    if n_norm < len(inp.normalize) and not any(w == "normalize rows" for w, _ in inp.cuts):
-        out.add(6, "a temporary measure of the input has no claim")
-    for m, why in inp.not_planned.items():
-        if not have("harden:not-planned", lambda c: c.get("target") == m):
-            out.add(6, "a mitigation HARDEN did not plan has no claim (%s)" % sh(m))
-    # a claim whose text is shown must be the reading: shown text not screened is checked in I23
+            out.add(6, "a %s claim of the input is not in the register (target %s)" % (label, sh(tgt)))
 
 
 def _expected_for(x, claim):

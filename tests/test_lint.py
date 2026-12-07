@@ -1,5 +1,6 @@
 """The linter against whole hand-built plans: clean, incomplete, and one break at a time, each refused with its number."""
 import copy
+import json
 import re
 import unittest
 
@@ -900,7 +901,7 @@ def claim_of(plan, source, target=None, text=None):
             and (text is None or text in c["text"])][0]
 
 
-class SharedBug(unittest.TestCase):
+class Served(unittest.TestCase):
     """The planner has the same bug in its plain plan, so I22 cannot rescue it: the plain plan is the mutated plan."""
 
     def served(self, mutate, scenario="whole"):
@@ -928,6 +929,8 @@ class SharedBug(unittest.TestCase):
             p["not_assessed"].append({"claim": cl["id"], "subject": cl["target"], "why": why, "nearest": []})
         return mutate
 
+
+class NotAssessedRows(Served):
     def test_a_restore_claim_dropped_behind_a_made_up_row_is_refused(self):
         for why in ("over-the-cap", "unknown-id", "unusable-row"):
             with self.subTest(why=why):
@@ -978,7 +981,7 @@ class SharedBug(unittest.TestCase):
         self.refused(mutate, 12)
 
 
-class StatusIsTheLibrarys(SharedBug):
+class StatusIsTheLibrarys(Served):
     def relabel(self, item="state:M1032"):
         def mutate(p, c, h):
             for st in p["steps"]:
@@ -1026,6 +1029,79 @@ class StatusIsTheLibrarys(SharedBug):
             def mutate(p, c, h, word=word):
                 p["min_status"] = word
             self.refused(mutate, 4)
+
+
+class AfterStepIsPinned(Served):
+    def set_after(self, p, cl, after):
+        """Give a claim another after_step, rehash its ID, and point its steps' claim, not_before and IDs at it."""
+        old = cl["id"]
+        cl["after_step"] = after
+        cl["id"] = P.claim_id(cl["source"], cl["target"], cl["text"], after)
+        renamed = {}
+        for st in p["steps"]:
+            if st["claim"] == old:
+                st["claim"] = cl["id"]
+                if st["not_before"] is not None:
+                    st["not_before"]["step"] = after
+                if st["id"].endswith("/" + old):
+                    renamed[st["id"]] = st["id"][:-len(old)] + cl["id"]
+        text = json.dumps(p)
+        for a, b in renamed.items():
+            text = text.replace(a, b)
+        p.clear()
+        p.update(json.loads(text))
+
+    def test_a_claim_of_any_source_given_an_early_step_of_clear_is_refused(self):
+        early = "isolate-host@device:fs-02"
+        for source, target in (("clear:undetected", "T1003.001"), ("clear:watched", "user:adm.kline"),
+                               ("clear:exit", "plan"), ("harden:normalize", None), ("harden:not-planned", "M1050")):
+            with self.subTest(source=source):
+                def mutate(p, c, h, source=source, target=target):
+                    cl = [x for x in p["claims"] if x["source"] == source and (target is None or x["target"] == target)][0]
+                    self.set_after(p, cl, early)
+                self.refused(mutate, 6)
+
+    def test_a_measure_claim_given_another_measures_rollout_is_refused(self):
+        def mutate(p, c, h):
+            cl = [x for x in p["claims"] if x["source"] == "harden:assess" and x["target"] == "M1032"][0]
+            self.set_after(p, cl, "verify-rollout@M1018")
+        self.refused(mutate, 6)
+
+    def test_a_measure_claim_with_no_rollout_after_step_is_refused(self):
+        def mutate(p, c, h):
+            cl = [x for x in p["claims"] if x["source"] == "harden:assess" and x["target"] == "M1032"][0]
+            self.set_after(p, cl, None)
+        self.refused(mutate, 6)
+
+    def test_a_clear_claim_with_a_dangling_after_step_is_null_in_the_register(self):
+        plan, clear, harden, kw = fresh()
+        dangling = [c for c in plan["claims"] if c["source"] == "clear:claims" and c["target"] == "user:svc.old"][0]
+        self.assertIsNone(dangling["after_step"])
+
+        def mutate(p, c, h):
+            cl = [x for x in p["claims"] if x["source"] == "clear:claims" and x["target"] == "user:svc.old"][0]
+            self.set_after(p, cl, "S99")
+        self.refused(mutate, 6)
+
+    def test_a_look_alike_step_name_names_no_step(self):
+        def mutate(p, c, h):
+            doc = c
+            doc["handover"]["assess"]["claims"][0]["after_step"] = "verify-host@device:fs-02"
+        plan, clear, harden, kw = fresh()
+        clear = copy.deepcopy(clear)
+        clear["handover"]["assess"]["claims"][0]["after_step"] = "ｖerify-host@device:fs-02"
+        clear = P.seal(clear)
+        honest = P.build(clear, harden)
+        got = [str(x) for x in lint.problems(honest, clear_plan=clear, harden_plan=harden, plain=honest, **kw)]
+        first = [c for c in honest["claims"] if c["source"] == "clear:claims" and c["target"] == "device:fs-02"][0]
+        self.assertIsNone(first["after_step"])
+        self.assertEqual(got, [])
+        # a plan that folded the look-alike into the real step's name is refused
+        folded = copy.deepcopy(honest)
+        cl = [c for c in folded["claims"] if c["source"] == "clear:claims" and c["target"] == "device:fs-02"][0]
+        self.set_after(folded, cl, "verify-host@device:fs-02")
+        got = [str(x) for x in lint.problems(P.seal(folded), clear_plan=clear, harden_plan=harden, plain=folded, **kw)]
+        self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
 
 
 class ClaimsCap(unittest.TestCase):
