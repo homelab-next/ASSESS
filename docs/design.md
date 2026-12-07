@@ -352,7 +352,7 @@ harden:not-planned  Named and not planned: <why>
 (`<target>` is the claim's `target`, `<why>` is `not-planned-by-harden` or `only-suspected`.) Rows of `normalize[]`
 with one key `<action>@<target>` are **one temporary measure**: the row with the earliest `due` is kept (a `null` `due`
 is the earliest: due at once), then the owner in plain string order; the others are the same claim and are not listed.
-Every normalize row's `action` and `target` are text; a row where either is not is dropped as non-text (1.4.2). An
+A row whose `action` or `target` is not text is no row and is left out. An
 unknown technique or mitigation ID may stand in the register as a claim whose `not_assessed` is `unknown-id`, with no
 step and a row of 5.5 naming the claim, or as a row with `claim = null`; the linter reads both.
 
