@@ -141,6 +141,7 @@ class _Planner:
         self.as_of = as_of if _calendar(as_of) else None
         self.severity = severity_of(handover)
         self._facts = {}
+        self.out_of_range = False
 
     def facts(self, item_id):
         if item_id not in self._facts:
@@ -360,8 +361,11 @@ class _Planner:
             return None
         mon = clear.monitor
         usable = [d for d in (self.as_of, clear.as_of) if d]
+        end = date_after(max(usable), mon["days"]) if usable else None
+        if end is not None and end > "2999-12-31":            # a usable year is 2000 to 2999: no date rather than a wrong one
+            end, self.out_of_range = None, True
         return {"days": mon["days"], "days_source": mon["days_source"],
-                "not_before": date_after(max(usable), mon["days"]) if usable else None,
+                "not_before": end,
                 "ends_when": self.rules.sentences["ends-when"], "watched": list(mon["watched"]),
                 "also_watch": list(mon["also_watch"]),
                 "exit": sorted(s["id"] for s in steps if s["source"] and s["source"]["source"] == "clear:exit"),
@@ -383,7 +387,7 @@ class _Planner:
             "rules_sha256": rules.sha256, "attack_version": library.attack_version,
             "standing": {"weakest": weakest, "counts": counts, "rules": status.of_rules(library),
                          "line": rules.sentences["no-result"]},
-            "defaults": [dict(d) for d in h.defaults],
+            "defaults": self.defaults(),
             "incomplete": [dict(r) for r in h.incomplete_rows],
             "claims": [c.row(rows[c.id]) for c in claims],
             "steps": steps,
@@ -394,6 +398,13 @@ class _Planner:
             "stop": [{"when": a, "halts": b, "then": c} for a, b, c in rules.stop_rows],
             "handover": self.handover(claims, steps, period),
         }
+
+    def defaults(self):
+        rows = [dict(d) for d in self.h.defaults]
+        if self.out_of_range:
+            rows.append({"what": "date-out-of-range", "used": "no date",
+                         "why": "the period would end after the year 2999", "closes": "an earlier date or a shorter period"})
+        return sorted(rows, key=lambda d: d["what"])
 
     def clear_input(self):
         c = self.h.clear
