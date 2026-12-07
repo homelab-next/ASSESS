@@ -1252,6 +1252,55 @@ class NormalizeRegister(Served):
         self.assertTrue(any(x.startswith("I14 ") for x in got), got[:5])
 
 
+class TotalEntityCap(unittest.TestCase):
+    """Five measures with 5,000 entities each: 25,000 entries over the 20,000 total, which an honest plan passes."""
+    IDS = ["M1000", "M1001", "M1002", "M1003", "M1004"]
+
+    @classmethod
+    def setUpClass(cls):
+        harden = {"schema": "harden-plan/1", "library": "harden", "version": "0.1.0", "as_of": "2026-12-01",
+                  "input": {"clear_plan_sha256": P.h("none")}, "standing": {"weakest": "skeleton"}, "incomplete": 0,
+                  "measures": [{"mitigation": m, "name": "n", "techniques": [],
+                                "where": ["device:e-%05d" % i for i in range(5000)]} for m in cls.IDS],
+                  "steps": [], "normalize": [], "not_planned": [], "if_confirmed": [],
+                  "handover": {"assess": []}}
+        cls.harden = P.seal(harden)
+        cls.index = set(cls.IDS)
+        cls.plan = P.build(None, cls.harden, index=cls.index)
+
+    def lines(self, plan):
+        return lint.problems(plan, harden_plan=copy.deepcopy(self.harden), plain=plan, index=self.index)
+
+    def test_the_honest_plan_is_incomplete_not_refused_and_says_how_much_is_left_out(self):
+        got = self.lines(self.plan)
+        self.assertEqual(lint.verdict(got), "incomplete", [str(x) for x in got][:5])
+        self.assertEqual([x.lacks for x in got], ["entities in all: 5000 left out"])
+        kept = {s["item"]: (len(s["scope"]["entities"]), s["scope"]["cut"]) for s in self.plan["steps"] if s["item"]}
+        self.assertEqual(kept, {"state:M1000": (5000, 0), "state:M1001": (5000, 0), "state:M1002": (5000, 0),
+                                "state:M1003": (5000, 0), "state:M1004": (0, 5000)})
+
+    def test_a_per_measure_cut_that_is_not_the_first_pairs_in_order_is_refused(self):
+        plan = copy.deepcopy(self.plan)
+        a, b = step(plan, "state:M1000"), step(plan, "state:M1004")
+        a["scope"]["entities"], b["scope"]["entities"] = a["scope"]["entities"][:4000], a["scope"]["entities"][4000:]
+        a["scope"]["cut"], b["scope"]["cut"] = 1000, 4000
+        got = [str(x) for x in self.lines(P.seal(plan))]
+        self.assertTrue(any(x.startswith("I08 ") for x in got), got[:5])
+
+    def test_a_plan_over_the_total_is_refused(self):
+        plan = copy.deepcopy(self.plan)
+        step(plan, "state:M1004")["scope"]["entities"] = ["device:e-%05d" % i for i in range(5000)]
+        step(plan, "state:M1004")["scope"]["cut"] = 0
+        plan["incomplete"] = []
+        got = [str(x) for x in self.lines(P.seal(plan))]
+        self.assertTrue(any(x.startswith("I08 ") for x in got), got[:5])
+
+    def test_a_count_that_is_not_what_was_dropped_is_not_listed(self):
+        plan = copy.deepcopy(self.plan)
+        plan["incomplete"][0]["lacks"] = "entities in all: 4999 left out"
+        self.assertEqual(lint.verdict(self.lines(P.seal(plan))), "refused")
+
+
 class ClaimsCap(unittest.TestCase):
     """2,010 distinct claims (the five of the fixture and 2,005 more): the register is the first 2,000 and 10 are left out."""
 

@@ -20,6 +20,8 @@ UNKNOWN = ["No result is recorded for this check.",
            "The look was not shown to be able to see what it looked for.",
            "The step this check re-tests is not recorded done.",
            "The run was invalid: an input differed, a record did not arrive, or the look itself failed."]
+SCOPE_CUT = ("The scope of this check was cut at the cap; it cannot be answered for the whole scope, so it cannot "
+             "pass.")
 NOT_WRITTEN = "(not written: a person says it in decision:content)"
 MEASURE_SENTENCE = "The measure holds on everything in its scope, and what it was to stop is stopped."
 STOP, WATCH = "do not proceed", "keep watching"
@@ -199,7 +201,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
                 "how": None, "proves": "in-place", "proves_note": IN_PLACE, "evidence": evs,
                 "pass": NOT_WRITTEN if skeleton else "The expected evidence is present on every entity of the scope.",
                 "fail": NOT_WRITTEN if skeleton else "The expected evidence is absent on an entity of the scope.",
-                "unknown": list(UNKNOWN), "scope": {"environment": "as-agreed", "entities": list(entities), "cut": cut},
+                "unknown": list(UNKNOWN) + ([SCOPE_CUT] if cut else []), "scope": {"environment": "as-agreed", "entities": list(entities), "cut": cut},
                 "cadence": cad, "due": due, "because": ["A03"], "status": "skeleton" if skeleton else "drafted",
                 "labels_defaulted": [], "ref": {"library": "assess", "id": item, "item_sha256": h(item)}}
         steps.append(step)
@@ -298,6 +300,22 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             meas.setdefault(m["mitigation"], set()).update(m["where"])
         for r in hd.get("handover", {}).get("assess", []):
             meas.setdefault(r["subject"], set())
+        scope, dropped, left = {}, {}, 20000
+        for m in sorted(meas):
+            if not known(m):
+                continue
+            ents = sorted(meas[m])
+            dropped[m] = max(0, len(ents) - 5000)
+            if dropped[m]:
+                incomplete.append({"target": "cap:entities of " + m, "decision": "decision:unhandled:cap:entities of " + m,
+                                   "lacks": "entities of %s: %d left out" % (m, dropped[m]), "also": []})
+            scope[m] = ents[:5000][:left]
+            dropped[m] += len(ents[:5000]) - len(scope[m])
+            left -= len(scope[m])
+        over = sum(len(sorted(meas[m])[:5000]) - len(scope[m]) for m in scope)
+        if over:
+            incomplete.append({"target": "cap:entities in all", "decision": "decision:unhandled:cap:entities in all",
+                               "lacks": "entities in all: %d left out" % over, "also": []})
         for m in sorted(meas):
             if not known(m):
                 nas.append({"claim": None, "subject": m, "why": "unknown-id", "nearest": []})
@@ -309,7 +327,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
                                    "also": []})
             vr = _find(hd, "verify-rollout@" + m)
             c = add_claim("harden:assess", "harden", m, MEASURE_SENTENCE, "verify-rollout@" + m if vr else None)
-            add_step("state:" + m, "plan", c, role(vr.get("approver") if vr else None), entities=sorted(meas[m]))
+            add_step("state:" + m, "plan", c, role(vr.get("approver") if vr else None), entities=scope[m], cut=dropped[m])
         for key, why in (("not_planned", "not-planned-by-harden"), ("if_confirmed", "only-suspected")):
             for r in hd.get(key, []):
                 c = add_claim("harden:not-planned", "harden", r["mitigation"], "Named and not planned: " + why, None)

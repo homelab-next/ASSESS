@@ -657,6 +657,17 @@ class Inputs:
             if len(ents) > ENTITY_CAP:
                 self.cuts.append(("entities of " + mid, len(ents) - ENTITY_CAP))
             self.measures[mid] = (ents[:ENTITY_CAP], max(0, len(ents) - ENTITY_CAP))
+        left, over = TOTAL_ENTITY_CAP, 0
+        for mid in sorted(self.measures):           # the first TOTAL_ENTITY_CAP pairs (mitigation, entity) are kept
+            kept, dropped = self.measures[mid]
+            if len(kept) > left:
+                over += len(kept) - left
+                dropped += len(kept) - left
+                kept = kept[:left]
+            left -= len(kept)
+            self.measures[mid] = (kept, dropped)
+        if over:
+            self.cuts.append(("entities in all", over))
         for key, why in (("not_planned", "not-planned-by-harden"), ("if_confirmed", "only-suspected")):
             for r in _l(doc.get(key)):
                 if isinstance(r, dict):
@@ -1364,7 +1375,8 @@ def check_08(x, out):
             if sc.get("cut") != exp[1]:
                 out.add(8, "scope.cut of %s is not the cut the input gives" % sid)
         if isinstance(ents, list):
-            total += len(ents)
+            if c.get("source") == "harden:assess":
+                total += len(ents)
             if len(ents) > ENTITY_CAP:
                 out.add(8, "scope.entities of %s is past the cap" % sid)
         evs = _l(s.get("evidence"))
@@ -2047,11 +2059,7 @@ def check_27(x, out):
 
 def _cut_lines(x):
     """The cuts the linter computes from the input, each as (what, count)."""
-    cuts = list(x.inp.cuts)
-    total = sum(len(m[0]) for m in x.inp.measures.values())
-    if total > TOTAL_ENTITY_CAP:
-        cuts.append(("entities in all", total - TOTAL_ENTITY_CAP))
-    return cuts
+    return list(x.inp.cuts)
 
 
 def check_28(x, out):
