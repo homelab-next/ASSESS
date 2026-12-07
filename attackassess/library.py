@@ -12,9 +12,9 @@ import re
 import tomllib
 from pathlib import Path
 
-from . import checks, contract, danger
+from . import build, checks, contract, danger, skeleton
 from .files import DATA, FILE_CAP, folder, regular
-from .model import EVIDENCE, SECTIONS
+from .model import EVIDENCE, SECTIONS, Rejected
 
 # the eleven items that belong to no ATT&CK ID (design 2.2): a test holds this table and the design's block together
 FIXED = {
@@ -30,8 +30,8 @@ FIXED = {
     "sustain:exit": "one exit criterion of the monitoring period",
     "sustain:temporary": "a temporary measure: its state, its owner and its date",
 }
-STATE_ID = re.compile(r"state:(M\d{4})")
-DETECT_ID = re.compile(r"detect:(T\d{4}(?:\.\d{3})?)")
+STATE_ID = re.compile(r"state:(M[0-9]{4})")
+DETECT_ID = re.compile(r"detect:(T[0-9]{4}(?:\.[0-9]{3})?)")
 FILE_ID = re.compile(r"(state|detect|restore|sustain)\.([A-Za-z0-9][A-Za-z0-9.-]*)\.toml")
 PER_PLATFORM = ("procedure", "pass", "fail", "scope")
 NOT_WRITTEN = "(not written: a person says it in decision:content)"
@@ -189,7 +189,7 @@ class Item:
 class Library:
     def __init__(self, data_dir=None):
         self.data_dir = Path(data_dir) if data_dir is not None else DATA
-        self.problems = []
+        self.problems, self.notes = [], []
         meta = _json(regular(self.data_dir / "attack" / "_meta.json", self.data_dir))
         self.attack_version = meta.get("attack_version") if isinstance(meta, dict) else None
         if not isinstance(meta, dict):
@@ -199,6 +199,13 @@ class Library:
                 and isinstance(found.get("techniques"), dict)):
             self.problems.append("attack: index.json cannot be read")
             found = {"mitigations": {}, "techniques": {}}
+        self.screen = danger.load(self.data_dir)
+        wrong = skeleton.problems(found, self.screen) if not self.problems else []
+        if wrong:
+            more = f" (and {len(wrong) - 3} more)" if len(wrong) > 3 else ""
+            raise Rejected("the skeleton index fails its checks, so the library is not loaded: " + "; ".join(wrong[:3]) + more)
+        if isinstance(meta, dict) and meta.get("sha256") != build.PIN:
+            self.notes.append("attack: the index is not of the pinned ATT&CK file (re-pinned or edited)")
         self.index = {"mitigations": {k: v for k, v in found["mitigations"].items() if isinstance(v, dict)},
                       "techniques": {k: v for k, v in found["techniques"].items() if isinstance(v, dict)}}
         self.rules = {}
@@ -206,7 +213,6 @@ class Library:
             raw = regular(path, self.data_dir)
             if raw is not None and path.suffix == ".toml":
                 self.rules[path.name] = raw
-        self.screen = danger.load(self.data_dir)
         self.denied = _denied(self.rules.get("denied.toml"))
         self._rules = self._read_rules()
         author = (_toml(self.rules.get("kinds.toml")) or {}).get("author")
@@ -258,8 +264,8 @@ class Library:
         return contract.sha256(found)
 
     def _all_ids(self):
-        ids = {f"state:{m}" for m in self.index["mitigations"] if re.fullmatch(r"M\d{4}", m)}
-        ids |= {f"detect:{t}" for t in self.index["techniques"] if re.fullmatch(r"T\d{4}(?:\.\d{3})?", t)}
+        ids = {f"state:{m}" for m in self.index["mitigations"] if skeleton.MITIGATION.fullmatch(m)}
+        ids |= {f"detect:{t}" for t in self.index["techniques"] if skeleton.TECHNIQUE.fullmatch(t)}
         ids |= set(FIXED)
         return sorted(ids)
 

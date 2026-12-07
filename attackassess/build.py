@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import danger
+from . import skeleton
 from .text import one_line
 
 # the SHA-256 of the pinned file (ATT&CK 20.1), the one HUNT and HARDEN pin
@@ -23,8 +23,7 @@ PIN = "539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5"
 URL = "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack-20.1.json"
 DEFAULT_OUT = Path(__file__).resolve().parent / "data" / "attack"
 
-MITIGATION = re.compile(r"M\d{4}")
-TECHNIQUE = re.compile(r"T\d{4}(?:\.\d{3})?")
+MITIGATION, TECHNIQUE = skeleton.MITIGATION, skeleton.TECHNIQUE
 PLATFORM = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._/-]{0,39}")
 TACTIC = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
 
@@ -57,14 +56,13 @@ def index(bundle):
     """{"mitigations": {ID: {name, platforms, techniques}}, "techniques": {ID: {name, platforms, tactics, mitigations}}}.
 
     Live means not revoked and not deprecated, for the mitigation, the technique and the relationship. Every list is
-    sorted. A name is one printable line, or `[withheld: <class>]` where the screen holds it."""
-    screen = danger.load()
+    sorted. A name is kept as MITRE wrote it, as one printable line: the file is the pinned public one and the library
+    checks what it loads (`skeleton`); the input screen is for text that came from elsewhere."""
     objects = bundle["objects"]
     by_id = {o["id"]: o for o in objects}
 
     def name(obj):
-        shown, cut = one_line(obj.get("name"), 300)
-        return screen.withheld(shown)[0]
+        return one_line(obj.get("name"), 300)[0]
 
     techniques = {}
     for obj in objects:

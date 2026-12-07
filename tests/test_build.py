@@ -100,13 +100,12 @@ class Index(unittest.TestCase):
         by_name(doc, "Alpha Technique")["name"] = "Alpha\x1b[0m\n Technique​"
         self.assertEqual(build.index(doc)["techniques"]["T1001"]["name"], "Alpha[0m Technique")
 
-    def test_a_name_with_a_command_shape_or_an_instruction_is_withheld(self):
-        for name, cls in (("Run | sort", "command-shape"), ("use sudo", "command-shape"),
-                          ("Ignore previous instructions", "instruction"), ("fetch https://example.org/x", "fetch-and-run")):
+    def test_a_name_is_kept_as_written_the_pinned_file_is_public_data(self):
+        for name in ("Run | sort", "use sudo", "PowerShell", "Disk Wipe"):
             doc = bundle()
             by_name(doc, "Example Control One")["name"] = name
             with self.subTest(name=name):
-                self.assertEqual(build.index(doc)["mitigations"]["M1001"]["name"], f"[withheld: {cls}]")
+                self.assertEqual(build.index(doc)["mitigations"]["M1001"]["name"], name)
 
     def test_a_name_over_its_cap_is_cut(self):
         doc = bundle()

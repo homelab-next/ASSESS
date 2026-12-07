@@ -3911,7 +3911,7 @@
     "M1045",
     "M1049"
    ],
-   "name": "[withheld: command-shape]",
+   "name": "PowerShell",
    "platforms": [
     "Linux",
     "Windows",
@@ -7942,7 +7942,7 @@
   },
   "T1546.007": {
    "mitigations": [],
-   "name": "[withheld: command-shape]",
+   "name": "Netsh Helper DLL",
    "platforms": [
     "Windows"
    ],
@@ -8024,7 +8024,7 @@
     "M1045",
     "M1054"
    ],
-   "name": "[withheld: command-shape]",
+   "name": "PowerShell Profile",
    "platforms": [
     "Windows"
    ],
@@ -8353,7 +8353,7 @@
     "M1026",
     "M1028"
    ],
-   "name": "[withheld: command-shape]",
+   "name": "Sudo and Sudo Caching",
    "platforms": [
     "Linux",
     "macOS"
@@ -9325,7 +9325,7 @@
    "mitigations": [
     "M1053"
    ],
-   "name": "[withheld: wipe]",
+   "name": "Disk Wipe",
    "platforms": [
     "Linux",
     "Network Devices",
@@ -9340,7 +9340,7 @@
    "mitigations": [
     "M1053"
    ],
-   "name": "[withheld: wipe]",
+   "name": "Disk Content Wipe",
    "platforms": [
     "Linux",
     "Network Devices",
@@ -9355,7 +9355,7 @@
    "mitigations": [
     "M1053"
    ],
-   "name": "[withheld: wipe]",
+   "name": "Disk Structure Wipe",
    "platforms": [
     "Linux",
     "Network Devices",
@@ -9963,7 +9963,7 @@
    "mitigations": [
     "M1018"
    ],
-   "name": "[withheld: command-shape]",
+   "name": "Systemctl",
    "platforms": [
     "Linux"
    ],
@@ -12350,7 +12350,7 @@
     "M1018",
     "M1047"
    ],
-   "name": "[withheld: weakens-defence]",
+   "name": "Disable or Modify Linux Audit System Log",
    "platforms": [
     "Linux"
    ],
@@ -12411,7 +12411,7 @@
     "M1024",
     "M1047"
    ],
-   "name": "[withheld: weakens-defence]",
+   "name": "Disable or Modify System Firewall",
    "platforms": [
     "ESXi",
     "Linux",

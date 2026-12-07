@@ -140,6 +140,7 @@ def check_answer(library, private=False):
     """(the answer, the exit code) of a check over every written file and record."""
     problems = problems_of(library)
     found, notes = record_lines(library)
+    notes = sorted(set(notes) | set(library.notes))
     problems += found
     if problems:
         return contract.failure("check", "rejected", "a written file fails its checks", problems=problems, notes=notes,

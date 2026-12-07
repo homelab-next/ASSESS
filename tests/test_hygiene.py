@@ -23,6 +23,9 @@ DESIGN = "docs/design.md"
 HOME_PROBES = PROBES + ("tests/test_build.py",)
 # MITRE's own text names `~/` generically (a shell history file): that is not a person's folder
 MITRE = "attackassess/data/attack/"
+# the one file exempt from the command-shape check: the pinned skeleton holds MITRE's names as written (PowerShell, Sudo);
+# the library verifies it on load (attackassess/skeleton.py), and no name of it is ever put into a title, a step or a question
+COMMAND_SHAPE_EXEMPT = ("attackassess/data/attack/index.json",)
 
 
 def command_shape(text):
@@ -92,11 +95,21 @@ class Hygiene(unittest.TestCase):
         hits = []
         for name, text in tracked():
             if name.startswith("attackassess/data/") and not name.startswith("attackassess/data/scenarios/") \
-                    and name != "attackassess/data/rules/danger.toml":
+                    and name != "attackassess/data/rules/danger.toml" and name not in COMMAND_SHAPE_EXEMPT:
                 for number, line in enumerate(text.splitlines(), 1):
                     if not line.lstrip().startswith("#") and command_shape(line.split("=", 1)[-1]):
                         hits.append(f"{name}:{number}")
         self.assertEqual(hits, [])
+
+    def test_the_exemption_is_the_only_one_and_the_index_needs_it(self):
+        self.assertEqual(COMMAND_SHAPE_EXEMPT, ("attackassess/data/attack/index.json",))
+        text = (REPO / COMMAND_SHAPE_EXEMPT[0]).read_text(encoding="utf-8")
+        self.assertTrue(any(command_shape(line.split("=", 1)[-1]) for line in text.splitlines()))
+        for name, other in tracked():
+            if name.startswith("attackassess/data/") and name not in COMMAND_SHAPE_EXEMPT \
+                    and not name.startswith("attackassess/data/scenarios/") and name != "attackassess/data/rules/danger.toml":
+                self.assertFalse(any(command_shape(line.split("=", 1)[-1]) for line in other.splitlines()
+                                     if not line.lstrip().startswith("#")), name)
 
     def test_no_email_address(self):
         self.assertEqual([name for name, text in tracked() if name not in PROBES and EMAIL.search(text)], [])
