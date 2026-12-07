@@ -185,7 +185,7 @@ class Folder(unittest.TestCase):
         os.symlink(elsewhere, data / "items")
         library_ = Library(data)
         self.assertIsNone(library_.item("state:M1001").written)
-        self.assertEqual(library_.problems, [])
+        self.assertEqual(library_.problems, ["items: the folder is a link, which is not followed"])
 
     def test_a_record_is_read_from_the_records_folder_and_a_bad_one_gives_none(self):
         data = make_data(records={"state:M1001": '[[review]]\nreviewer = "person:b"\n', "state:M1002": "not toml ["})

@@ -72,7 +72,7 @@ def listed(library, kind=None, technique=None, mitigation=None, wanted=None, pla
     if folded is not None:
         known = sorted({p for i in library.ids() for p in library.item(i).platforms})
         if folded not in known:
-            raise UnknownPlatform(f"no item lists the platform {platform[:40]!r}; valid: {', '.join(known)}")
+            raise UnknownPlatform(f"no item lists that platform; valid: {', '.join(known)}")
     keep = None
     if technique is not None:
         number = one_of(technique, text.technique, "a technique")
@@ -156,7 +156,7 @@ def read(library, args):
     """(the item, the platform in lower case or None, the missing sections, the text) of a get."""
     item = library.item(args.id)
     platform = args.platform.casefold() if args.platform is not None else None
-    if args.section:
+    if args.section is not None:
         body, missing = item.section(args.section, platform)
     else:
         item.section("claim", platform)      # raises UnknownPlatform with the valid ones

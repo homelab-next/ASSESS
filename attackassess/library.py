@@ -13,7 +13,7 @@ import tomllib
 from pathlib import Path
 
 from . import build, checks, contract, danger, skeleton
-from .files import DATA, FILE_CAP, folder, regular
+from .files import DATA, FILE_CAP, folder, linked as files_linked, regular
 from .model import EVIDENCE, SECTIONS, Rejected
 
 # the eleven items that belong to no ATT&CK ID (design 2.2): a test holds this table and the design's block together
@@ -75,6 +75,8 @@ class Item:
         self.index_entry = entry
         self.written, self.problems = written, list(problems)
         self._rules = rules
+        # line endings are no part of what was written: a checkout with CRLF names the same hash
+        text = text.replace("\r\n", "\n").replace("\r", "\n") if isinstance(text, str) else text
         self.sha256 = contract.sha256({"index": entry, "written": text, "rules": rules["hash"].get(kind)})
 
     @property
@@ -124,8 +126,7 @@ class Item:
             return None
         folded = str(platform).casefold()
         if folded not in self.platforms:
-            raise UnknownPlatform(f"{self.id} does not list the platform {str(platform)[:40]!r}; valid: "
-                                  f"{', '.join(self.platforms)}")
+            raise UnknownPlatform(f"{self.id} does not list that platform; valid: {', '.join(self.platforms)}")
         return folded
 
     def _written_platform(self, platform):
@@ -199,6 +200,8 @@ class Library:
                 and isinstance(found.get("techniques"), dict)):
             self.problems.append("attack: index.json cannot be read")
             found = {"mitigations": {}, "techniques": {}}
+        if (self.data_dir / "rules").is_symlink():
+            raise Rejected("rules: the folder is a link, which is not followed, so the library is not loaded")
         self.screen = danger.load(self.data_dir)
         wrong = skeleton.problems(found, self.screen) if not self.problems else []
         if wrong:
@@ -217,6 +220,7 @@ class Library:
         self._rules = self._read_rules()
         author = (_toml(self.rules.get("kinds.toml")) or {}).get("author")
         self.rules_author = author if isinstance(author, str) else None
+        self._link_problems()
         self._items = {}
         self.rules_sha256 = self._rules_hash()
         self._written = self._read_written()
@@ -224,6 +228,16 @@ class Library:
             self._items[item_id] = self._item(item_id)
         self.content_sha256 = contract.sha256({"attack_version": self.attack_version,
                                                "items": {i: it.sha256 for i, it in self._items.items()}})
+
+    def _link_problems(self):
+        """A folder or a file of the data folder that is a link is never followed; check says so."""
+        for sub in ("attack", "rules", "items", "records"):
+            path = self.data_dir / sub
+            if path.is_symlink() or (path.exists() and files_linked(path, self.data_dir)):
+                self.problems.append(f"{sub}: the folder is a link, which is not followed")
+            elif path.is_dir():
+                self.problems += [f"{sub}: {entry.name[:60]}: the file is a link, which is not followed"
+                                  for entry in sorted(path.iterdir()) if entry.is_symlink()]
 
     def _read_rules(self):
         evidence = _toml(self.rules.get("evidence.toml")) or {}
