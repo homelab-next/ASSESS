@@ -43,6 +43,15 @@ class Ids(unittest.TestCase):
 
 
 class Skeleton(unittest.TestCase):
+    def test_no_state_skeleton_says_what_it_was_to_stop(self):
+        for item_id in SHIPPED.ids():
+            if item_id.startswith("state:M"):
+                text = SHIPPED.item(item_id).section("claim")[0].split("ATT&CK name")[0].casefold()
+                with self.subTest(item=item_id):
+                    self.assertIn("in force", text)
+                    for word in ("stop", "block", "prevent"):
+                        self.assertNotIn(word, text)
+
     def test_a_state_skeleton(self):
         item = SHIPPED.item("state:M1032")
         self.assertEqual((item.kind, item.subject, item.title), ("state", "M1032", "Multi-factor Authentication"))

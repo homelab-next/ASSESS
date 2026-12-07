@@ -17,7 +17,7 @@ required = true
 
 [platform.any]
 procedure = "Look for the file by its path and by its content hash on the device. Record the dated result. Show that the look finds a file that is known to exist in the same folder."
-pass = "The folder was looked at, the file was not found by path or by hash, and the known file was found."
+pass = "The device was searched by path and by content hash, the file was not found by either, and the known file was found."
 fail = "The file is found by its path or by its hash."
 scope = "Read access to the folder and the file's recorded hash."
 

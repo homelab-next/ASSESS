@@ -176,7 +176,7 @@ class Item:
             refs = served.get("csf")
             return ("\n".join(str(r) for r in refs), []) if isinstance(refs, list) and refs else ("", [name])
         rows = served.get("source", [])
-        texts = [" ".join(f"{k}: {v}" for k, v in sorted(row.items())) for row in rows if isinstance(row, dict)] \
+        texts = [" ".join(f"{k}: {v}" for k, v in sorted(row.items()) if k != "url") for row in rows if isinstance(row, dict)] \
             if isinstance(rows, list) else []
         return ("\n".join(texts), []) if texts else ("", [name])
 

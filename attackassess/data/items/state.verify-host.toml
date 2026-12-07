@@ -1,7 +1,7 @@
 author = "model:assistant"
 kind = "state"
 subject = "verify-host"
-claim = "Nothing of the incident is found on the device."
+claim = "None of the artefacts the response named is found on the device."
 proves = "in-place"
 effect = "read-only"
 
@@ -17,7 +17,7 @@ required = true
 
 [platform.any]
 procedure = "Look on the device for each artefact the response named: files, tasks, accounts and connections. Record what was found and when. Show that the same look finds an item that is known to be there."
-pass = "Every named artefact was looked for on the device, none was found, and the known item was found by the same look."
+pass = "Every named artefact was looked for on the device and none was found, and the known item was found by the same look."
 fail = "At least one named artefact is found on the device."
 scope = "Read access to the device, and the list of artefacts the response named."
 

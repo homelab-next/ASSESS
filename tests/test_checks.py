@@ -47,6 +47,8 @@ FAULTS = {
     "bad-cadence": ("state:M1001", "cadence_days"),
     "detect-test-text": ("detect:T1001", "unknown key 'body'"),
     "detect-test-short-commit": ("detect:T1001", "commit must be 40 hexadecimal digits"),
+    "detect-works": ("detect:T1001", "a read-only detect check proves in-place"),
+    "source-url-bad": ("state:M1001", "source 1: url must be a plain https address"),
     "detect-overclaim": ("detect:T1001", "says more than that a detection is in place"),
 }
 
@@ -65,6 +67,14 @@ class Faults(unittest.TestCase):
     def test_a_fixture_exists_for_every_fault_and_each_is_its_own_fault_only(self):
         for name in FAULTS:
             self.assertTrue((FIXTURES / f"{name}.toml").is_file(), name)
+
+    def test_a_plain_https_source_url_is_accepted_and_never_served(self):
+        self.assertEqual(problems("source-url"), [])
+        from .support import make_data
+        text = (FIXTURES / "source-url.toml").read_text(encoding="utf-8")
+        item = Library(make_data(items={"state:M1001": text})).item("state:M1001")
+        self.assertIn("A public page", item.section("sources")[0])
+        self.assertNotIn("https", item.section("sources")[0])
 
     def test_a_file_that_is_not_a_table_or_is_bad_toml_is_not_read(self):
         self.assertEqual(checks.item_problems([], "state:M1001", INDEX, DENIED, SCREEN, RULES), ["the file is not a table"])

@@ -26,6 +26,7 @@ CAPS = {"author": 100, "claim": 300, "what": 300, "procedure": 600, "pass": 400,
         "source": 200, "reference": 60}
 LISTS = {"evidence": 12, "unknown": 12, "csf": 20, "source": 12, "test": 12, "hunt": 20}
 REFERENCE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]*")
+URL = re.compile(r"https://[a-z0-9][a-z0-9.-]*(?:/[A-Za-z0-9._~%/-]*)?")
 CSF = re.compile(r"[A-Z]{2}\.[A-Z]{2}(?:-[0-9]{2})?")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 # what ASSESS's own text may not say (design 5.3): a result, and a detection that is more than deployed
@@ -212,6 +213,8 @@ def item_problems(data, item_id, index, denied, screen, rules=None):
                       detect=detect)
         if isinstance(row.get("pass"), str) and isinstance(row.get("fail"), str) and fold(row["pass"]) == fold(row["fail"]):
             out.append(f"{where}: pass and fail say the same")
+    if detect and effect == "read-only" and proves == "works":
+        out.append("file: a read-only detect check proves in-place: reading that a detection is deployed does not show it works")
     if effect != "read-only":
         if reversible is None:
             out.append("file: reversible is required for a check that is not read-only")
@@ -226,7 +229,11 @@ def item_problems(data, item_id, index, denied, screen, rules=None):
         _unknown(row, SOURCE_KEYS, where, out)
         for key, value in sorted(row.items(), key=lambda kv: str(kv[0])):
             if key in SOURCE_KEYS:
-                _text(value, key, CAPS["source"], out, where, screen, denied if key != "url" else [])
+                if key == "url":
+                    if not (isinstance(value, str) and len(value) <= CAPS["source"] and URL.fullmatch(value)):
+                        out.append(f"{where}: url must be a plain https address of letters, digits and . - _ ~ / % only")
+                else:
+                    _text(value, key, CAPS["source"], out, where, screen, denied)
     tests = data.get("test", [])
     if "test" in data and not detect:
         out.append("file: only a detect item may name a test")

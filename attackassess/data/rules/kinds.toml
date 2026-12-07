@@ -4,7 +4,7 @@
 author = "model:assistant"
 
 [claim]
-state = "The measure is in force on everything in its scope, and what it was to stop is stopped."
+state = "The measure is in force on everything in its scope."
 detect = "A detection for the technique is deployed, and the telemetry it needs arrives from the scope."
 
 [unknown]

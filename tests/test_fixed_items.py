@@ -35,6 +35,22 @@ class Fixed(unittest.TestCase):
             with self.subTest(item=item_id):
                 self.assertEqual(LIBRARY.item(item_id).proves, "in-place")
 
+    def test_each_pass_covers_the_place_its_claim_names(self):
+        # a fixed table, not a reading of words: the phrase the claim and the pass must both hold
+        place = {"state:verify-file-removed": "the device", "state:verify-host": "artefact",
+                 "state:verify-credential-dead": "disabled or replaced", "restore:claim": "recovered files were read"}
+        for item_id, phrase in place.items():
+            item = LIBRARY.item(item_id)
+            with self.subTest(item=item_id):
+                self.assertIn(phrase, item.section("claim")[0].casefold())
+                self.assertIn(phrase, item.section("pass", "any")[0].casefold())
+
+    def test_the_credential_item_says_a_record_not_a_refusal(self):
+        item = LIBRARY.item("state:verify-credential-dead")
+        self.assertNotIn("refused", item.section("claim")[0])
+        self.assertTrue(any("session" in line or "token" in line for line in item.unknown))
+        self.assertTrue(any("sign-in" in e["what"] for e in item.evidence if e["id"] == "reach"))
+
     def test_each_requires_the_evidence_of_its_kind(self):
         want = {"state": ["observation", "reach"], "restore": ["record", "observation"],
                 "sustain:watch": ["observation", "reach", "period"], "sustain:exit": ["record", "period"],
