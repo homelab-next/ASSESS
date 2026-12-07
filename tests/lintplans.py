@@ -258,9 +258,30 @@ def _kind_text(kind):
                                            "have seen a change.")}[kind]
 
 
+PLAN_STEP_CAP = 2800
+
+
 def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", index=None, bad_rows=(),
           harden_bytes_sha256=None):
-    """The plan of design 3 to 6 laid out by hand. `bad_rows` are positions of unreadable CLEAR claim rows."""
+    """The plan of design 3 to 6 laid out by hand, then cut to PLAN_STEP_CAP steps (design 1.4.5): the claims of CLEAR keep
+    the room the other sources leave, the first that does not fit and all after it are counted as `plan size`."""
+    plan = _build(clear, harden, as_of, min_status, index, bad_rows, harden_bytes_sha256)
+    steps = [s for s in plan["steps"] if s["id"] != "hand-back@plan"]
+    if len(steps) <= PLAN_STEP_CAP:
+        return plan
+    mine = [c for c in plan["claims"] if c["source"] == "clear:claims"]
+    other = len(steps) - sum(len(c["steps"]) for c in mine)
+    room, used, keep = max(0, PLAN_STEP_CAP - other), 0, len(mine)
+    for i, c in enumerate(mine):
+        used += len(c["steps"])
+        if used > room:
+            keep = i
+            break
+    return _build(clear, harden, as_of, min_status, index, bad_rows, harden_bytes_sha256, _keep=keep)
+
+
+def _build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", index=None, bad_rows=(),
+           harden_bytes_sha256=None, _keep=None):
     cl = clear
     hd = harden
     claims, steps, nas, defaults, incomplete = [], [], [], [], []
@@ -378,6 +399,10 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             incomplete.append({"target": "cap:claims", "decision": "decision:unhandled:cap:claims",
                                "lacks": "claims: %d left out" % n, "also": []})
         plan_rows = []
+        if _keep is not None and _keep < len(kept):
+            incomplete.append({"target": "cap:plan size", "decision": "decision:unhandled:cap:plan size",
+                               "lacks": "plan size: %d left out" % (len(kept) - _keep), "also": []})
+            kept = kept[:_keep]
         for r, text, target, after, key, was_cut in kept:
             st = _find(cl, after)
             items = ["state:claim"]

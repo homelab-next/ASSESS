@@ -29,6 +29,7 @@ WHY = ("changes-a-system", "not-planned-by-harden", "only-suspected", "unknown-i
 STOP, WATCH = "do not proceed", "keep watching"
 CLAIMS_CAP, ENTITY_CAP, TOTAL_ENTITY_CAP, TECHNIQUE_CAP, NORMALIZE_CAP = 2000, 5000, 20000, 1000, 1000
 ITEM_CAP = 200
+PLAN_STEP_CAP = 2800          # the steps made from the inputs: a served plan stays under 8 MB (design 1.4.5)
 TEXT_CAP = 300
 ENVIRONMENTS = ("as-agreed", "lab")
 EDGE_KINDS = ("rule", "decision")
@@ -576,7 +577,29 @@ class Inputs:
         self.not_assessed_unknown = []
         self._clear()
         self._harden()
+        self._size_cut()
         self._cap_lists()
+
+    def _size_cut(self):
+        """The size of the plan (design 1.4.5): the claims of CLEAR's `claims[]` keep the room the other sources leave of
+        PLAN_STEP_CAP steps; the first that does not fit and all after it are left out, counted as `plan size`."""
+        other = len(self.undetected) + len(self.exit) + len(self.watched) + len(self.measures) + len(self.normalize)
+        room, used, keep = max(0, PLAN_STEP_CAP - other), 0, len(self.claims)
+        for i, e in enumerate(self.claims):
+            used += len(e["items"])
+            if used > room:
+                keep = i
+                break
+        if keep == len(self.claims):
+            return
+        gone = self.claims[keep:]
+        self.claims = self.claims[:keep]
+        self.cuts.append(("plan size", len(gone)))
+        ids = {e["id"] for e in gone}
+        for vid in [v for v, e in self.claim_by_id.items() if e["id"] in ids]:
+            del self.claim_by_id[vid]
+            self.claim_cut.pop(vid, None)
+            self.alias.pop(vid, None)
 
     def _cap_lists(self):
         """The two lists no other cap bounds: rows that cannot be read, and IDs the skeleton does not have (1.4)."""

@@ -141,7 +141,7 @@ It never raises on content.
 
 | Found | Result | Stated as |
 |---|---|---|
-| not JSON, not an object, a key twice, nesting over 32, over 16 MB | exit 2 `bad-input`: there is no document to plan from | error |
+| not JSON, not an object, a key twice, nesting over 32, over 16 MB (**an input file**; a plan file given to `lint` or `handover` is read up to 16 MiB, 16,777,216 bytes, and a plan the tool serves is never over 8 MB, 1.4) | exit 2 `bad-input`: there is no document to plan from | error |
 | `schema` other than the one expected for that flag | exit 2 `bad-input` (contract part 3) | error |
 | neither `--from` nor `--harden` | a whole plan with nothing in it but the hand-back step | default `no-input` |
 | `sha256` absent or not the document's hash; a lone surrogate anywhere | planned; `hash_ok = false` (`sha256 = null` where the document has no UTF-8 form); the question of `decision:input` says so | default `hash-not-verified` |
@@ -214,7 +214,7 @@ plan that holds such a row is not part of the shuffle check.
 ### 1.4 Caps (counts, never a clock)
 
 `CLAIMS_CAP = 2000` claims of one document, `ENTITY_CAP = 5000` entities in one measure's scope, `TOTAL_ENTITY_CAP =
-20000` entities in the scopes of all measures, `TECHNIQUE_CAP = 1000`, `NORMALIZE_CAP = 1000`, and `ITEM_CAP = 200` for
+20000` entities in the scopes of all measures, `TECHNIQUE_CAP = 1000`, `NORMALIZE_CAP = 1000`, `PLAN_STEP_CAP = 2800` and `ITEM_CAP = 200` for
 each of five lists: the **watched entities** (`watched` and `also_watch` together, after the duplicates are gone), the
 **exit sentences** (distinct by their `key`), the **mitigations HARDEN did not plan** (`not_planned[]` and `if_confirmed[]`
 together, the IDs of the right form; one of a wrong form is an unknown ID), the **rows that cannot be read** (every
@@ -227,6 +227,7 @@ the shown form). **Every list of an input has a cap**, and what a cap leaves out
 |---|---|---|
 | claims of one document | `CLAIMS_CAP` 2,000 | `claims` |
 | techniques planned as undetected | `TECHNIQUE_CAP` 1,000 | `techniques` |
+| plan size: the steps of the plan | `PLAN_STEP_CAP` 2,800 | `plan size` |
 | entities of one measure | `ENTITY_CAP` 5,000 | `entities of <M>` |
 | entities of all measures | `TOTAL_ENTITY_CAP` 20,000 | `entities in all` |
 | temporary measures | `NORMALIZE_CAP` 1,000 | `normalize rows` |
@@ -242,7 +243,7 @@ No other list is capped: a list bounded by another cap needs none (`where` by `E
    the input. The claims register is sorted by `(target, text, after_step, key)`, each the register's own form (a withheld
    text is its placeholder, a `null` `after_step` sorts as the empty string, `key` as 2.5 gives it, so that equal
    shown texts never sort by the order of the input); the exit sentences by `(text, key)`; after the duplicates are gone, **the first
-   `CLAIMS_CAP` are the register and nothing else is**; the others are counted, never listed, and the count in
+   `CLAIMS_CAP` are the register, less what the size cut of 5 leaves out, and nothing else is**; the others are counted, never listed, and the count in
    `lacks` is exactly the number dropped. A claim kept is checked in full: the register is compared with the input the
    same way whether or not a cut was made.
 2. **Non-text is dropped before anything is counted** (a `where` item that is a number is no entity), and noted with
@@ -251,7 +252,7 @@ No other list is capped: a list bounded by another cap needs none (`where` by `E
    (techniques, **the techniques of `measures[]` and of `handover.harden[]`**, exit sentences, watched and also_watch entries, `where` entries); none where nothing was dropped.
 3. **What was cut is said, with the count**: an `incomplete[]` row `{target, decision: "decision:unhandled:<target>",
    lacks: "<what>: N left out", also: []}`, and that decision stands before `decision:close` and `hand-back@plan`.
-   `<what>` is `claims`, `techniques`, `entities of <M>`, `entities in all`, `normalize rows`, `watched`, `exit`,
+   `<what>` is `claims`, `plan size`, `techniques`, `entities of <M>`, `entities in all`, `normalize rows`, `watched`, `exit`,
    `not planned`, `unreadable rows` or `unknown ids`. A check whose scope was cut can never be answered `whole` (4.2), so it cannot pass: the plan says so
    on the step (`scope.cut`, the count dropped from that scope).
 4. **The total of entities.** The scope of each measure is first cut at `ENTITY_CAP` (`entities of <M>`). The pairs
@@ -260,7 +261,21 @@ No other list is capped: a list bounded by another cap needs none (`where` by `E
    the order lose all their entities and one measure may lose its last; every measure keeps its check, with the
    entities that were kept, and its `scope.cut` is the number dropped from it by either cut. An honest input over the
    total always has a plan that passes the linter.
-5. The linter computes every cut itself from the input and agrees with the plan on each, or refuses.
+5. **The size of the plan.** A plan the tool serves is never over **8 MB (8,000,000 bytes)**. What its size grows with
+   is its steps (about 2.4 KB each with its claim and its edges; the 20,000 scope entities add under 1 MB), so the
+   total is bounded by steps: at most `PLAN_STEP_CAP = 2800` steps are made from the inputs (the hand-back step is
+   not counted). Every source but `clear:claims` has a cap of its own (undetected techniques, the measures of the
+   skeleton, temporary measures, exit sentences, watched entities), applied first; the steps they make are `other`.
+   The claims of CLEAR's `claims[]` that the register keeps (after `CLAIMS_CAP`, in the register's order of 1) then
+   keep the room that is left: `room = max(0, PLAN_STEP_CAP - other)`; walking the register in its order, a claim is
+   kept while the running total of its steps (one, or two with a restore check) stays within `room`; the first claim
+   that does not fit and every claim after it are **left out of the register and of the plan**, and the number of
+   claims left out is the one counted row `plan size: N left out` (1.4.3; the `claims: N left out` row of
+   `CLAIMS_CAP` is the number cut there, before). Within the caps a plan is then at most about 7.6 MB; the test that
+   holds the worst case holds it under 8 MB, and where it is not the constant is lowered, never the bound.
+6. The linter computes every cut itself from the input and agrees with the plan on each, or refuses.
+
+(The 16 MB of 1.3 applies to an input; the size cut above keeps a served plan under half of it.)
 
 Performance bounds are regression targets of the tests, never a clock in the code. **Time is linear in the size of the
 inputs and of the plan:** a list is never searched by membership inside a loop (a set or a map is built once), steps and

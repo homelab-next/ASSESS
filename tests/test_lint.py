@@ -8,6 +8,7 @@ import unittest
 from attackassess import lint
 
 from . import lintplans as P
+from .test_lint_independent import DESIGN
 
 import os
 
@@ -2986,6 +2987,108 @@ class HardenTechniquesAndBlankExit(Served):
         self.assertEqual([d for d in ok["defaults"] if d["what"] == "non-text-dropped"], [])
         ok["defaults"].append({"what": "non-text-dropped", "used": 1, "why": "w", "closes": "c"})
         self.assertTrue(any(str(x).startswith("I29 ") for x in self.lines(P.seal(ok), c2, h2)))
+
+
+class PlanSize(Served):
+    """The plan is cut to PLAN_STEP_CAP steps: the claims of CLEAR keep the room the other sources leave, the first that does
+    not fit and all after it are one counted `plan size: N left out` row (design 1.4.5)."""
+
+    def setUp(self):
+        self.old = (lint.PLAN_STEP_CAP, P.PLAN_STEP_CAP)
+
+    def tearDown(self):
+        lint.PLAN_STEP_CAP, P.PLAN_STEP_CAP = self.old
+
+    def inputs(self, claims=12):
+        rows = [{"claim": "Claim number %02d is true." % i, "target": "device:d-%02d" % i, "after_step": None}
+                for i in range(claims)]
+        clear = P.clear_doc(extra_claims=rows)
+        return clear, P.harden_doc(clear)
+
+    def plan_at(self, cap, clear, harden):
+        """The plan the builder lays out under `cap` (the linter keeps its own cap, set by the caller)."""
+        P.PLAN_STEP_CAP = cap
+        return P.build(clear, harden)
+
+    def got(self, plan, clear, harden):
+        return lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=P.INDEX)
+
+    def mine(self, plan):
+        return [c for c in plan["claims"] if c["source"] == "clear:claims"]
+
+    def rows(self, plan):
+        return [r["lacks"] for r in plan["incomplete"] if "plan size" in r["lacks"]]
+
+    def test_the_constant_is_the_designs(self):
+        self.assertEqual(self.old, (2800, 2800))
+        self.assertIn("`PLAN_STEP_CAP = 2800`", DESIGN)
+
+    def test_inside_the_cap_nothing_is_left_out(self):
+        clear, harden = self.inputs()
+        plan = self.plan_at(26, clear, harden)
+        self.assertEqual(self.rows(plan), [])
+        self.assertEqual(lint.verdict(self.got(plan, clear, harden)), "clean")
+
+    def test_over_the_cap_the_register_keeps_a_prefix_and_the_rest_is_counted(self):
+        clear, harden = self.inputs()
+        everyone = self.plan_at(10 ** 6, clear, harden)
+        order = [(c["target"], len(c["steps"])) for c in self.mine(everyone)]
+        other = len([s for s in everyone["steps"] if s["id"] != "hand-back@plan"]) - sum(n for _, n in order)
+        self.assertEqual((len(order), other), (17, 8))
+        for cap in (25, 24, 20, 14, 9, 8, 7, 0):
+            with self.subTest(cap=cap):
+                lint.PLAN_STEP_CAP = cap
+                plan = self.plan_at(cap, clear, harden)
+                room, used, keep = max(0, cap - other), 0, 0
+                for _, n in order:
+                    if used + n > room:
+                        break
+                    used += n
+                    keep += 1
+                self.assertEqual([c["target"] for c in self.mine(plan)], [t for t, _ in order[:keep]])
+                self.assertEqual(self.rows(plan), ["plan size: %d left out" % (17 - keep)])
+                got = self.got(plan, clear, harden)
+                self.assertEqual(lint.verdict(got), "incomplete", [str(x) for x in got[:4]])
+                self.assertEqual([x for x in got if not isinstance(x, lint.Missing)], [])
+                self.assertTrue(any(x.target == "cap:plan size" for x in got))
+
+    def test_the_break_of_each_part_is_refused(self):
+        clear, harden = self.inputs()
+        lint.PLAN_STEP_CAP = 20
+        plan = self.plan_at(20, clear, harden)
+        n = len(self.rows(plan)) and int(re.search(r"([0-9]+) left out", self.rows(plan)[0]).group(1))
+        self.assertGreater(n, 0)
+
+        def verdict(mutate):
+            bad = copy.deepcopy(plan)
+            mutate(bad)
+            return lint.verdict(self.got(P.seal(bad), clear, harden))
+
+        def count(b):
+            for r in b["incomplete"]:
+                if "plan size" in r["lacks"]:
+                    r["lacks"] = "plan size: %d left out" % (n + 1)
+
+        def drop_row(b):
+            b["incomplete"] = [r for r in b["incomplete"] if "plan size" not in r["lacks"]]
+        self.assertEqual(verdict(lambda b: None), "incomplete")
+        self.assertEqual(verdict(count), "refused")
+        self.assertEqual(verdict(drop_row), "refused")
+        # one claim more, or one fewer, than the cut gives: the register differs
+        for other_cap in (19, 21, 26, 10 ** 6):
+            more = self.plan_at(other_cap, clear, harden)
+            if len(self.mine(more)) == len(self.mine(plan)):
+                continue
+            got = self.got(more, clear, harden)
+            self.assertEqual(lint.verdict(got), "refused", (other_cap, [str(x) for x in got[:3]]))
+            self.assertTrue(any(str(x).startswith("I06 ") for x in got), (other_cap, [str(x) for x in got[:3]]))
+
+    def test_a_register_cut_by_the_claims_cap_and_by_the_size_says_both(self):
+        clear, harden = self.inputs()
+        lint.PLAN_STEP_CAP = 20
+        plan = self.plan_at(20, clear, harden)
+        self.assertEqual(len(self.rows(plan)), 1)
+        self.assertFalse([r for r in plan["incomplete"] if r["lacks"].startswith("claims:")])
 
 
 if __name__ == "__main__":
