@@ -512,7 +512,7 @@ the plan states this and no order across plans.
 | A28 | Past a cap the plan says what was left out and how much, behind `decision:unhandled:<target>`; a check whose scope was cut cannot pass | a silent cut |
 
 Twenty-eight rules. A01, A16 to A18 are rows of `rules/order.toml` (`id`, `kind`, `first`, `then`, `relate`, `when`,
-`why` beginning with the rule's number, `risk`); the others are held by the engine, the reader or the fold, their rows
+`why`, `risk`); an edge's `why` **begins with the bare rule ID of its `rule` (`A16`) followed by one space**, then the reason (`A16 every other check precedes an exit check`); the others are held by the engine, the reader or the fold, their rows
 kept in the same file for the number, the reason and the risk (`engine_held = true`). A test holds that every rule from
 A01 to A28 is one or the other.
 
@@ -753,7 +753,7 @@ steps[]      id, item, kind (state | detect | restore | sustain | conclude), sub
 not_assessed[]  claim (an id or null), subject, why, nearest[]
 period       null or {days, days_source, not_before, ends_when, watched[], also_watch[], exit[] (step ids), close}
 decisions[]  id, question, decider, options[] {answer, means, unblocks[]}, informed_by[], default, blocks[]
-edges[]      from, to, kind (rule | decision), rule, why
+edges[]      from, to, kind (rule | decision), rule, why (begins with `<rule> `: the rule ID, one space)
 stop[]       when, halts, then
 handover     clear, harden[], hunt[], lessons            (section 6)
 context      only with a pack (section 8)

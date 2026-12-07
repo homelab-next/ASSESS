@@ -1804,6 +1804,13 @@ class Labels(Served):
     def test_an_edge_names_a_rule_and_says_why_it_begins_with_it(self):
         self.refused(lambda p, c, h: p["edges"][0].update(rule="A99"), 4)
         self.refused(lambda p, c, h: p["edges"][0].update(why="because"), 4)
+        for why in ("{r}", "{r}x because", " {r} because", "{r}\tbecause", "{r}-because", "a{r} because"):
+            def mutate(p, c, h, why=why):
+                p["edges"][0]["why"] = why.format(r=p["edges"][0]["rule"])
+            self.refused(mutate, 4)
+        def keeps(p, c, h):
+            p["edges"][0]["why"] = p["edges"][0]["rule"] + " because"
+        self.assertEqual([x for x in self.served(keeps) if x.startswith("I04 ")], [])
         self.refused(lambda p, c, h: p["edges"][0].update(rule=None), 4)
         self.refused(lambda p, c, h: step(p, "state:claim").update(because=["A03", "X1"]), 4)
 

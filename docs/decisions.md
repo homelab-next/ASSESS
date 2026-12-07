@@ -42,3 +42,5 @@ Dated 2026-12-07.
   entity, a target, an entity of a scope, a step ID and an `after_step` that the screen would withhold are shown in
   the `x-` form, in every place; the fixed sentence of a claim the planner makes is built with the target as it appears
   in the plan, so it never needs withholding, and a placeholder in its place is refused (design 1.3, 2.5, I06, I23).
+- **An edge's `why` begins with the bare rule ID of its `rule` and one space** (`A16 every other check precedes an exit
+  check`); nothing else is a rule's `why` (design 3.2, 5.4, I04).
