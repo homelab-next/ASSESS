@@ -54,7 +54,17 @@ EVIDENCE_REQUIRED = (
     (("sustain:temporary",), ("record", "observation")),
 )
 
-RESTORE_WORDS = (r"\brestor(e|es|ed|ing|ation)\b", r"\brecovery cop(y|ies)\b", r"\bbackups?\b")
+RESTORE_WORDS = (r"\brestor", r"\brecover", r"\bback[- ]?ups?\b", r"\broll(s|ed|ing)?[- ]?back\b", r"\bre-?imag",
+                 r"\bsnapshots?\b")
+# the dashes the screen reads as `-` (U+2010 to U+2015, U+2212), and the letters of other scripts that the restore words
+# are read through as the Latin letter they look like (design 2.5, 7)
+DASHES = ("\u2010", "\u2011", "\u2012", "\u2013", "\u2014", "\u2015", "\u2212")
+LOOK_ALIKES = (
+    ("\u0430", "a"), ("\u0435", "e"), ("\u043e", "o"), ("\u0440", "p"), ("\u0441", "c"), ("\u0445", "x"),
+    ("\u0443", "y"), ("\u0456", "i"), ("\u0458", "j"), ("\u0455", "s"), ("\u0501", "d"), ("\u04cf", "l"),
+    ("\u051b", "q"), ("\u051d", "w"), ("\u03b1", "a"), ("\u03b5", "e"), ("\u03b9", "i"), ("\u03ba", "k"),
+    ("\u03bd", "v"), ("\u03bf", "o"), ("\u03c1", "p"), ("\u03c4", "t"), ("\u03c5", "u"), ("\u03c7", "x"),
+)
 
 UNKNOWN_CONDITIONS = (
     "No result is recorded for this check.",
@@ -258,8 +268,21 @@ def one_line(value, cap=TEXT_CAP):
 
 def fold(value):
     t = unicodedata.normalize("NFKC", value).lower()
-    t = "".join(ch for ch in t if ch in "\t\n" or unicodedata.category(ch) != "Cc")
+    t = "".join("-" if ch in DASHES else ch for ch in t if ch in "\t\n" or unicodedata.category(ch) != "Cc")
     return re.sub(r"\[withheld: [^\]]*\]", " ", t)
+
+
+def look_alike(folded):
+    """The folded text with the letters of other scripts that look like a Latin letter read as that letter."""
+    return "".join(_LOOK.get(ch, ch) for ch in folded)
+
+
+_LOOK = dict(LOOK_ALIKES)
+
+
+def restores(full):
+    """Whether the whole text of a claim (not cut, not withheld) holds a restore word, read through the look-alikes."""
+    return _any(RESTORE_WORDS, look_alike(fold(full)))
 
 
 def screen_class(text):
@@ -284,8 +307,8 @@ def read_text(value):
     key = _h(full)
     cls = screen_class(t)
     if cls:
-        return "[withheld: %s]" % cls, cut, True, key
-    return t, cut, False, key
+        return "[withheld: %s]" % cls, cut, True, key, full
+    return t, cut, False, key, full
 
 
 def safe_id(value):
@@ -605,7 +628,7 @@ class Inputs:
                     continue
                 cid = claim_id("clear:claims", target, r[0], after, r[3])
                 seen[key] = {"id": cid, "target": target, "text": r[0], "cut": r[1], "withheld": r[2], "after": after,
-                             "kind": row.get("kind"), "key": r[3]}
+                             "kind": row.get("kind"), "key": r[3], "full": r[4]}
                 distinct.append(seen[key])
         distinct.sort(key=lambda e: (e["target"], e["text"], e["after"] or "", e["key"]))
         over = len(distinct) - CLAIMS_CAP
@@ -682,7 +705,7 @@ class Inputs:
                 verify = step["action"]
         items.append("state:" + verify if verify else "state:claim")
         kind = e["kind"] if isinstance(e["kind"], str) else None
-        if kind == "restore" or _any(RESTORE_WORDS, fold(e["text"])):
+        if kind == "restore" or restores(e["full"]):
             items.append("restore:claim")
         e["items"] = items
         e["names_step"] = step is not None

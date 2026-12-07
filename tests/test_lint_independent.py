@@ -85,6 +85,7 @@ class Written(unittest.TestCase):
         wanted = [("list", n) for n in ("restore-words", "unknown-conditions", "no-result-words", "detect-overclaim",
                                         "command-shape", "changes-state", "fetch-and-run", "obscured", "instruction",
                                         "weakens-defence", "grants-access", "wipe")]
+        wanted += [("words", "dashes"), ("table", "look-alikes")]
         wanted += [("words", "evidence"), ("table", "fixed-items"), ("table", "claim-sources"),
                    ("table", "evidence-required"), ("table", "claim-texts"), ("table", "stop-rows")]
         wanted += [("text", n) for n in ("in-place", "ends-when", "scope-cut", "no-result", "lessons")]
@@ -99,6 +100,11 @@ class Written(unittest.TestCase):
                             ("instruction", lint.INSTRUCTION), ("weakens-defence", lint.WEAKENS_DEFENCE),
                             ("grants-access", lint.GRANTS_ACCESS), ("wipe", lint.WIPE)):
             self.assertEqual(list(value), lines(self.b[("list", name)]), name)
+
+    def test_the_dashes_and_the_look_alikes_equal_the_design(self):
+        self.assertEqual(list(lint.DASHES), [chr(int(ln.split()[0], 16)) for ln in lines(self.b[("words", "dashes")])])
+        self.assertEqual(list(lint.LOOK_ALIKES), [(chr(int(ln.split()[0], 16)), ln.split()[1])
+                                                  for ln in lines(self.b[("table", "look-alikes")])])
 
     def test_the_screen_holds_the_classes_in_the_design_order(self):
         self.assertEqual([n for n, _ in lint.SCREEN], ["command-shape", "fetch-and-run", "obscured", "instruction",

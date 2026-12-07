@@ -61,3 +61,7 @@ Dated 2026-12-07.
   `measures[].techniques[]` each appear as an incomplete row and a `not_assessed[]` row; the rows that cannot be read
   and the unknown or wrong-form IDs are capped at 200 each with a counted `unreadable rows: N left out` and
   `unknown ids: N left out` row (design 1.3, 1.4, 5.5).
+- **The restore words only ADD a restore check and may be widened.** The list is stems and variants (`restor`,
+  `recover`, `back-up`, `rolled back`, `re-imaged`, `snapshot`), matched on the whole text of the claim (never the
+  withheld or cut one) read through the look-alike letters; the dashes U+2010 to U+2015 and U+2212 read as `-` in the
+  screen (design 2.5, 7).

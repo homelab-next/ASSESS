@@ -88,6 +88,17 @@ def key_part(text):
     return f if "@" not in f else "x-" + h(" ".join(text.split()))[:16]
 
 
+RESTORE_PATTERNS = (r"\brestor", r"\brecover", r"\bback[- ]?ups?\b", r"\broll(s|ed|ing)?[- ]?back\b", r"\bre-?imag",
+                    r"\bsnapshots?\b")
+LOOK = {"\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0441": "c", "\u0440": "p", "\u03bf": "o"}
+
+
+def has_restore_word(full):
+    """A restore word in the whole text, read through the look-alike letters."""
+    t = "".join(LOOK.get(ch, ch) for ch in full.lower().replace("\u2010", "-"))
+    return any(re.search(p, t) for p in RESTORE_PATTERNS)
+
+
 def clear_doc(extra_claims=(), undetected=("T1003.001",), severity="LOW", monitor=True, days=30, also_watch=("device:fs-09",),
               extra_steps=(), hardening_sha256=None, exit=None):
     claims = [
@@ -342,8 +353,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             if st and st.get("action") in VERIFY and st.get("title") == r["claim"] and \
                     isinstance(st.get("target"), str) and form(st["target"]) == target:
                 items = ["state:" + st["action"]]
-            lower = text.lower()
-            if any(w in lower for w in ("restore", "backup", "recovery cop")):
+            if has_restore_word(" ".join(r["claim"].split())) or r.get("kind") == "restore":
                 items.append("restore:claim")
             plan_rows.append((text, target, after, st, items, key, was_cut))
         share = {}

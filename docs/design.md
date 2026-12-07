@@ -410,15 +410,54 @@ Which item a claim gets:
 | `harden:normalize` | `sustain:temporary` | `sustain:temporary@isolate-host@device:fs-02` |
 | `harden:not-planned` | none: `not_assessed[]`, why `not-planned-by-harden` or `only-suspected` | |
 
-The restore words, matched on the folded text as 7.1 matches. They only **add** a check: a claim that holds one keeps
-its `state:claim` check, so a wrong match costs a question and a missed one loses nothing that was there before.
+The restore words. They are matched on the **whole text of the claim** (`text.one_line` with no cut, before the screen
+replaces it: a claim whose text is withheld or cut keeps its restore check, whatever it says past the cut), **folded**
+as 7 matches and then **read through the look-alikes**: a letter of another script that looks like a Latin one
+(table below) is read as that letter, so `r` + Cyrillic `е` + `store` is `restore`. They only **add** a check: a claim that
+holds one keeps its `state:claim` check, so a wrong match costs a question and a missed one loses nothing that was
+there before. For that reason **the list may be widened** (stems are enough: `\brestor`, `\brecover`) and a miss costs
+nothing that was there before; a word is added here, in `rules/kinds.toml` and in the linter together, and a test
+compares the three, since a check the planner adds for a word the linter does not hold is a check the linter refuses.
 
 <!-- lint-list: restore-words -->
 ```
-\brestor(e|es|ed|ing|ation)\b
-\brecovery cop(y|ies)\b
-\bbackups?\b
+\brestor
+\brecover
+\bback[- ]?ups?\b
+\broll(s|ed|ing)?[- ]?back\b
+\bre-?imag
+\bsnapshots?\b
 ```
+
+<!-- lint-table: look-alikes -->
+```
+0430 a
+0435 e
+043e o
+0440 p
+0441 c
+0445 x
+0443 y
+0456 i
+0458 j
+0455 s
+0501 d
+04cf l
+051b q
+051d w
+03b1 a
+03b5 e
+03b9 i
+03ba k
+03bd v
+03bf o
+03c1 p
+03c4 t
+03c5 u
+03c7 x
+```
+
+(The code points are Cyrillic and Greek lower-case letters; the text is lower-cased by the fold first.)
 
 A CLEAR `kind` that is a kind word of a later slice (`exercise`, `program`), or any other word, is read as `state`,
 with a note: unknown is the kind that is planned, never the kind that is skipped.
@@ -939,8 +978,21 @@ planner's, which only withholds); where several classes match, the first in this
 accepts a placeholder of any of those words for a text that its own screen would not withhold (the planner may withhold
 more) and always requires `decision:claim` behind it.
 
-Matching: the text is folded first (NFKC, lower case, control characters other than tab and line feed out, each
-`[withheld: <class>]` placeholder replaced by a space), then `re.search` on each pattern.
+Matching: the text is folded first (NFKC, lower case, control characters other than tab and line feed out, **each dash
+of the list below read as `-`**, each `[withheld: <class>]` placeholder replaced by a space), then `re.search` on each
+pattern. NFKC does not turn a Unicode hyphen into `-`, so `rm ‐rf /` (U+2010) would pass every class without it.
+
+<!-- lint-words: dashes -->
+```
+2010 hyphen
+2011 non-breaking hyphen
+2012 figure dash
+2013 en dash
+2014 em dash
+2015 horizontal bar
+2212 minus sign
+```
+
 
 - In text from another document or a result: any class withholds the text.
 - In `how` of the overlay: `fetch-and-run`, `obscured` and `instruction` withhold it. `wipe`, `weakens-defence`,
