@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "attackassess"
+version = "0.1.0"
+description = "Assessment plans: checks with their expected evidence, and a library of checks by ID. Plans only."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = []
+
+[project.scripts]
+assessplan = "attackassess.cli:main"
+assessplan-mcp = "attackassess.mcp:main"
+
+[tool.setuptools]
+packages = ["attackassess"]
+
+[tool.setuptools.package-data]
+attackassess = ["data/**/*"]
