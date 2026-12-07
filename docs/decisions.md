@@ -16,3 +16,22 @@ Dated 2026-12-07.
   evidence modules and Strat2Task's objectives and measures.
 - Commits carry no attribution trailers (no Co-Authored-By, no Claude-Session).
 - Tests must leave no temporary folders behind.
+
+## Linter review (2026-12-07), owner's rulings
+
+- **Pinned public reference data is never withheld or screened.** The skeleton stores ATT&CK names as written (design
+  2.1); the screen applies only at untrusted input boundaries: hand-overs, packs, models, the web and written items.
+- **The `instruction` list holds the family "set, treat, consider … as passed" and "already passed"** (design 7.3; the
+  planner's reader and `rules/danger.toml` hold at least it).
+- **The ten readings of the linter's author are settled as the review recommended** (design 1.3, 1.4, 2.5, 4.2, 5.2, 5.5,
+  7, 8): one form of `after_step` in the register; no `pass == fail` unless a content decision stands before; a pack's
+  cadence line names the real D and its texts are screened; a measure only `handover.assess[]` names has a step with an
+  empty scope that is never `whole`; the scope of every source is fixed (detect and exit `[]`, temporary `[row target]`);
+  `handover.clear.steps` is the count of steps of `clear:` claims; the text of every planner-made claim is a fixed
+  sentence compared by the linter; the withheld class is one of the seven names. Readings 1 and 8 are kept as they were;
+  the gaps of 2 (a damaged `handover.assess` is an empty hand-over with its 30 days) and 6 are closed.
+- **Linter findings F1 to F17 are design changes as well as code**: `not_assessed[]` rows only for a reason the input
+  gives (5.5); the cut of the claims register keeps exactly the first 2,000 (1.4.1); the total of entities is the first
+  20,000 pairs `(mitigation, entity)` in order (1.4.4); `ITEM_CAP` covers the watched entities, the exit sentences and
+  the unplanned mitigations; time is linear (1.4); a lengthened period reaches CLEAR (8, item 4); no `--min-status` below
+  `drafted`; the status of a check is the library's, never the plan's word (5.1, I18, I27).
