@@ -437,8 +437,18 @@ plan and the HARDEN plan it was given, and nothing names *S* at the time it is m
 | `pair` | When |
 |---|---|
 | `none`, `clear-only`, `harden-only` | fewer than two documents |
-| `matched` | both hashes verify, and `H.input.clear_plan_sha256` is the CLEAR plan's hash, **or** the CLEAR plan's `hardening.source_sha256` is *H*'s hash |
+| `matched` | both hashes verify, and **either** `H.input.clear_plan_sha256` is the CLEAR plan's hash, **or** the CLEAR plan's `hardening.source_sha256` equals `harden_bytes_sha256` (below) |
 | `not-verified` | anything else: planned all the same, and said in the question of `decision:input` |
+
+**What CLEAR records is the hash of HARDEN's file, not of its document.** `hardening.source_sha256` of plan *B* is the
+SHA-256 of the **raw bytes** of the HARDEN plan file CLEAR was given (`attackclear/hardening.py` hashes the file, not
+the canonical JSON), and HARDEN's own `sha256` is the hash of the document without it: the two are never equal, and
+the document hash is **never** compared with `hardening.source_sha256`. The caller, which holds the file, passes the
+**SHA-256 of the HARDEN input's raw bytes** as `harden_bytes_sha256` (64 lower-case hex digits; anything else is no
+value); `pair` is `matched` by CLEAR's record only when that value is present and equals `hardening.source_sha256`. With no
+such value (a library call, a document with no bytes) a plan *B* does not pair by its record: `not-verified`, said in
+the question of `decision:input`, and the linter, given no `harden_bytes_sha256`, refuses a plan that says `matched`
+for that reason (I29). A pair that *H* itself names (`H.input.clear_plan_sha256` is *A*'s hash) needs no bytes.
 
 Either CLEAR plan (*A* or *B*) is an input of record for ASSESS: a hold that HARDEN asked of CLEAR changes no claim.
 
@@ -652,7 +662,7 @@ data files, so none changes alone. It reads the inputs itself, by the reading of
 the reader.
 
 `lint.problems(plan, clear_plan=None, harden_plan=None, index=None, items=None, plain=None, statuses=None,
-authenticated=frozenset(), rules_sha256=None) -> list` is pure. `index` is the skeleton's IDs and **is required whenever
+authenticated=frozenset(), rules_sha256=None, harden_bytes_sha256=None) -> list` is pure. `index` is the skeleton's IDs and **is required whenever
 an input is given** (without it every ID would be known: a plan made from an input and linted with no `index` is
 refused); `items` the map of item ID to `{effect, evidence_required, proves, sha256, title, do, pass, fail, evidence}`
 for the items the caller holds, where `evidence` maps an evidence word to its `what`: **a key that is present is
@@ -660,7 +670,7 @@ compared with every step of that item** (`sha256` with `ref.item_sha256`, the te
 `proves` as before; a written item with no `effect` is read as `destructive`, like a word the code does not know);
 `statuses` the map of item ID to the status the library computes (9): **the linter derives the status of every check from
 it, never from the plan's own word**, and an item with no entry is `drafted` where it is a fixed or a written item and
-`skeleton` otherwise; `plain` the plan made from the same inputs and flags without a pack. Each line starts with its invariant's number. A `Missing` line (a `str` subclass with `target`,
+`skeleton` otherwise; `plain` the plan made from the same inputs and flags without a pack; `harden_bytes_sha256` the SHA-256 of the raw bytes of the HARDEN input (2.7), which the linter takes as an input like `statuses` and `index`. Each line starts with its invariant's number. A `Missing` line (a `str` subclass with `target`,
 `lacks`, `waits`) says that nothing at all in the plan does what is asked.
 
 **A line never carries the plan's text.** A value is shown by the design's own vocabulary (a role, a gate, a kind, an
@@ -702,7 +712,7 @@ names an invariant; a check that fails for any reason is itself a refusal line.
 | I26 | `handover` is what section 6 gives: `harden[]` one row for each `state:M` step, `hunt[]` one for each `detect` step, `clear` the period's steps (**`steps` the number of steps whose claim is of a `clear:` source**), the two hashes and **`not_before` always the period's, a pack's longer period included**, `lessons` the fixed block; `stop[]` holds exactly the four rows of 6.3 | A25 |
 | I27 | No status above `drafted` (`steps[].status`, `standing.rules`, `standing.weakest`) unless the caller names that subject as authenticated; **`steps[].status` is the library's for the item (I18), whether or not `statuses` was given**; `standing.weakest` is exactly the weakest status among the items of the steps; `standing.line` is the no-result sentence | A27 |
 | I28 | Each `incomplete[]` row has its decision (default "do not proceed") before `decision:close` and `hand-back@plan`; every `Missing` of this run is listed there; every cut the linter computes from the input (1.4) is listed with its count, **`lacks` exactly `<what>: N left out`** | A28 |
-| I29 | `input` says what the documents given say, **every field**: each hash as recomputed, `hash_ok`, `version` and `record_id` (the document's text or `null`), `record_sha256` and `hardening_sha256` (64 hex digits or `null`), `record_confirmed` (`true` only where the document says `true`), `weakest` (a status word of the document or `null`), `incomplete` (a list gives its length, a whole number itself, absent 0, any other value 1), `clear_plan_sha256`, `pair` by 2.7, severity, both dates; `as_of` is the plain plan's and never an input's date; `rules_sha256` is 64 hex digits and the caller's value where given; **`defaults[]` holds a row for each default 1.3 lists that the input gives rise to (`no-input`, `hash-not-verified`, `pair-not-verified`, `no-date`, `monitor-days`, `severity`, `undetected-not-stated`, `non-text-dropped`), and none for one it does not**; `index` is given whenever an input is | A01 |
+| I29 | `input` says what the documents given say, **every field**: each hash as recomputed, `hash_ok`, `version` and `record_id` (the document's text or `null`), `record_sha256` and `hardening_sha256` (64 hex digits or `null`), `record_confirmed` (`true` only where the document says `true`), `weakest` (a status word of the document or `null`), `incomplete` (a list gives its length, a whole number itself, absent 0, any other value 1), `clear_plan_sha256`, `pair` by 2.7 (**a `matched` by CLEAR's own record needs the caller's `harden_bytes_sha256`**), severity, both dates; `as_of` is the plain plan's and never an input's date; `rules_sha256` is 64 hex digits and the caller's value where given; **`defaults[]` holds a row for each default 1.3 lists that the input gives rise to (`no-input`, `hash-not-verified`, `pair-not-verified`, `no-date`, `monitor-days`, `severity`, `undetected-not-stated`, `non-text-dropped`), and none for one it does not**; `index` is given whenever an input is | A01 |
 
 Two statements of each property, one from data and one written out, is deliberate, as in CLEAR and HARDEN.
 

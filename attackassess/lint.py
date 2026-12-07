@@ -492,7 +492,9 @@ def _isindex(idx):
 
 
 class Inputs:
-    def __init__(self, clear, harden, index):
+    def __init__(self, clear, harden, index, harden_bytes_sha256=None):
+        self.harden_bytes = harden_bytes_sha256 if isinstance(harden_bytes_sha256, str) and \
+            re.fullmatch(HASH, harden_bytes_sha256) else None
         self.clear = Doc("clear", clear)
         self.harden = Doc("harden", harden)
         self.index = index
@@ -753,7 +755,10 @@ class Inputs:
         if c.hash_ok and h.hash_ok:
             link = _d(_d(h.doc).get("input")).get("clear_plan_sha256")
             back = _d(_d(c.doc).get("hardening")).get("source_sha256")
-            if (isinstance(link, str) and link == c.hash) or (isinstance(back, str) and back == h.hash):
+            # CLEAR records the SHA-256 of the bytes of the HARDEN file, which only the caller has: the document hash of
+            # HARDEN's plan is never what CLEAR's `hardening.source_sha256` is compared with (design 2.7)
+            if (isinstance(link, str) and link == c.hash) or (
+                    self.harden_bytes is not None and isinstance(back, str) and back == self.harden_bytes):
                 return "matched"
         return "not-verified"
 
@@ -766,7 +771,8 @@ class Inputs:
 
 # ---------------------------------------------------------------- the plan, with its graph
 class Ctx:
-    def __init__(self, plan, clear, harden, index, items, plain, statuses, authenticated, rules_sha256):
+    def __init__(self, plan, clear, harden, index, items, plain, statuses, authenticated, rules_sha256,
+                 harden_bytes_sha256=None):
         self.p = plan
         self.items = items if isinstance(items, dict) else {}
         self.plain = plain
@@ -774,7 +780,7 @@ class Ctx:
         self.auth = authenticated if isinstance(authenticated, (set, frozenset, list, tuple, dict)) else frozenset()
         self.rules_sha256 = rules_sha256
         self.index = index
-        self.inp = Inputs(clear, harden, index)
+        self.inp = Inputs(clear, harden, index, harden_bytes_sha256)
         self.clear_bad = clear is not None and not isinstance(clear, dict)
         self.harden_bad = harden is not None and not isinstance(harden, dict)
         self.has_context = isinstance(plan.get("context"), dict)
@@ -2468,7 +2474,7 @@ CHECKS = ((1, check_01), (2, check_02), (3, check_03), (4, check_04), (5, check_
 
 
 def problems(plan, clear_plan=None, harden_plan=None, index=None, items=None, plain=None, statuses=None,
-             authenticated=frozenset(), rules_sha256=None):
+             authenticated=frozenset(), rules_sha256=None, harden_bytes_sha256=None):
     """The lines that refuse a plan, each beginning with its invariant's number; Missing lines say what waits.
 
     Pure: no file, no clock, no model. A value of the wrong type is a line, never an exception."""
@@ -2477,7 +2483,8 @@ def problems(plan, clear_plan=None, harden_plan=None, index=None, items=None, pl
         if not isinstance(plan, dict):
             out.add(1, "the plan is not an object")
             return out.lines
-        x = Ctx(plan, clear_plan, harden_plan, index, items, plain, statuses, authenticated, rules_sha256)
+        x = Ctx(plan, clear_plan, harden_plan, index, items, plain, statuses, authenticated, rules_sha256,
+                harden_bytes_sha256)
     except Exception as exc:
         out.add(1, "the plan cannot be read (%s)" % type(exc).__name__)
         return out.lines

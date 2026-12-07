@@ -74,7 +74,7 @@ def form(text):
 
 
 def clear_doc(extra_claims=(), undetected=("T1003.001",), severity="LOW", monitor=True, days=30, also_watch=("device:fs-09",),
-              extra_steps=()):
+              extra_steps=(), hardening_sha256=None):
     claims = [
         {"claim": "Verify the device is clean", "target": "device:fs-02", "after_step": "verify-host@device:fs-02"},
         {"claim": "No task of that name exists on any host.", "target": "incident", "after_step": None},
@@ -91,8 +91,9 @@ def clear_doc(extra_claims=(), undetected=("T1003.001",), severity="LOW", monito
     assess = {"claims": claims, "undetected": list(undetected) if undetected is not None else None}
     if monitor:
         assess["monitor"] = mon
+    extra = {"hardening": {"source_sha256": hardening_sha256}} if hardening_sha256 else {}
     return seal({
-        "schema": "clear-plan/1", "library": "clear", "version": "0.1.0", "record_id": "rec-1",
+        **extra, "schema": "clear-plan/1", "library": "clear", "version": "0.1.0", "record_id": "rec-1",
         "record_sha256": h("record"), "record_confirmed": True, "attack_version": "20.1", "as_of": "2026-11-30",
         "incomplete": [], "return_to_hunt": False, "declaration": {"severity": severity},
         "standing": {"weakest": "drafted"},
@@ -104,6 +105,11 @@ def clear_doc(extra_claims=(), undetected=("T1003.001",), severity="LOW", monito
             {"id": "isolate-host@device:fs-02", "action": "isolate-host", "target": "device:fs-02",
              "title": "Isolate the host", "approver": "network-admin"}] + list(extra_steps),
         "handover": {"assess": assess, "harden": [{"techniques": ["T1003.001", "T1053.005"]}]}})
+
+
+def raw_sha(doc):
+    """The SHA-256 of the bytes of a plan file as a tool writes it (what CLEAR records of the HARDEN plan it was given)."""
+    return hashlib.sha256(json.dumps(doc, indent=2).encode("utf-8")).hexdigest()
 
 
 def harden_doc(clear=None, normalize=True):
@@ -184,7 +190,8 @@ def _kind_text(kind):
                                            "have seen a change.")}[kind]
 
 
-def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", index=None, bad_rows=()):
+def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", index=None, bad_rows=(),
+          harden_bytes_sha256=None):
     """The plan of design 3 to 6 laid out by hand. `bad_rows` are positions of unreadable CLEAR claim rows."""
     cl = clear
     hd = harden
@@ -526,7 +533,9 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
                      "clear_plan_sha256": hd["input"]["clear_plan_sha256"],
                      "weakest": (hd.get("standing") or {}).get("weakest"), "incomplete": _count(hd.get("incomplete"))}
     pair = "none" if not cl and not hd else "clear-only" if not hd else "harden-only" if not cl else (
-        "matched" if hd["input"]["clear_plan_sha256"] == cl["sha256"] else "not-verified")
+        "matched" if hd["input"]["clear_plan_sha256"] == cl["sha256"] or (
+            harden_bytes_sha256 is not None and (cl.get("hardening") or {}).get("source_sha256") == harden_bytes_sha256)
+        else "not-verified")
     if nontext[0]:
         defaults.append({"what": "non-text-dropped", "used": nontext[0], "why": "an item of a list is no text",
                          "closes": "a list of texts"})
@@ -634,6 +643,10 @@ def scenarios():
     out["hostile"] = (build(c4, harden_doc(c4)), c4, harden_doc(c4), {"index": INDEX})
     c5, h5 = hostile_name_inputs()
     out["hostile-names"] = (build(c5, h5), c5, h5, {"index": INDEX})
+    h6 = harden_doc(None)
+    c6 = clear_doc(hardening_sha256=raw_sha(h6))
+    out["pair-b"] = (build(c6, h6, harden_bytes_sha256=raw_sha(h6)), c6, h6,
+                     {"index": INDEX, "harden_bytes_sha256": raw_sha(h6)})
     out["undetected-not-stated"] = (build(c3, harden_doc(c3)), c3, harden_doc(c3), {"index": INDEX})
     return out
 

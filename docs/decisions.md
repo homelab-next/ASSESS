@@ -44,3 +44,7 @@ Dated 2026-12-07.
   in the plan, so it never needs withholding, and a placeholder in its place is refused (design 1.3, 2.5, I06, I23).
 - **An edge's `why` begins with the bare rule ID of its `rule` and one space** (`A16 every other check precedes an exit
   check`); nothing else is a rule's `why` (design 3.2, 5.4, I04).
+- **The pair by CLEAR's record is the hash of the HARDEN file's bytes.** CLEAR records the SHA-256 of the raw bytes of
+  the HARDEN plan file; the caller passes it as `harden_bytes_sha256`; `matched` by that record requires equality with
+  it, and HARDEN's document hash is never used for the pair. The linter takes the value as an input and refuses a
+  `matched` that rests on the record without it (design 2.7, 5.1, I29).

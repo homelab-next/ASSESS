@@ -1201,6 +1201,54 @@ class HostileNames(Served):
         self.assertEqual(self.lines(plan, clear, harden), [])
 
 
+class PairByBytes(Served):
+    """CLEAR records the SHA-256 of the bytes of the HARDEN file; the caller passes it as `harden_bytes_sha256` and
+    `matched` by CLEAR's record requires equality with it. The document hash is never used for the pair (design 2.7)."""
+
+    def pair_b(self, recorded=None):
+        hd = P.harden_doc(None)
+        raw = P.raw_sha(hd)
+        clear = P.clear_doc(hardening_sha256=raw if recorded is None else recorded)
+        return clear, hd, raw
+
+    def lint(self, plan, clear, hd, **more):
+        return [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=hd, plain=plan, index=P.INDEX, **more)]
+
+    def test_a_plan_b_that_records_the_bytes_of_the_harden_file_is_matched_and_clean(self):
+        clear, hd, raw = self.pair_b()
+        plan = P.build(clear, hd, harden_bytes_sha256=raw)
+        self.assertEqual(plan["input"]["pair"], "matched")
+        self.assertEqual(plan["input"]["clear"]["hardening_sha256"], raw)
+        self.assertEqual(self.lint(plan, clear, hd, harden_bytes_sha256=raw), [])
+
+    def test_matched_by_clears_record_is_refused_without_the_bytes_or_with_other_bytes(self):
+        clear, hd, raw = self.pair_b()
+        plan = P.build(clear, hd, harden_bytes_sha256=raw)
+        for more in ({}, {"harden_bytes_sha256": None}, {"harden_bytes_sha256": P.h("other")},
+                     {"harden_bytes_sha256": "zz"}, {"harden_bytes_sha256": 7}, {"harden_bytes_sha256": raw.upper()}):
+            with self.subTest(more=more):
+                got = self.lint(plan, clear, hd, **more)
+                self.assertTrue(any(x.startswith("I29 ") for x in got), got[:5])
+
+    def test_the_document_hash_of_the_harden_plan_is_never_the_pair(self):
+        hd = P.harden_doc(None)
+        clear = P.clear_doc(hardening_sha256=hd["sha256"])
+        honest = P.build(clear, hd, harden_bytes_sha256=P.raw_sha(hd))
+        self.assertEqual(honest["input"]["pair"], "not-verified")
+        self.assertEqual(self.lint(honest, clear, hd, harden_bytes_sha256=P.raw_sha(hd)), [])
+        forged = copy.deepcopy(honest)
+        forged["input"]["pair"] = "matched"
+        forged["defaults"] = [d for d in forged["defaults"] if d["what"] != "pair-not-verified"]
+        got = self.lint(P.seal(forged), clear, hd, harden_bytes_sha256=P.raw_sha(hd))
+        self.assertTrue(any(x.startswith("I29 ") for x in got), got[:5])
+
+    def test_the_plan_a_pair_needs_no_bytes(self):
+        clear, hd = P.inputs()
+        plan = P.build(clear, hd)
+        self.assertEqual(plan["input"]["pair"], "matched")
+        self.assertEqual(self.lint(plan, clear, hd), [])
+
+
 class DamagedHandover(Served):
     DAMAGE = ("oops", [], None, 7)
 
