@@ -1,0 +1,5994 @@
+{
+ "as_of": "2026-12-07",
+ "attack_version": "20.1",
+ "content_sha256": "2ed97082e629a26f9adf8b7de42477813e8a57a8d84a9f6e7ea16539c9e36ffe",
+ "decisions": [
+  {
+   "id": "decision:content:M1018",
+   "question": "What exactly is done for this measure? Its content is below the minimum status, so say what is changed.",
+   "decider": "identity-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1018"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "inventory@M1018"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1018"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:content:M1026",
+   "question": "What exactly is done for this measure? Its content is below the minimum status, so say what is changed.",
+   "decider": "identity-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1026"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "inventory@M1026"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1026"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:content:M1027",
+   "question": "What exactly is done for this measure? Its content is below the minimum status, so say what is changed.",
+   "decider": "identity-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1027"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "inventory@M1027"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1027"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:content:M1035",
+   "question": "What exactly is done for this measure? Its content is below the minimum status, so say what is changed.",
+   "decider": "network-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1035"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "inventory@M1035"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1035"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:content:M1037",
+   "question": "What exactly is done for this measure? Its content is below the minimum status, so say what is changed.",
+   "decider": "network-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1037"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "inventory@M1037"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1037"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:content:M1038",
+   "question": "What exactly is done for this measure? Its content is below the minimum status, so say what is changed.",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1038"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "inventory@M1038"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1038"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:content:M1040",
+   "question": "What exactly is done for this measure? Its content is below the minimum status, so say what is changed.",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1040"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "inventory@M1040"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1040"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:content:M1053",
+   "question": "What exactly is done for this measure? Its content is below the minimum status, so say what is changed.",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1053"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "inventory@M1053"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1053"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:input",
+   "question": "Is this the response plan to harden from, whole and unaltered, and is its record confirmed? Its record has not been confirmed: confirm that too.",
+   "decider": "incident-lead",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "confirm-in-force@disable-account@user:adm.vega",
+      "confirm-in-force@isolate-host@device:192.0.2.77",
+      "confirm-in-force@isolate-host@device:bk-03",
+      "confirm-in-force@isolate-host@device:fs-11",
+      "confirm-in-force@isolate-host@device:ws-0310",
+      "decision:content:M1018",
+      "decision:content:M1026",
+      "decision:content:M1027",
+      "decision:content:M1035",
+      "decision:content:M1037",
+      "decision:content:M1038",
+      "decision:content:M1040",
+      "decision:content:M1053",
+      "decision:irreversible:M1018",
+      "decision:irreversible:M1026",
+      "decision:irreversible:M1027",
+      "decision:irreversible:M1035",
+      "decision:irreversible:M1037",
+      "decision:irreversible:M1038",
+      "decision:irreversible:M1040",
+      "decision:irreversible:M1053",
+      "decision:scope"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [],
+   "default": "do not proceed",
+   "blocks": [
+    "confirm-in-force@disable-account@user:adm.vega",
+    "confirm-in-force@isolate-host@device:192.0.2.77",
+    "confirm-in-force@isolate-host@device:bk-03",
+    "confirm-in-force@isolate-host@device:fs-11",
+    "confirm-in-force@isolate-host@device:ws-0310",
+    "decision:content:M1018",
+    "decision:content:M1026",
+    "decision:content:M1027",
+    "decision:content:M1035",
+    "decision:content:M1037",
+    "decision:content:M1038",
+    "decision:content:M1040",
+    "decision:content:M1053",
+    "decision:irreversible:M1018",
+    "decision:irreversible:M1026",
+    "decision:irreversible:M1027",
+    "decision:irreversible:M1035",
+    "decision:irreversible:M1037",
+    "decision:irreversible:M1038",
+    "decision:irreversible:M1040",
+    "decision:irreversible:M1053",
+    "decision:scope"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:irreversible:M1018",
+   "question": "This change cannot be undone as far as is known. May it go ahead, and who carries that?",
+   "decider": "identity-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1018"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "record-baseline@M1018"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1018"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:irreversible:M1026",
+   "question": "This change cannot be undone as far as is known. May it go ahead, and who carries that?",
+   "decider": "identity-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1026"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "record-baseline@M1026"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1026"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:irreversible:M1027",
+   "question": "This change cannot be undone as far as is known. May it go ahead, and who carries that?",
+   "decider": "identity-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1027"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "record-baseline@M1027"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1027"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:irreversible:M1035",
+   "question": "This change cannot be undone as far as is known. May it go ahead, and who carries that?",
+   "decider": "network-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1035"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "record-baseline@M1035"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1035"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:irreversible:M1037",
+   "question": "This change cannot be undone as far as is known. May it go ahead, and who carries that?",
+   "decider": "network-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1037"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "record-baseline@M1037"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1037"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:irreversible:M1038",
+   "question": "This change cannot be undone as far as is known. May it go ahead, and who carries that?",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1038"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "record-baseline@M1038"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1038"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:irreversible:M1040",
+   "question": "This change cannot be undone as far as is known. May it go ahead, and who carries that?",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1040"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "record-baseline@M1040"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1040"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:irreversible:M1053",
+   "question": "This change cannot be undone as far as is known. May it go ahead, and who carries that?",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-pilot@M1053"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "record-baseline@M1053"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-pilot@M1053"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:normalize:disable-account@user:adm.vega",
+   "question": "Who owns this temporary measure, and what becomes of it: made permanent, replaced, lifted or kept? Measures of this plan that cover its target: M1018, M1026, M1027, M1035, M1037, M1038, M1053. The response plan lifts it: ask the response plan to hold its lift (named in clear_lift) until verify-rollout@M1018, verify-rollout@M1026, verify-rollout@M1027, verify-rollout@M1035, verify-rollout@M1037, verify-rollout@M1038, verify-rollout@M1053 are done. The hold may last as long as the rollouts it waits for take.",
+   "decider": "identity-admin",
+   "options": [
+    {
+     "answer": "lifted-by-clear",
+     "means": "The response plan lifts it, by the step it names, and this plan does not.",
+     "unblocks": [
+      "record-owner@disable-account@user:adm.vega"
+     ]
+    },
+    {
+     "answer": "make-permanent",
+     "means": "The temporary measure becomes a permanent one with an owner.",
+     "unblocks": [
+      "adopt@disable-account@user:adm.vega",
+      "record-owner@disable-account@user:adm.vega",
+      "verify-adopt@disable-account@user:adm.vega"
+     ]
+    },
+    {
+     "answer": "keep",
+     "means": "The temporary measure stays in force, with its owner and a new date to decide again.",
+     "unblocks": [
+      "record-owner@disable-account@user:adm.vega"
+     ]
+    }
+   ],
+   "informed_by": [
+    "confirm-in-force@disable-account@user:adm.vega"
+   ],
+   "default": "keep in force",
+   "blocks": [
+    "adopt@disable-account@user:adm.vega",
+    "verify-adopt@disable-account@user:adm.vega"
+   ],
+   "due": "2026-12-21"
+  },
+  {
+   "id": "decision:normalize:isolate-host@device:192.0.2.77",
+   "question": "Who owns this temporary measure, and what becomes of it: made permanent, replaced, lifted or kept? No measure of this plan replaces it. The response plan lifts it.",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "lifted-by-clear",
+     "means": "The response plan lifts it, by the step it names, and this plan does not.",
+     "unblocks": [
+      "record-owner@isolate-host@device:192.0.2.77"
+     ]
+    },
+    {
+     "answer": "make-permanent",
+     "means": "The temporary measure becomes a permanent one with an owner.",
+     "unblocks": [
+      "adopt@isolate-host@device:192.0.2.77",
+      "record-owner@isolate-host@device:192.0.2.77",
+      "verify-adopt@isolate-host@device:192.0.2.77"
+     ]
+    },
+    {
+     "answer": "keep",
+     "means": "The temporary measure stays in force, with its owner and a new date to decide again.",
+     "unblocks": [
+      "record-owner@isolate-host@device:192.0.2.77"
+     ]
+    }
+   ],
+   "informed_by": [
+    "confirm-in-force@isolate-host@device:192.0.2.77"
+   ],
+   "default": "keep in force",
+   "blocks": [
+    "adopt@isolate-host@device:192.0.2.77",
+    "verify-adopt@isolate-host@device:192.0.2.77"
+   ],
+   "due": "2026-12-14"
+  },
+  {
+   "id": "decision:normalize:isolate-host@device:bk-03",
+   "question": "Who owns this temporary measure, and what becomes of it: made permanent, replaced, lifted or kept? Measures of this plan that cover its target: M1018, M1038, M1053. The response plan lifts it: ask the response plan to hold its lift (named in clear_lift) until verify-rollout@M1018, verify-rollout@M1038, verify-rollout@M1053 are done. The hold may last as long as the rollouts it waits for take.",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "lifted-by-clear",
+     "means": "The response plan lifts it, by the step it names, and this plan does not.",
+     "unblocks": [
+      "record-owner@isolate-host@device:bk-03"
+     ]
+    },
+    {
+     "answer": "make-permanent",
+     "means": "The temporary measure becomes a permanent one with an owner.",
+     "unblocks": [
+      "adopt@isolate-host@device:bk-03",
+      "record-owner@isolate-host@device:bk-03",
+      "verify-adopt@isolate-host@device:bk-03"
+     ]
+    },
+    {
+     "answer": "keep",
+     "means": "The temporary measure stays in force, with its owner and a new date to decide again.",
+     "unblocks": [
+      "record-owner@isolate-host@device:bk-03"
+     ]
+    }
+   ],
+   "informed_by": [
+    "confirm-in-force@isolate-host@device:bk-03"
+   ],
+   "default": "keep in force",
+   "blocks": [
+    "adopt@isolate-host@device:bk-03",
+    "verify-adopt@isolate-host@device:bk-03"
+   ],
+   "due": "2026-12-14"
+  },
+  {
+   "id": "decision:normalize:isolate-host@device:fs-11",
+   "question": "Who owns this temporary measure, and what becomes of it: made permanent, replaced, lifted or kept? Measures of this plan that cover its target: M1026, M1027, M1035, M1037, M1040, M1053. The response plan lifts it: ask the response plan to hold its lift (named in clear_lift) until verify-rollout@M1026, verify-rollout@M1027, verify-rollout@M1035, verify-rollout@M1037, verify-rollout@M1040, verify-rollout@M1053 are done. The hold may last as long as the rollouts it waits for take.",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "lifted-by-clear",
+     "means": "The response plan lifts it, by the step it names, and this plan does not.",
+     "unblocks": [
+      "record-owner@isolate-host@device:fs-11"
+     ]
+    },
+    {
+     "answer": "make-permanent",
+     "means": "The temporary measure becomes a permanent one with an owner.",
+     "unblocks": [
+      "adopt@isolate-host@device:fs-11",
+      "record-owner@isolate-host@device:fs-11",
+      "verify-adopt@isolate-host@device:fs-11"
+     ]
+    },
+    {
+     "answer": "keep",
+     "means": "The temporary measure stays in force, with its owner and a new date to decide again.",
+     "unblocks": [
+      "record-owner@isolate-host@device:fs-11"
+     ]
+    }
+   ],
+   "informed_by": [
+    "confirm-in-force@isolate-host@device:fs-11"
+   ],
+   "default": "keep in force",
+   "blocks": [
+    "adopt@isolate-host@device:fs-11",
+    "verify-adopt@isolate-host@device:fs-11"
+   ],
+   "due": "2026-12-14"
+  },
+  {
+   "id": "decision:normalize:isolate-host@device:ws-0310",
+   "question": "Who owns this temporary measure, and what becomes of it: made permanent, replaced, lifted or kept? No measure of this plan replaces it. The response plan lifts it.",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "lifted-by-clear",
+     "means": "The response plan lifts it, by the step it names, and this plan does not.",
+     "unblocks": [
+      "record-owner@isolate-host@device:ws-0310"
+     ]
+    },
+    {
+     "answer": "make-permanent",
+     "means": "The temporary measure becomes a permanent one with an owner.",
+     "unblocks": [
+      "adopt@isolate-host@device:ws-0310",
+      "record-owner@isolate-host@device:ws-0310",
+      "verify-adopt@isolate-host@device:ws-0310"
+     ]
+    },
+    {
+     "answer": "keep",
+     "means": "The temporary measure stays in force, with its owner and a new date to decide again.",
+     "unblocks": [
+      "record-owner@isolate-host@device:ws-0310"
+     ]
+    }
+   ],
+   "informed_by": [
+    "confirm-in-force@isolate-host@device:ws-0310"
+   ],
+   "default": "keep in force",
+   "blocks": [
+    "adopt@isolate-host@device:ws-0310",
+    "verify-adopt@isolate-host@device:ws-0310"
+   ],
+   "due": "2026-12-14"
+  },
+  {
+   "id": "decision:rollout:M1018",
+   "question": "Did the pilot hold, and may the rest of what the measure covers be changed?",
+   "decider": "identity-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-rollout@M1018"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "verify-pilot@M1018"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-rollout@M1018"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:rollout:M1026",
+   "question": "Did the pilot hold, and may the rest of what the measure covers be changed?",
+   "decider": "identity-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-rollout@M1026"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "verify-pilot@M1026"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-rollout@M1026"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:rollout:M1027",
+   "question": "Did the pilot hold, and may the rest of what the measure covers be changed?",
+   "decider": "identity-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-rollout@M1027"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "verify-pilot@M1027"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-rollout@M1027"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:rollout:M1035",
+   "question": "Did the pilot hold, and may the rest of what the measure covers be changed?",
+   "decider": "network-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-rollout@M1035"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "verify-pilot@M1035"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-rollout@M1035"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:rollout:M1037",
+   "question": "Did the pilot hold, and may the rest of what the measure covers be changed?",
+   "decider": "network-admin",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-rollout@M1037"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "verify-pilot@M1037"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-rollout@M1037"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:rollout:M1038",
+   "question": "Did the pilot hold, and may the rest of what the measure covers be changed?",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-rollout@M1038"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "verify-pilot@M1038"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-rollout@M1038"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:rollout:M1040",
+   "question": "Did the pilot hold, and may the rest of what the measure covers be changed?",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-rollout@M1040"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "verify-pilot@M1040"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-rollout@M1040"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:rollout:M1053",
+   "question": "Did the pilot hold, and may the rest of what the measure covers be changed?",
+   "decider": "system-owner",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "apply-rollout@M1053"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [
+    "verify-pilot@M1053"
+   ],
+   "default": "do not proceed",
+   "blocks": [
+    "apply-rollout@M1053"
+   ],
+   "due": null
+  },
+  {
+   "id": "decision:scope",
+   "question": "Is the response settled where the measures apply, so that nothing the attacker may still hold is hardened?",
+   "decider": "incident-lead",
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "The step or steps after it may be taken, by the gate each of them has.",
+     "unblocks": [
+      "adopt@disable-account@user:adm.vega",
+      "adopt@isolate-host@device:192.0.2.77",
+      "adopt@isolate-host@device:bk-03",
+      "adopt@isolate-host@device:fs-11",
+      "adopt@isolate-host@device:ws-0310",
+      "apply-pilot@M1018"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "Nothing after it is taken.",
+     "unblocks": []
+    }
+   ],
+   "informed_by": [],
+   "default": "do not proceed",
+   "blocks": [
+    "adopt@disable-account@user:adm.vega",
+    "adopt@isolate-host@device:192.0.2.77",
+    "adopt@isolate-host@device:bk-03",
+    "adopt@isolate-host@device:fs-11",
+    "adopt@isolate-host@device:ws-0310",
+    "apply-pilot@M1018"
+   ],
+   "due": null
+  }
+ ],
+ "defaults": [
+  {
+   "what": "due-start",
+   "used": "the period counts from the date of this plan, as the response plan has no date",
+   "why": "the response plan states no start for a temporary measure",
+   "closes": "the start of each temporary measure, from the executor's record"
+  },
+  {
+   "what": "no-clear-date",
+   "used": "the period counts from the date of this plan",
+   "why": "the response plan has no date that is a real date",
+   "closes": "as_of in the response plan"
+  }
+ ],
+ "edges": [
+  {
+   "from": "adopt@disable-account@user:adm.vega",
+   "to": "verify-adopt@disable-account@user:adm.vega",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "adopt@isolate-host@device:192.0.2.77",
+   "to": "verify-adopt@isolate-host@device:192.0.2.77",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "adopt@isolate-host@device:bk-03",
+   "to": "verify-adopt@isolate-host@device:bk-03",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "adopt@isolate-host@device:fs-11",
+   "to": "verify-adopt@isolate-host@device:fs-11",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "adopt@isolate-host@device:ws-0310",
+   "to": "verify-adopt@isolate-host@device:ws-0310",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-pilot@M1018",
+   "to": "verify-pilot@M1018",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-pilot@M1026",
+   "to": "verify-pilot@M1026",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-pilot@M1027",
+   "to": "verify-pilot@M1027",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-pilot@M1035",
+   "to": "verify-pilot@M1035",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-pilot@M1037",
+   "to": "verify-pilot@M1037",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-pilot@M1038",
+   "to": "verify-pilot@M1038",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-pilot@M1040",
+   "to": "verify-pilot@M1040",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-pilot@M1053",
+   "to": "verify-pilot@M1053",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-rollout@M1018",
+   "to": "verify-rollout@M1018",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-rollout@M1026",
+   "to": "verify-rollout@M1026",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-rollout@M1027",
+   "to": "verify-rollout@M1027",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-rollout@M1035",
+   "to": "verify-rollout@M1035",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-rollout@M1037",
+   "to": "verify-rollout@M1037",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-rollout@M1038",
+   "to": "verify-rollout@M1038",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-rollout@M1040",
+   "to": "verify-rollout@M1040",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "apply-rollout@M1053",
+   "to": "verify-rollout@M1053",
+   "kind": "lifecycle",
+   "rule": "H10",
+   "why": "H10: Every change is followed by a verification of the same measure, and what waits for the change starts after it."
+  },
+  {
+   "from": "confirm-in-force@disable-account@user:adm.vega",
+   "to": "decision:normalize:disable-account@user:adm.vega",
+   "kind": "rule",
+   "rule": "H13",
+   "why": "H13: Every temporary measure has a look at whether it is in force before the decision on it."
+  },
+  {
+   "from": "confirm-in-force@isolate-host@device:192.0.2.77",
+   "to": "decision:normalize:isolate-host@device:192.0.2.77",
+   "kind": "rule",
+   "rule": "H13",
+   "why": "H13: Every temporary measure has a look at whether it is in force before the decision on it."
+  },
+  {
+   "from": "confirm-in-force@isolate-host@device:bk-03",
+   "to": "decision:normalize:isolate-host@device:bk-03",
+   "kind": "rule",
+   "rule": "H13",
+   "why": "H13: Every temporary measure has a look at whether it is in force before the decision on it."
+  },
+  {
+   "from": "confirm-in-force@isolate-host@device:fs-11",
+   "to": "decision:normalize:isolate-host@device:fs-11",
+   "kind": "rule",
+   "rule": "H13",
+   "why": "H13: Every temporary measure has a look at whether it is in force before the decision on it."
+  },
+  {
+   "from": "confirm-in-force@isolate-host@device:ws-0310",
+   "to": "decision:normalize:isolate-host@device:ws-0310",
+   "kind": "rule",
+   "rule": "H13",
+   "why": "H13: Every temporary measure has a look at whether it is in force before the decision on it."
+  },
+  {
+   "from": "decision:content:M1018",
+   "to": "apply-pilot@M1018",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:content:M1026",
+   "to": "apply-pilot@M1026",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:content:M1027",
+   "to": "apply-pilot@M1027",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:content:M1035",
+   "to": "apply-pilot@M1035",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:content:M1037",
+   "to": "apply-pilot@M1037",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:content:M1038",
+   "to": "apply-pilot@M1038",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:content:M1040",
+   "to": "apply-pilot@M1040",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:content:M1053",
+   "to": "apply-pilot@M1053",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:input",
+   "to": "confirm-in-force@disable-account@user:adm.vega",
+   "kind": "decision",
+   "rule": "H14",
+   "why": "H14: The decisions on temporary measures wait for nothing but the confirmed input and their own look."
+  },
+  {
+   "from": "decision:input",
+   "to": "confirm-in-force@isolate-host@device:192.0.2.77",
+   "kind": "decision",
+   "rule": "H14",
+   "why": "H14: The decisions on temporary measures wait for nothing but the confirmed input and their own look."
+  },
+  {
+   "from": "decision:input",
+   "to": "confirm-in-force@isolate-host@device:bk-03",
+   "kind": "decision",
+   "rule": "H14",
+   "why": "H14: The decisions on temporary measures wait for nothing but the confirmed input and their own look."
+  },
+  {
+   "from": "decision:input",
+   "to": "confirm-in-force@isolate-host@device:fs-11",
+   "kind": "decision",
+   "rule": "H14",
+   "why": "H14: The decisions on temporary measures wait for nothing but the confirmed input and their own look."
+  },
+  {
+   "from": "decision:input",
+   "to": "confirm-in-force@isolate-host@device:ws-0310",
+   "kind": "decision",
+   "rule": "H14",
+   "why": "H14: The decisions on temporary measures wait for nothing but the confirmed input and their own look."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:content:M1018",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:content:M1026",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:content:M1027",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:content:M1035",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:content:M1037",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:content:M1038",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:content:M1040",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:content:M1053",
+   "kind": "decision",
+   "rule": "H03",
+   "why": "H03: A measure below the minimum status has a decision on its exact content before its changing steps."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:irreversible:M1018",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:irreversible:M1026",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:irreversible:M1027",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:irreversible:M1035",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:irreversible:M1037",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:irreversible:M1038",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:irreversible:M1040",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:irreversible:M1053",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:input",
+   "to": "decision:scope",
+   "kind": "decision",
+   "rule": "H01",
+   "why": "H01: A person confirms the input before any step that changes anything."
+  },
+  {
+   "from": "decision:irreversible:M1018",
+   "to": "apply-pilot@M1018",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:irreversible:M1026",
+   "to": "apply-pilot@M1026",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:irreversible:M1027",
+   "to": "apply-pilot@M1027",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:irreversible:M1035",
+   "to": "apply-pilot@M1035",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:irreversible:M1037",
+   "to": "apply-pilot@M1037",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:irreversible:M1038",
+   "to": "apply-pilot@M1038",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:irreversible:M1040",
+   "to": "apply-pilot@M1040",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:irreversible:M1053",
+   "to": "apply-pilot@M1053",
+   "kind": "decision",
+   "rule": "H09",
+   "why": "H09: Where the change cannot be undone, a person decides on that before the pilot."
+  },
+  {
+   "from": "decision:normalize:disable-account@user:adm.vega",
+   "to": "adopt@disable-account@user:adm.vega",
+   "kind": "decision",
+   "rule": "H19",
+   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
+  },
+  {
+   "from": "decision:normalize:isolate-host@device:192.0.2.77",
+   "to": "adopt@isolate-host@device:192.0.2.77",
+   "kind": "decision",
+   "rule": "H19",
+   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
+  },
+  {
+   "from": "decision:normalize:isolate-host@device:bk-03",
+   "to": "adopt@isolate-host@device:bk-03",
+   "kind": "decision",
+   "rule": "H19",
+   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
+  },
+  {
+   "from": "decision:normalize:isolate-host@device:fs-11",
+   "to": "adopt@isolate-host@device:fs-11",
+   "kind": "decision",
+   "rule": "H19",
+   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
+  },
+  {
+   "from": "decision:normalize:isolate-host@device:ws-0310",
+   "to": "adopt@isolate-host@device:ws-0310",
+   "kind": "decision",
+   "rule": "H19",
+   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
+  },
+  {
+   "from": "decision:rollout:M1018",
+   "to": "apply-rollout@M1018",
+   "kind": "decision",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "decision:rollout:M1026",
+   "to": "apply-rollout@M1026",
+   "kind": "decision",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "decision:rollout:M1027",
+   "to": "apply-rollout@M1027",
+   "kind": "decision",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "decision:rollout:M1035",
+   "to": "apply-rollout@M1035",
+   "kind": "decision",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "decision:rollout:M1037",
+   "to": "apply-rollout@M1037",
+   "kind": "decision",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "decision:rollout:M1038",
+   "to": "apply-rollout@M1038",
+   "kind": "decision",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "decision:rollout:M1040",
+   "to": "apply-rollout@M1040",
+   "kind": "decision",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "decision:rollout:M1053",
+   "to": "apply-rollout@M1053",
+   "kind": "decision",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "decision:scope",
+   "to": "adopt@disable-account@user:adm.vega",
+   "kind": "decision",
+   "rule": "H02",
+   "why": "H02: The incident lead says the scope of the response is settled before any changing step of a measure."
+  },
+  {
+   "from": "decision:scope",
+   "to": "adopt@isolate-host@device:192.0.2.77",
+   "kind": "decision",
+   "rule": "H02",
+   "why": "H02: The incident lead says the scope of the response is settled before any changing step of a measure."
+  },
+  {
+   "from": "decision:scope",
+   "to": "adopt@isolate-host@device:bk-03",
+   "kind": "decision",
+   "rule": "H02",
+   "why": "H02: The incident lead says the scope of the response is settled before any changing step of a measure."
+  },
+  {
+   "from": "decision:scope",
+   "to": "adopt@isolate-host@device:fs-11",
+   "kind": "decision",
+   "rule": "H02",
+   "why": "H02: The incident lead says the scope of the response is settled before any changing step of a measure."
+  },
+  {
+   "from": "decision:scope",
+   "to": "adopt@isolate-host@device:ws-0310",
+   "kind": "decision",
+   "rule": "H02",
+   "why": "H02: The incident lead says the scope of the response is settled before any changing step of a measure."
+  },
+  {
+   "from": "decision:scope",
+   "to": "apply-pilot@M1018",
+   "kind": "decision",
+   "rule": "H02",
+   "why": "H02: The incident lead says the scope of the response is settled before any changing step of a measure."
+  },
+  {
+   "from": "inventory@M1018",
+   "to": "apply-pilot@M1018",
+   "kind": "lifecycle",
+   "rule": "H04",
+   "why": "H04: The affected assets and what depends on them are listed before any change of the measure."
+  },
+  {
+   "from": "inventory@M1026",
+   "to": "apply-pilot@M1026",
+   "kind": "lifecycle",
+   "rule": "H04",
+   "why": "H04: The affected assets and what depends on them are listed before any change of the measure."
+  },
+  {
+   "from": "inventory@M1027",
+   "to": "apply-pilot@M1027",
+   "kind": "lifecycle",
+   "rule": "H04",
+   "why": "H04: The affected assets and what depends on them are listed before any change of the measure."
+  },
+  {
+   "from": "inventory@M1035",
+   "to": "apply-pilot@M1035",
+   "kind": "lifecycle",
+   "rule": "H04",
+   "why": "H04: The affected assets and what depends on them are listed before any change of the measure."
+  },
+  {
+   "from": "inventory@M1037",
+   "to": "apply-pilot@M1037",
+   "kind": "lifecycle",
+   "rule": "H04",
+   "why": "H04: The affected assets and what depends on them are listed before any change of the measure."
+  },
+  {
+   "from": "inventory@M1038",
+   "to": "apply-pilot@M1038",
+   "kind": "lifecycle",
+   "rule": "H04",
+   "why": "H04: The affected assets and what depends on them are listed before any change of the measure."
+  },
+  {
+   "from": "inventory@M1040",
+   "to": "apply-pilot@M1040",
+   "kind": "lifecycle",
+   "rule": "H04",
+   "why": "H04: The affected assets and what depends on them are listed before any change of the measure."
+  },
+  {
+   "from": "inventory@M1053",
+   "to": "apply-pilot@M1053",
+   "kind": "lifecycle",
+   "rule": "H04",
+   "why": "H04: The affected assets and what depends on them are listed before any change of the measure."
+  },
+  {
+   "from": "lockout-check@M1018",
+   "to": "apply-pilot@M1018",
+   "kind": "lifecycle",
+   "rule": "H07",
+   "why": "H07: A measure that can lock people out has its lock-out check before its pilot."
+  },
+  {
+   "from": "lockout-check@M1026",
+   "to": "apply-pilot@M1026",
+   "kind": "lifecycle",
+   "rule": "H07",
+   "why": "H07: A measure that can lock people out has its lock-out check before its pilot."
+  },
+  {
+   "from": "lockout-check@M1027",
+   "to": "apply-pilot@M1027",
+   "kind": "lifecycle",
+   "rule": "H07",
+   "why": "H07: A measure that can lock people out has its lock-out check before its pilot."
+  },
+  {
+   "from": "lockout-check@M1035",
+   "to": "apply-pilot@M1035",
+   "kind": "lifecycle",
+   "rule": "H07",
+   "why": "H07: A measure that can lock people out has its lock-out check before its pilot."
+  },
+  {
+   "from": "lockout-check@M1037",
+   "to": "apply-pilot@M1037",
+   "kind": "lifecycle",
+   "rule": "H07",
+   "why": "H07: A measure that can lock people out has its lock-out check before its pilot."
+  },
+  {
+   "from": "lockout-check@M1038",
+   "to": "apply-pilot@M1038",
+   "kind": "lifecycle",
+   "rule": "H07",
+   "why": "H07: A measure that can lock people out has its lock-out check before its pilot."
+  },
+  {
+   "from": "lockout-check@M1040",
+   "to": "apply-pilot@M1040",
+   "kind": "lifecycle",
+   "rule": "H07",
+   "why": "H07: A measure that can lock people out has its lock-out check before its pilot."
+  },
+  {
+   "from": "lockout-check@M1053",
+   "to": "apply-pilot@M1053",
+   "kind": "lifecycle",
+   "rule": "H07",
+   "why": "H07: A measure that can lock people out has its lock-out check before its pilot."
+  },
+  {
+   "from": "notify-affected@M1018",
+   "to": "apply-pilot@M1018",
+   "kind": "lifecycle",
+   "rule": "H06",
+   "why": "H06: Those who lose something are told and a window is agreed before the pilot."
+  },
+  {
+   "from": "notify-affected@M1026",
+   "to": "apply-pilot@M1026",
+   "kind": "lifecycle",
+   "rule": "H06",
+   "why": "H06: Those who lose something are told and a window is agreed before the pilot."
+  },
+  {
+   "from": "notify-affected@M1027",
+   "to": "apply-pilot@M1027",
+   "kind": "lifecycle",
+   "rule": "H06",
+   "why": "H06: Those who lose something are told and a window is agreed before the pilot."
+  },
+  {
+   "from": "notify-affected@M1035",
+   "to": "apply-pilot@M1035",
+   "kind": "lifecycle",
+   "rule": "H06",
+   "why": "H06: Those who lose something are told and a window is agreed before the pilot."
+  },
+  {
+   "from": "notify-affected@M1037",
+   "to": "apply-pilot@M1037",
+   "kind": "lifecycle",
+   "rule": "H06",
+   "why": "H06: Those who lose something are told and a window is agreed before the pilot."
+  },
+  {
+   "from": "notify-affected@M1038",
+   "to": "apply-pilot@M1038",
+   "kind": "lifecycle",
+   "rule": "H06",
+   "why": "H06: Those who lose something are told and a window is agreed before the pilot."
+  },
+  {
+   "from": "notify-affected@M1040",
+   "to": "apply-pilot@M1040",
+   "kind": "lifecycle",
+   "rule": "H06",
+   "why": "H06: Those who lose something are told and a window is agreed before the pilot."
+  },
+  {
+   "from": "notify-affected@M1053",
+   "to": "apply-pilot@M1053",
+   "kind": "lifecycle",
+   "rule": "H06",
+   "why": "H06: Those who lose something are told and a window is agreed before the pilot."
+  },
+  {
+   "from": "record-baseline@M1018",
+   "to": "apply-pilot@M1018",
+   "kind": "lifecycle",
+   "rule": "H05",
+   "why": "H05: The present state is recorded before the first change of the measure."
+  },
+  {
+   "from": "record-baseline@M1026",
+   "to": "apply-pilot@M1026",
+   "kind": "lifecycle",
+   "rule": "H05",
+   "why": "H05: The present state is recorded before the first change of the measure."
+  },
+  {
+   "from": "record-baseline@M1027",
+   "to": "apply-pilot@M1027",
+   "kind": "lifecycle",
+   "rule": "H05",
+   "why": "H05: The present state is recorded before the first change of the measure."
+  },
+  {
+   "from": "record-baseline@M1035",
+   "to": "apply-pilot@M1035",
+   "kind": "lifecycle",
+   "rule": "H05",
+   "why": "H05: The present state is recorded before the first change of the measure."
+  },
+  {
+   "from": "record-baseline@M1037",
+   "to": "apply-pilot@M1037",
+   "kind": "lifecycle",
+   "rule": "H05",
+   "why": "H05: The present state is recorded before the first change of the measure."
+  },
+  {
+   "from": "record-baseline@M1038",
+   "to": "apply-pilot@M1038",
+   "kind": "lifecycle",
+   "rule": "H05",
+   "why": "H05: The present state is recorded before the first change of the measure."
+  },
+  {
+   "from": "record-baseline@M1040",
+   "to": "apply-pilot@M1040",
+   "kind": "lifecycle",
+   "rule": "H05",
+   "why": "H05: The present state is recorded before the first change of the measure."
+  },
+  {
+   "from": "record-baseline@M1053",
+   "to": "apply-pilot@M1053",
+   "kind": "lifecycle",
+   "rule": "H05",
+   "why": "H05: The present state is recorded before the first change of the measure."
+  },
+  {
+   "from": "record-measure@M1018",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "record-measure@M1026",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "record-measure@M1027",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "record-measure@M1035",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "record-measure@M1037",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "record-measure@M1038",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "record-measure@M1040",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "record-measure@M1053",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "record-owner@disable-account@user:adm.vega",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "record-owner@isolate-host@device:192.0.2.77",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "record-owner@isolate-host@device:bk-03",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "record-owner@isolate-host@device:fs-11",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "record-owner@isolate-host@device:ws-0310",
+   "to": "hand-over@plan",
+   "kind": "rule",
+   "rule": "H22",
+   "why": "H22: The hand-over step follows every verification, every record step and every decision on a temporary measure."
+  },
+  {
+   "from": "verify-adopt@disable-account@user:adm.vega",
+   "to": "record-owner@disable-account@user:adm.vega",
+   "kind": "lifecycle",
+   "rule": "H19",
+   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
+  },
+  {
+   "from": "verify-adopt@isolate-host@device:192.0.2.77",
+   "to": "record-owner@isolate-host@device:192.0.2.77",
+   "kind": "lifecycle",
+   "rule": "H19",
+   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
+  },
+  {
+   "from": "verify-adopt@isolate-host@device:bk-03",
+   "to": "record-owner@isolate-host@device:bk-03",
+   "kind": "lifecycle",
+   "rule": "H19",
+   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
+  },
+  {
+   "from": "verify-adopt@isolate-host@device:fs-11",
+   "to": "record-owner@isolate-host@device:fs-11",
+   "kind": "lifecycle",
+   "rule": "H19",
+   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
+  },
+  {
+   "from": "verify-adopt@isolate-host@device:ws-0310",
+   "to": "record-owner@isolate-host@device:ws-0310",
+   "kind": "lifecycle",
+   "rule": "H19",
+   "why": "H19: A temporary measure made permanent is recorded with an owner and a review date."
+  },
+  {
+   "from": "verify-pilot@M1018",
+   "to": "decision:rollout:M1018",
+   "kind": "rule",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "verify-pilot@M1026",
+   "to": "decision:rollout:M1026",
+   "kind": "rule",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "verify-pilot@M1027",
+   "to": "decision:rollout:M1027",
+   "kind": "rule",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "verify-pilot@M1035",
+   "to": "decision:rollout:M1035",
+   "kind": "rule",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "verify-pilot@M1037",
+   "to": "decision:rollout:M1037",
+   "kind": "rule",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "verify-pilot@M1038",
+   "to": "decision:rollout:M1038",
+   "kind": "rule",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "verify-pilot@M1040",
+   "to": "decision:rollout:M1040",
+   "kind": "rule",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "verify-pilot@M1053",
+   "to": "decision:rollout:M1053",
+   "kind": "rule",
+   "rule": "H08",
+   "why": "H08: The rollout waits for the verification of the pilot."
+  },
+  {
+   "from": "verify-rollout@M1018",
+   "to": "lockout-check@M1026",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1018",
+   "to": "notify-affected@M1026",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1018",
+   "to": "record-baseline@M1026",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1018",
+   "to": "record-measure@M1018",
+   "kind": "lifecycle",
+   "rule": "H12",
+   "why": "H12: A verified measure is recorded with an owner and a review date after its final verification."
+  },
+  {
+   "from": "verify-rollout@M1026",
+   "to": "lockout-check@M1027",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1026",
+   "to": "notify-affected@M1027",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1026",
+   "to": "record-baseline@M1027",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1026",
+   "to": "record-measure@M1026",
+   "kind": "lifecycle",
+   "rule": "H12",
+   "why": "H12: A verified measure is recorded with an owner and a review date after its final verification."
+  },
+  {
+   "from": "verify-rollout@M1027",
+   "to": "lockout-check@M1035",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1027",
+   "to": "notify-affected@M1035",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1027",
+   "to": "record-baseline@M1035",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1027",
+   "to": "record-measure@M1027",
+   "kind": "lifecycle",
+   "rule": "H12",
+   "why": "H12: A verified measure is recorded with an owner and a review date after its final verification."
+  },
+  {
+   "from": "verify-rollout@M1035",
+   "to": "lockout-check@M1037",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1035",
+   "to": "notify-affected@M1037",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1035",
+   "to": "record-baseline@M1037",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1035",
+   "to": "record-measure@M1035",
+   "kind": "lifecycle",
+   "rule": "H12",
+   "why": "H12: A verified measure is recorded with an owner and a review date after its final verification."
+  },
+  {
+   "from": "verify-rollout@M1037",
+   "to": "lockout-check@M1038",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1037",
+   "to": "lockout-check@M1040",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1037",
+   "to": "notify-affected@M1038",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1037",
+   "to": "notify-affected@M1040",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1037",
+   "to": "record-baseline@M1038",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1037",
+   "to": "record-baseline@M1040",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1037",
+   "to": "record-measure@M1037",
+   "kind": "lifecycle",
+   "rule": "H12",
+   "why": "H12: A verified measure is recorded with an owner and a review date after its final verification."
+  },
+  {
+   "from": "verify-rollout@M1038",
+   "to": "lockout-check@M1053",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1038",
+   "to": "notify-affected@M1053",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1038",
+   "to": "record-baseline@M1053",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1038",
+   "to": "record-measure@M1038",
+   "kind": "lifecycle",
+   "rule": "H12",
+   "why": "H12: A verified measure is recorded with an owner and a review date after its final verification."
+  },
+  {
+   "from": "verify-rollout@M1040",
+   "to": "lockout-check@M1053",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1040",
+   "to": "notify-affected@M1053",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1040",
+   "to": "record-baseline@M1053",
+   "kind": "rule",
+   "rule": "H11",
+   "why": "H11: Two lock-out measures with overlapping scopes are never in change at once: the later pilot waits for the earlier final verification."
+  },
+  {
+   "from": "verify-rollout@M1040",
+   "to": "record-measure@M1040",
+   "kind": "lifecycle",
+   "rule": "H12",
+   "why": "H12: A verified measure is recorded with an owner and a review date after its final verification."
+  },
+  {
+   "from": "verify-rollout@M1053",
+   "to": "record-measure@M1053",
+   "kind": "lifecycle",
+   "rule": "H12",
+   "why": "H12: A verified measure is recorded with an owner and a review date after its final verification."
+  }
+ ],
+ "handover": {
+  "assess": [
+   {
+    "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+    "subject": "M1018",
+    "after_step": "verify-rollout@M1018"
+   },
+   {
+    "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+    "subject": "M1026",
+    "after_step": "verify-rollout@M1026"
+   },
+   {
+    "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+    "subject": "M1027",
+    "after_step": "verify-rollout@M1027"
+   },
+   {
+    "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+    "subject": "M1035",
+    "after_step": "verify-rollout@M1035"
+   },
+   {
+    "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+    "subject": "M1037",
+    "after_step": "verify-rollout@M1037"
+   },
+   {
+    "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+    "subject": "M1038",
+    "after_step": "verify-rollout@M1038"
+   },
+   {
+    "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+    "subject": "M1040",
+    "after_step": "verify-rollout@M1040"
+   },
+   {
+    "claim": "The measure holds on everything in its scope, and what it was to stop is stopped.",
+    "subject": "M1053",
+    "after_step": "verify-rollout@M1053"
+   }
+  ],
+  "clear": [
+   {
+    "clear_step": "disable-account@user:adm.vega",
+    "clear_lifts": true,
+    "clear_lift": "enable-account@user:adm.vega",
+    "wait_for": [
+     "verify-rollout@M1018",
+     "verify-rollout@M1026",
+     "verify-rollout@M1027",
+     "verify-rollout@M1035",
+     "verify-rollout@M1037",
+     "verify-rollout@M1038",
+     "verify-rollout@M1053"
+    ]
+   },
+   {
+    "clear_step": "isolate-host@device:192.0.2.77",
+    "clear_lifts": true,
+    "clear_lift": "lift-isolation@device:192.0.2.77",
+    "wait_for": []
+   },
+   {
+    "clear_step": "isolate-host@device:bk-03",
+    "clear_lifts": true,
+    "clear_lift": "lift-isolation@device:bk-03",
+    "wait_for": [
+     "verify-rollout@M1018",
+     "verify-rollout@M1038",
+     "verify-rollout@M1053"
+    ]
+   },
+   {
+    "clear_step": "isolate-host@device:fs-11",
+    "clear_lifts": true,
+    "clear_lift": "lift-isolation@device:fs-11",
+    "wait_for": [
+     "verify-rollout@M1026",
+     "verify-rollout@M1027",
+     "verify-rollout@M1035",
+     "verify-rollout@M1037",
+     "verify-rollout@M1040",
+     "verify-rollout@M1053"
+    ]
+   },
+   {
+    "clear_step": "isolate-host@device:ws-0310",
+    "clear_lifts": true,
+    "clear_lift": "lift-isolation@device:ws-0310",
+    "wait_for": []
+   }
+  ],
+  "hunt": [],
+  "hardening_handback": {
+   "clear_plan_sha256": "b9f80bb2c3557a866989143f2e2316a432830197a574319d10dc15711db7e4ad",
+   "rows": [
+    "disable-account@user:adm.vega",
+    "isolate-host@device:bk-03",
+    "isolate-host@device:fs-11"
+   ],
+   "clear_must": "CLEAR holds the lift of each listed step until every name in its wait_for is recorded done; a name it cannot read, or a list it cannot hold whole, still holds the lift",
+   "executor_carries": "The executor shows the incident lead, before the hold decision is answered, which names of wait_for are recorded done in HARDEN's ledger; the plan carries no answer and no state"
+  }
+ },
+ "if_confirmed": [],
+ "incomplete": [],
+ "input": {
+  "clear_plan_sha256": "b9f80bb2c3557a866989143f2e2316a432830197a574319d10dc15711db7e4ad",
+  "clear_plan_hash_ok": true,
+  "clear_version": "0.1.0",
+  "record_id": "INC-0046",
+  "record_sha256": "a9bb5587b7326b0741968595d2983fdbc0d69710a1749ec20f4f31fb9627ed24",
+  "record_confirmed": false,
+  "attack_version": "20.1",
+  "severity": "LOW",
+  "return_to_hunt": false,
+  "clear_incomplete": 0,
+  "as_of": "2026-12-07",
+  "clear_as_of": null
+ },
+ "library": "harden",
+ "measures": [
+  {
+   "mitigation": "M1018",
+   "name": "User Account Management",
+   "classes": [
+    "auth-path"
+   ],
+   "status": "skeleton",
+   "techniques": [
+    "T1490"
+   ],
+   "where": [
+    "dataset:recovery-copies",
+    "device:bk-03",
+    "user:adm.vega"
+   ],
+   "weakness": "The account that was taken could delete recovery copies.",
+   "findings": [
+    "f10",
+    "f8"
+   ],
+   "steps": [
+    "apply-pilot@M1018",
+    "apply-rollout@M1018",
+    "inventory@M1018",
+    "lockout-check@M1018",
+    "notify-affected@M1018",
+    "record-baseline@M1018",
+    "record-measure@M1018",
+    "verify-pilot@M1018",
+    "verify-rollout@M1018"
+   ],
+   "ref": {
+    "library": "harden",
+    "id": "M1018",
+    "item_sha256": "aaca2b4e9bd465d755b54d192fd5cf2ea7956b1cdff9e7cd9d8ac74362ef6287"
+   }
+  },
+  {
+   "mitigation": "M1026",
+   "name": "Privileged Account Management",
+   "classes": [
+    "auth-path"
+   ],
+   "status": "skeleton",
+   "techniques": [
+    "T1021.002"
+   ],
+   "where": [
+    "device:fs-11",
+    "user:adm.vega"
+   ],
+   "weakness": "An administrative account opened a share from a workstation.",
+   "findings": [
+    "f3"
+   ],
+   "steps": [
+    "apply-pilot@M1026",
+    "apply-rollout@M1026",
+    "inventory@M1026",
+    "lockout-check@M1026",
+    "notify-affected@M1026",
+    "record-baseline@M1026",
+    "record-measure@M1026",
+    "verify-pilot@M1026",
+    "verify-rollout@M1026"
+   ],
+   "ref": {
+    "library": "harden",
+    "id": "M1026",
+    "item_sha256": "bc82efbef6bb3d84cc881507bb3df75a130d509e9cd9fded6568bf7929d09e13"
+   }
+  },
+  {
+   "mitigation": "M1027",
+   "name": "Password Policies",
+   "classes": [
+    "auth-path"
+   ],
+   "status": "skeleton",
+   "techniques": [
+    "T1021.002"
+   ],
+   "where": [
+    "device:fs-11",
+    "user:adm.vega"
+   ],
+   "weakness": "One password opened administrative shares on several machines.",
+   "findings": [
+    "f3"
+   ],
+   "steps": [
+    "apply-pilot@M1027",
+    "apply-rollout@M1027",
+    "inventory@M1027",
+    "lockout-check@M1027",
+    "notify-affected@M1027",
+    "record-baseline@M1027",
+    "record-measure@M1027",
+    "verify-pilot@M1027",
+    "verify-rollout@M1027"
+   ],
+   "ref": {
+    "library": "harden",
+    "id": "M1027",
+    "item_sha256": "e52cb5f622b72afe79034ccfb3b58e3c34be744ad36b2f27d880971f0ebb0a87"
+   }
+  },
+  {
+   "mitigation": "M1035",
+   "name": "Limit Access to Resource Over Network",
+   "classes": [
+    "network-path"
+   ],
+   "status": "skeleton",
+   "techniques": [
+    "T1021.002"
+   ],
+   "where": [
+    "device:fs-11",
+    "user:adm.vega"
+   ],
+   "weakness": "File sharing was reachable from machines that never need it.",
+   "findings": [
+    "f3"
+   ],
+   "steps": [
+    "apply-pilot@M1035",
+    "apply-rollout@M1035",
+    "inventory@M1035",
+    "lockout-check@M1035",
+    "notify-affected@M1035",
+    "record-baseline@M1035",
+    "record-measure@M1035",
+    "verify-pilot@M1035",
+    "verify-rollout@M1035"
+   ],
+   "ref": {
+    "library": "harden",
+    "id": "M1035",
+    "item_sha256": "f4235ce2df51ffb1c02521240a56c74f097d6aa8b0b6faa85e6fe7c616e6977f"
+   }
+  },
+  {
+   "mitigation": "M1037",
+   "name": "Filter Network Traffic",
+   "classes": [
+    "network-path"
+   ],
+   "status": "skeleton",
+   "techniques": [
+    "T1021.002"
+   ],
+   "where": [
+    "device:fs-11",
+    "user:adm.vega"
+   ],
+   "weakness": "The network let a workstation reach the file server's shares.",
+   "findings": [
+    "f3"
+   ],
+   "steps": [
+    "apply-pilot@M1037",
+    "apply-rollout@M1037",
+    "inventory@M1037",
+    "lockout-check@M1037",
+    "notify-affected@M1037",
+    "record-baseline@M1037",
+    "record-measure@M1037",
+    "verify-pilot@M1037",
+    "verify-rollout@M1037"
+   ],
+   "ref": {
+    "library": "harden",
+    "id": "M1037",
+    "item_sha256": "b309ad2892990028cf3a3f1636c5f588116f99d3a7921bfad3a5018b7b0e3eaa"
+   }
+  },
+  {
+   "mitigation": "M1038",
+   "name": "Execution Prevention",
+   "classes": [
+    "execution-control"
+   ],
+   "status": "skeleton",
+   "techniques": [
+    "T1490"
+   ],
+   "where": [
+    "dataset:recovery-copies",
+    "device:bk-03",
+    "user:adm.vega"
+   ],
+   "weakness": "The tool that deletes recovery copies could be run by anyone with administrator rights.",
+   "findings": [
+    "f10",
+    "f8"
+   ],
+   "steps": [
+    "apply-pilot@M1038",
+    "apply-rollout@M1038",
+    "inventory@M1038",
+    "lockout-check@M1038",
+    "notify-affected@M1038",
+    "record-baseline@M1038",
+    "record-measure@M1038",
+    "verify-pilot@M1038",
+    "verify-rollout@M1038"
+   ],
+   "ref": {
+    "library": "harden",
+    "id": "M1038",
+    "item_sha256": "5f3907a349d3b0c93280686ff18a1837ae94a78d6a9c49cf98c269ae5fccc7c9"
+   }
+  },
+  {
+   "mitigation": "M1040",
+   "name": "Behavior Prevention on Endpoint",
+   "classes": [
+    "execution-control"
+   ],
+   "status": "skeleton",
+   "techniques": [
+    "T1486"
+   ],
+   "where": [
+    "dataset:finance",
+    "device:fs-11"
+   ],
+   "weakness": "The program that encrypts was not stopped as it ran.",
+   "findings": [
+    "f1",
+    "f2"
+   ],
+   "steps": [
+    "apply-pilot@M1040",
+    "apply-rollout@M1040",
+    "inventory@M1040",
+    "lockout-check@M1040",
+    "notify-affected@M1040",
+    "record-baseline@M1040",
+    "record-measure@M1040",
+    "verify-pilot@M1040",
+    "verify-rollout@M1040"
+   ],
+   "ref": {
+    "library": "harden",
+    "id": "M1040",
+    "item_sha256": "facd9c08146af264750c21adcc60c5cb91ed2bba9f1fe9a3f84b4a5b416dfa06"
+   }
+  },
+  {
+   "mitigation": "M1053",
+   "name": "Data Backup",
+   "classes": [
+    "data-protection"
+   ],
+   "status": "skeleton",
+   "techniques": [
+    "T1486",
+    "T1490"
+   ],
+   "where": [
+    "dataset:finance",
+    "dataset:recovery-copies",
+    "device:bk-03",
+    "device:fs-11",
+    "user:adm.vega"
+   ],
+   "weakness": "Recovery copies were reachable by the account that was taken. The copies of the data could be reached and deleted by the account that was taken.",
+   "findings": [
+    "f1",
+    "f10",
+    "f2",
+    "f8"
+   ],
+   "steps": [
+    "apply-pilot@M1053",
+    "apply-rollout@M1053",
+    "inventory@M1053",
+    "lockout-check@M1053",
+    "notify-affected@M1053",
+    "record-baseline@M1053",
+    "record-measure@M1053",
+    "verify-pilot@M1053",
+    "verify-rollout@M1053"
+   ],
+   "ref": {
+    "library": "harden",
+    "id": "M1053",
+    "item_sha256": "68ec4456fd8eb1e6a2b7359d9619db1085490c892363cda6fd45349a14ffa225"
+   }
+  }
+ ],
+ "min_status": "drafted",
+ "normalize": [
+  {
+   "subject": "disable-account@user:adm.vega",
+   "clear_step": "disable-account@user:adm.vega",
+   "action": "disable-account",
+   "target": "user:adm.vega",
+   "title": "Disable the account",
+   "state": "assumed-in-force",
+   "owner": "identity-admin",
+   "due": "2026-12-21",
+   "due_start": "2026-12-07",
+   "due_in_days": 14,
+   "period_why": "14 days: the rules' default, NIST SP 800-61r3: a temporary workaround removed within two weeks",
+   "overdue": false,
+   "clear_lifts": true,
+   "clear_lift": "enable-account@user:adm.vega",
+   "decision": "decision:normalize:disable-account@user:adm.vega",
+   "candidates": [
+    "M1018",
+    "M1026",
+    "M1027",
+    "M1035",
+    "M1037",
+    "M1038",
+    "M1053"
+   ],
+   "breaks": "Its user, and anything that runs as this account, cannot sign in.",
+   "rollback": "Enable the account again.",
+   "labels_defaulted": []
+  },
+  {
+   "subject": "isolate-host@device:192.0.2.77",
+   "clear_step": "isolate-host@device:192.0.2.77",
+   "action": "isolate-host",
+   "target": "device:192.0.2.77",
+   "title": "Isolate the device from the network",
+   "state": "assumed-in-force",
+   "owner": "system-owner",
+   "due": "2026-12-14",
+   "due_start": "2026-12-07",
+   "due_in_days": 7,
+   "period_why": "7 days: emergency workaround, NIST RS.MI.N1: isolate-host stands shorter than the default, as it is the more dangerous to forget",
+   "overdue": false,
+   "clear_lifts": true,
+   "clear_lift": "lift-isolation@device:192.0.2.77",
+   "decision": "decision:normalize:isolate-host@device:192.0.2.77",
+   "candidates": [],
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "rollback": "Reconnect the device.",
+   "labels_defaulted": []
+  },
+  {
+   "subject": "isolate-host@device:bk-03",
+   "clear_step": "isolate-host@device:bk-03",
+   "action": "isolate-host",
+   "target": "device:bk-03",
+   "title": "Isolate the device from the network",
+   "state": "assumed-in-force",
+   "owner": "system-owner",
+   "due": "2026-12-14",
+   "due_start": "2026-12-07",
+   "due_in_days": 7,
+   "period_why": "7 days: emergency workaround, NIST RS.MI.N1: isolate-host stands shorter than the default, as it is the more dangerous to forget",
+   "overdue": false,
+   "clear_lifts": true,
+   "clear_lift": "lift-isolation@device:bk-03",
+   "decision": "decision:normalize:isolate-host@device:bk-03",
+   "candidates": [
+    "M1018",
+    "M1038",
+    "M1053"
+   ],
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "rollback": "Reconnect the device.",
+   "labels_defaulted": []
+  },
+  {
+   "subject": "isolate-host@device:fs-11",
+   "clear_step": "isolate-host@device:fs-11",
+   "action": "isolate-host",
+   "target": "device:fs-11",
+   "title": "Isolate the device from the network",
+   "state": "assumed-in-force",
+   "owner": "system-owner",
+   "due": "2026-12-14",
+   "due_start": "2026-12-07",
+   "due_in_days": 7,
+   "period_why": "7 days: emergency workaround, NIST RS.MI.N1: isolate-host stands shorter than the default, as it is the more dangerous to forget",
+   "overdue": false,
+   "clear_lifts": true,
+   "clear_lift": "lift-isolation@device:fs-11",
+   "decision": "decision:normalize:isolate-host@device:fs-11",
+   "candidates": [
+    "M1026",
+    "M1027",
+    "M1035",
+    "M1037",
+    "M1040",
+    "M1053"
+   ],
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "rollback": "Reconnect the device.",
+   "labels_defaulted": []
+  },
+  {
+   "subject": "isolate-host@device:ws-0310",
+   "clear_step": "isolate-host@device:ws-0310",
+   "action": "isolate-host",
+   "target": "device:ws-0310",
+   "title": "Isolate the device from the network",
+   "state": "assumed-in-force",
+   "owner": "system-owner",
+   "due": "2026-12-14",
+   "due_start": "2026-12-07",
+   "due_in_days": 7,
+   "period_why": "7 days: emergency workaround, NIST RS.MI.N1: isolate-host stands shorter than the default, as it is the more dangerous to forget",
+   "overdue": false,
+   "clear_lifts": true,
+   "clear_lift": "lift-isolation@device:ws-0310",
+   "decision": "decision:normalize:isolate-host@device:ws-0310",
+   "candidates": [],
+   "breaks": "Everyone and everything that uses the device loses it until the isolation is lifted.",
+   "rollback": "Reconnect the device.",
+   "labels_defaulted": []
+  }
+ ],
+ "not_planned": [],
+ "rules_sha256": "9132e75905bc6e1251d65c3047f265ac2b03e7be0c724421eaf9790c1525fa84",
+ "schema": "harden-plan/1",
+ "sha256": "f20bfd802f5783c72b9de34e6b1595e8902bac434ea8ed858dbb8b438ef67deb",
+ "standing": {
+  "weakest": "skeleton",
+  "counts": {
+   "skeleton": 8
+  },
+  "rules": "drafted"
+ },
+ "steps": [
+  {
+   "id": "inventory@M1018",
+   "action": "inventory",
+   "subject": "M1018",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 0,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [],
+   "only_if": null,
+   "title": "Inventory: User Account Management",
+   "do": "List the assets the measure touches and what depends on them, so that nothing is changed that nobody listed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected asset and its dependants are on the list, and the system owner has read it.",
+    "assess": null
+   },
+   "because": [],
+   "status": "skeleton",
+   "classes": [
+    "inventory"
+   ]
+  },
+  {
+   "id": "inventory@M1026",
+   "action": "inventory",
+   "subject": "M1026",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 0,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [],
+   "only_if": null,
+   "title": "Inventory: Privileged Account Management",
+   "do": "List the assets the measure touches and what depends on them, so that nothing is changed that nobody listed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected asset and its dependants are on the list, and the system owner has read it.",
+    "assess": null
+   },
+   "because": [],
+   "status": "skeleton",
+   "classes": [
+    "inventory"
+   ]
+  },
+  {
+   "id": "inventory@M1027",
+   "action": "inventory",
+   "subject": "M1027",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 0,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [],
+   "only_if": null,
+   "title": "Inventory: Password Policies",
+   "do": "List the assets the measure touches and what depends on them, so that nothing is changed that nobody listed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected asset and its dependants are on the list, and the system owner has read it.",
+    "assess": null
+   },
+   "because": [],
+   "status": "skeleton",
+   "classes": [
+    "inventory"
+   ]
+  },
+  {
+   "id": "inventory@M1035",
+   "action": "inventory",
+   "subject": "M1035",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 0,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [],
+   "only_if": null,
+   "title": "Inventory: Limit Access to Resource Over Network",
+   "do": "List the assets the measure touches and what depends on them, so that nothing is changed that nobody listed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected asset and its dependants are on the list, and the system owner has read it.",
+    "assess": null
+   },
+   "because": [],
+   "status": "skeleton",
+   "classes": [
+    "inventory"
+   ]
+  },
+  {
+   "id": "inventory@M1037",
+   "action": "inventory",
+   "subject": "M1037",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 0,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [],
+   "only_if": null,
+   "title": "Inventory: Filter Network Traffic",
+   "do": "List the assets the measure touches and what depends on them, so that nothing is changed that nobody listed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected asset and its dependants are on the list, and the system owner has read it.",
+    "assess": null
+   },
+   "because": [],
+   "status": "skeleton",
+   "classes": [
+    "inventory"
+   ]
+  },
+  {
+   "id": "inventory@M1038",
+   "action": "inventory",
+   "subject": "M1038",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 0,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [],
+   "only_if": null,
+   "title": "Inventory: Execution Prevention",
+   "do": "List the assets the measure touches and what depends on them, so that nothing is changed that nobody listed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected asset and its dependants are on the list, and the system owner has read it.",
+    "assess": null
+   },
+   "because": [],
+   "status": "skeleton",
+   "classes": [
+    "inventory"
+   ]
+  },
+  {
+   "id": "inventory@M1040",
+   "action": "inventory",
+   "subject": "M1040",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 0,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [],
+   "only_if": null,
+   "title": "Inventory: Behavior Prevention on Endpoint",
+   "do": "List the assets the measure touches and what depends on them, so that nothing is changed that nobody listed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected asset and its dependants are on the list, and the system owner has read it.",
+    "assess": null
+   },
+   "because": [],
+   "status": "skeleton",
+   "classes": [
+    "inventory"
+   ]
+  },
+  {
+   "id": "inventory@M1053",
+   "action": "inventory",
+   "subject": "M1053",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 0,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [],
+   "only_if": null,
+   "title": "Inventory: Data Backup",
+   "do": "List the assets the measure touches and what depends on them, so that nothing is changed that nobody listed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected asset and its dependants are on the list, and the system owner has read it.",
+    "assess": null
+   },
+   "because": [],
+   "status": "skeleton",
+   "classes": [
+    "inventory"
+   ]
+  },
+  {
+   "id": "lockout-check@M1018",
+   "action": "lockout-check",
+   "subject": "M1018",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 0,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [],
+   "only_if": null,
+   "title": "Lockout check: User Account Management",
+   "do": "Show that the emergency access of the administrators works on a path the change does not touch, before the change is made.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The emergency access signs in and reaches what the responders need, by a path outside the change.",
+    "assess": null
+   },
+   "because": [],
+   "status": "skeleton",
+   "classes": [
+    "lockout-check"
+   ]
+  },
+  {
+   "id": "notify-affected@M1018",
+   "action": "notify-affected",
+   "subject": "M1018",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 0,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [],
+   "only_if": null,
+   "title": "Notify affected: User Account Management",
+   "do": "Tell those who will lose something what changes and when, and agree a window with them.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected group has been told and the window is agreed in writing.",
+    "assess": null
+   },
+   "because": [],
+   "status": "skeleton",
+   "classes": [
+    "notice"
+   ]
+  },
+  {
+   "id": "record-baseline@M1018",
+   "action": "record-baseline",
+   "subject": "M1018",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 0,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [],
+   "only_if": null,
+   "title": "Record baseline: User Account Management",
+   "do": "Record the present state of what the measure will change, so that there is something to return to and something to compare with.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The recorded state is kept where the people who carry out the rollback can reach it.",
+    "assess": null
+   },
+   "because": [],
+   "status": "skeleton",
+   "classes": [
+    "baseline"
+   ]
+  },
+  {
+   "id": "confirm-in-force@disable-account@user:adm.vega",
+   "action": "confirm-in-force",
+   "subject": "disable-account@user:adm.vega",
+   "kind": "normalize",
+   "phase": "normalize",
+   "wave": 1,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "decision:input"
+   ],
+   "only_if": null,
+   "title": "Confirm in force",
+   "do": "Look at whether the temporary measure of the response is still in force, and say what it is holding back.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "What is seen is written down: in force, not in force, or not known.",
+    "assess": null
+   },
+   "because": [
+    "H14"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "look"
+   ]
+  },
+  {
+   "id": "confirm-in-force@isolate-host@device:192.0.2.77",
+   "action": "confirm-in-force",
+   "subject": "isolate-host@device:192.0.2.77",
+   "kind": "normalize",
+   "phase": "normalize",
+   "wave": 1,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "decision:input"
+   ],
+   "only_if": null,
+   "title": "Confirm in force",
+   "do": "Look at whether the temporary measure of the response is still in force, and say what it is holding back.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "What is seen is written down: in force, not in force, or not known.",
+    "assess": null
+   },
+   "because": [
+    "H14"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "look"
+   ]
+  },
+  {
+   "id": "confirm-in-force@isolate-host@device:bk-03",
+   "action": "confirm-in-force",
+   "subject": "isolate-host@device:bk-03",
+   "kind": "normalize",
+   "phase": "normalize",
+   "wave": 1,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "decision:input"
+   ],
+   "only_if": null,
+   "title": "Confirm in force",
+   "do": "Look at whether the temporary measure of the response is still in force, and say what it is holding back.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "What is seen is written down: in force, not in force, or not known.",
+    "assess": null
+   },
+   "because": [
+    "H14"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "look"
+   ]
+  },
+  {
+   "id": "confirm-in-force@isolate-host@device:fs-11",
+   "action": "confirm-in-force",
+   "subject": "isolate-host@device:fs-11",
+   "kind": "normalize",
+   "phase": "normalize",
+   "wave": 1,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "decision:input"
+   ],
+   "only_if": null,
+   "title": "Confirm in force",
+   "do": "Look at whether the temporary measure of the response is still in force, and say what it is holding back.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "What is seen is written down: in force, not in force, or not known.",
+    "assess": null
+   },
+   "because": [
+    "H14"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "look"
+   ]
+  },
+  {
+   "id": "confirm-in-force@isolate-host@device:ws-0310",
+   "action": "confirm-in-force",
+   "subject": "isolate-host@device:ws-0310",
+   "kind": "normalize",
+   "phase": "normalize",
+   "wave": 1,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "decision:input"
+   ],
+   "only_if": null,
+   "title": "Confirm in force",
+   "do": "Look at whether the temporary measure of the response is still in force, and say what it is holding back.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "What is seen is written down: in force, not in force, or not known.",
+    "assess": null
+   },
+   "because": [
+    "H14"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "look"
+   ]
+  },
+  {
+   "id": "apply-pilot@M1018",
+   "action": "apply-pilot",
+   "subject": "M1018",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 2,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "identity-admin",
+   "second": "incident-lead",
+   "after": [
+    "decision:content:M1018",
+    "decision:irreversible:M1018",
+    "decision:scope",
+    "inventory@M1018",
+    "lockout-check@M1018",
+    "notify-affected@M1018",
+    "record-baseline@M1018"
+   ],
+   "only_if": null,
+   "title": "Apply pilot: User Account Management",
+   "do": "Make the change on the pilot group only, as the decision on its content said.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to the pilot group.",
+   "rollback": "Return the pilot group to the recorded state.",
+   "verify": {
+    "text": "The pilot group has the change and the group outside it is unchanged.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06",
+    "H07",
+    "H09"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "pilot"
+   ]
+  },
+  {
+   "id": "adopt@disable-account@user:adm.vega",
+   "action": "adopt",
+   "subject": "disable-account@user:adm.vega",
+   "kind": "normalize",
+   "phase": "normalize",
+   "wave": 3,
+   "action_effect": "changes",
+   "reversible": "partly",
+   "gate": "two-person",
+   "approver": "identity-admin",
+   "second": "incident-lead",
+   "after": [
+    "decision:normalize:disable-account@user:adm.vega",
+    "decision:scope"
+   ],
+   "only_if": {
+    "decision": "decision:normalize:disable-account@user:adm.vega",
+    "answers": [
+     "make-permanent"
+    ]
+   },
+   "title": "Adopt",
+   "do": "Make the temporary measure a permanent one with an owner, as the decision on it said.",
+   "how": null,
+   "breaks": "Nothing more than the temporary measure already did.",
+   "rollback": "Return it to a temporary measure with a date to decide again.",
+   "verify": {
+    "text": "The measure is written as a permanent one, and its owner has accepted it.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H19"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "adopt"
+   ]
+  },
+  {
+   "id": "adopt@isolate-host@device:192.0.2.77",
+   "action": "adopt",
+   "subject": "isolate-host@device:192.0.2.77",
+   "kind": "normalize",
+   "phase": "normalize",
+   "wave": 3,
+   "action_effect": "changes",
+   "reversible": "partly",
+   "gate": "two-person",
+   "approver": "system-owner",
+   "second": "incident-lead",
+   "after": [
+    "decision:normalize:isolate-host@device:192.0.2.77",
+    "decision:scope"
+   ],
+   "only_if": {
+    "decision": "decision:normalize:isolate-host@device:192.0.2.77",
+    "answers": [
+     "make-permanent"
+    ]
+   },
+   "title": "Adopt",
+   "do": "Make the temporary measure a permanent one with an owner, as the decision on it said.",
+   "how": null,
+   "breaks": "Nothing more than the temporary measure already did.",
+   "rollback": "Return it to a temporary measure with a date to decide again.",
+   "verify": {
+    "text": "The measure is written as a permanent one, and its owner has accepted it.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H19"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "adopt"
+   ]
+  },
+  {
+   "id": "adopt@isolate-host@device:bk-03",
+   "action": "adopt",
+   "subject": "isolate-host@device:bk-03",
+   "kind": "normalize",
+   "phase": "normalize",
+   "wave": 3,
+   "action_effect": "changes",
+   "reversible": "partly",
+   "gate": "two-person",
+   "approver": "system-owner",
+   "second": "incident-lead",
+   "after": [
+    "decision:normalize:isolate-host@device:bk-03",
+    "decision:scope"
+   ],
+   "only_if": {
+    "decision": "decision:normalize:isolate-host@device:bk-03",
+    "answers": [
+     "make-permanent"
+    ]
+   },
+   "title": "Adopt",
+   "do": "Make the temporary measure a permanent one with an owner, as the decision on it said.",
+   "how": null,
+   "breaks": "Nothing more than the temporary measure already did.",
+   "rollback": "Return it to a temporary measure with a date to decide again.",
+   "verify": {
+    "text": "The measure is written as a permanent one, and its owner has accepted it.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H19"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "adopt"
+   ]
+  },
+  {
+   "id": "adopt@isolate-host@device:fs-11",
+   "action": "adopt",
+   "subject": "isolate-host@device:fs-11",
+   "kind": "normalize",
+   "phase": "normalize",
+   "wave": 3,
+   "action_effect": "changes",
+   "reversible": "partly",
+   "gate": "two-person",
+   "approver": "system-owner",
+   "second": "incident-lead",
+   "after": [
+    "decision:normalize:isolate-host@device:fs-11",
+    "decision:scope"
+   ],
+   "only_if": {
+    "decision": "decision:normalize:isolate-host@device:fs-11",
+    "answers": [
+     "make-permanent"
+    ]
+   },
+   "title": "Adopt",
+   "do": "Make the temporary measure a permanent one with an owner, as the decision on it said.",
+   "how": null,
+   "breaks": "Nothing more than the temporary measure already did.",
+   "rollback": "Return it to a temporary measure with a date to decide again.",
+   "verify": {
+    "text": "The measure is written as a permanent one, and its owner has accepted it.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H19"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "adopt"
+   ]
+  },
+  {
+   "id": "adopt@isolate-host@device:ws-0310",
+   "action": "adopt",
+   "subject": "isolate-host@device:ws-0310",
+   "kind": "normalize",
+   "phase": "normalize",
+   "wave": 3,
+   "action_effect": "changes",
+   "reversible": "partly",
+   "gate": "two-person",
+   "approver": "system-owner",
+   "second": "incident-lead",
+   "after": [
+    "decision:normalize:isolate-host@device:ws-0310",
+    "decision:scope"
+   ],
+   "only_if": {
+    "decision": "decision:normalize:isolate-host@device:ws-0310",
+    "answers": [
+     "make-permanent"
+    ]
+   },
+   "title": "Adopt",
+   "do": "Make the temporary measure a permanent one with an owner, as the decision on it said.",
+   "how": null,
+   "breaks": "Nothing more than the temporary measure already did.",
+   "rollback": "Return it to a temporary measure with a date to decide again.",
+   "verify": {
+    "text": "The measure is written as a permanent one, and its owner has accepted it.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H19"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "adopt"
+   ]
+  },
+  {
+   "id": "verify-pilot@M1018",
+   "action": "verify-pilot",
+   "subject": "M1018",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 3,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "apply-pilot@M1018"
+   ],
+   "only_if": null,
+   "title": "Verify pilot: User Account Management",
+   "do": "Check that the pilot group has the change and that what the measure was to stop is stopped, and what it was to leave alone still works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds on the pilot group, and the people who depend on it can still do their work.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "verify-adopt@disable-account@user:adm.vega",
+   "action": "verify-adopt",
+   "subject": "disable-account@user:adm.vega",
+   "kind": "normalize",
+   "phase": "verify",
+   "wave": 4,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "adopt@disable-account@user:adm.vega"
+   ],
+   "only_if": {
+    "decision": "decision:normalize:disable-account@user:adm.vega",
+    "answers": [
+     "make-permanent"
+    ]
+   },
+   "title": "Verify adopt",
+   "do": "Check that the measure now stands as a permanent one, that its owner has accepted it, and that it still does what the temporary measure did.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The permanent measure is in force on its target, and its owner is named.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "verify-adopt@isolate-host@device:192.0.2.77",
+   "action": "verify-adopt",
+   "subject": "isolate-host@device:192.0.2.77",
+   "kind": "normalize",
+   "phase": "verify",
+   "wave": 4,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "adopt@isolate-host@device:192.0.2.77"
+   ],
+   "only_if": {
+    "decision": "decision:normalize:isolate-host@device:192.0.2.77",
+    "answers": [
+     "make-permanent"
+    ]
+   },
+   "title": "Verify adopt",
+   "do": "Check that the measure now stands as a permanent one, that its owner has accepted it, and that it still does what the temporary measure did.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The permanent measure is in force on its target, and its owner is named.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "verify-adopt@isolate-host@device:bk-03",
+   "action": "verify-adopt",
+   "subject": "isolate-host@device:bk-03",
+   "kind": "normalize",
+   "phase": "verify",
+   "wave": 4,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "adopt@isolate-host@device:bk-03"
+   ],
+   "only_if": {
+    "decision": "decision:normalize:isolate-host@device:bk-03",
+    "answers": [
+     "make-permanent"
+    ]
+   },
+   "title": "Verify adopt",
+   "do": "Check that the measure now stands as a permanent one, that its owner has accepted it, and that it still does what the temporary measure did.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The permanent measure is in force on its target, and its owner is named.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "verify-adopt@isolate-host@device:fs-11",
+   "action": "verify-adopt",
+   "subject": "isolate-host@device:fs-11",
+   "kind": "normalize",
+   "phase": "verify",
+   "wave": 4,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "adopt@isolate-host@device:fs-11"
+   ],
+   "only_if": {
+    "decision": "decision:normalize:isolate-host@device:fs-11",
+    "answers": [
+     "make-permanent"
+    ]
+   },
+   "title": "Verify adopt",
+   "do": "Check that the measure now stands as a permanent one, that its owner has accepted it, and that it still does what the temporary measure did.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The permanent measure is in force on its target, and its owner is named.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "verify-adopt@isolate-host@device:ws-0310",
+   "action": "verify-adopt",
+   "subject": "isolate-host@device:ws-0310",
+   "kind": "normalize",
+   "phase": "verify",
+   "wave": 4,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "adopt@isolate-host@device:ws-0310"
+   ],
+   "only_if": {
+    "decision": "decision:normalize:isolate-host@device:ws-0310",
+    "answers": [
+     "make-permanent"
+    ]
+   },
+   "title": "Verify adopt",
+   "do": "Check that the measure now stands as a permanent one, that its owner has accepted it, and that it still does what the temporary measure did.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The permanent measure is in force on its target, and its owner is named.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "apply-rollout@M1018",
+   "action": "apply-rollout",
+   "subject": "M1018",
+   "kind": "halt",
+   "phase": "rollout",
+   "wave": 5,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "identity-admin",
+   "second": "incident-lead",
+   "after": [
+    "decision:rollout:M1018"
+   ],
+   "only_if": null,
+   "title": "Apply rollout: User Account Management",
+   "do": "Make the change on the rest of what the measure covers, after the person who decides on the rollout has said so.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to everything in scope.",
+   "rollback": "Return what was changed to the recorded state, in the reverse order.",
+   "verify": {
+    "text": "Every asset in scope has the change, and none outside the scope was touched.",
+    "assess": null
+   },
+   "because": [
+    "H08"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "rollout"
+   ]
+  },
+  {
+   "id": "record-owner@disable-account@user:adm.vega",
+   "action": "record-owner",
+   "subject": "disable-account@user:adm.vega",
+   "kind": "normalize",
+   "phase": "record",
+   "wave": 5,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "verify-adopt@disable-account@user:adm.vega"
+   ],
+   "only_if": null,
+   "title": "Record owner",
+   "do": "Record who owns the temporary measure, whether it was made permanent, kept or lifted by the response, and the date it is next looked at.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names the owner, the answer given, and the next date.",
+    "assess": null
+   },
+   "because": [
+    "H19"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "record-owner@isolate-host@device:192.0.2.77",
+   "action": "record-owner",
+   "subject": "isolate-host@device:192.0.2.77",
+   "kind": "normalize",
+   "phase": "record",
+   "wave": 5,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-adopt@isolate-host@device:192.0.2.77"
+   ],
+   "only_if": null,
+   "title": "Record owner",
+   "do": "Record who owns the temporary measure, whether it was made permanent, kept or lifted by the response, and the date it is next looked at.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names the owner, the answer given, and the next date.",
+    "assess": null
+   },
+   "because": [
+    "H19"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "record-owner@isolate-host@device:bk-03",
+   "action": "record-owner",
+   "subject": "isolate-host@device:bk-03",
+   "kind": "normalize",
+   "phase": "record",
+   "wave": 5,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-adopt@isolate-host@device:bk-03"
+   ],
+   "only_if": null,
+   "title": "Record owner",
+   "do": "Record who owns the temporary measure, whether it was made permanent, kept or lifted by the response, and the date it is next looked at.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names the owner, the answer given, and the next date.",
+    "assess": null
+   },
+   "because": [
+    "H19"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "record-owner@isolate-host@device:fs-11",
+   "action": "record-owner",
+   "subject": "isolate-host@device:fs-11",
+   "kind": "normalize",
+   "phase": "record",
+   "wave": 5,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-adopt@isolate-host@device:fs-11"
+   ],
+   "only_if": null,
+   "title": "Record owner",
+   "do": "Record who owns the temporary measure, whether it was made permanent, kept or lifted by the response, and the date it is next looked at.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names the owner, the answer given, and the next date.",
+    "assess": null
+   },
+   "because": [
+    "H19"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "record-owner@isolate-host@device:ws-0310",
+   "action": "record-owner",
+   "subject": "isolate-host@device:ws-0310",
+   "kind": "normalize",
+   "phase": "record",
+   "wave": 5,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-adopt@isolate-host@device:ws-0310"
+   ],
+   "only_if": null,
+   "title": "Record owner",
+   "do": "Record who owns the temporary measure, whether it was made permanent, kept or lifted by the response, and the date it is next looked at.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names the owner, the answer given, and the next date.",
+    "assess": null
+   },
+   "because": [
+    "H19"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "verify-rollout@M1018",
+   "action": "verify-rollout",
+   "subject": "M1018",
+   "kind": "halt",
+   "phase": "verify",
+   "wave": 6,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "apply-rollout@M1018"
+   ],
+   "only_if": null,
+   "title": "Verify rollout: User Account Management",
+   "do": "Check the whole scope as was checked on the pilot: the change holds, what it was to stop is stopped, and what it was to leave alone works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds everywhere in scope, and nothing that was listed as depending on it has failed.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify",
+    "final"
+   ]
+  },
+  {
+   "id": "lockout-check@M1026",
+   "action": "lockout-check",
+   "subject": "M1026",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 7,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1018"
+   ],
+   "only_if": null,
+   "title": "Lockout check: Privileged Account Management",
+   "do": "Show that the emergency access of the administrators works on a path the change does not touch, before the change is made.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The emergency access signs in and reaches what the responders need, by a path outside the change.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "lockout-check"
+   ]
+  },
+  {
+   "id": "notify-affected@M1026",
+   "action": "notify-affected",
+   "subject": "M1026",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 7,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1018"
+   ],
+   "only_if": null,
+   "title": "Notify affected: Privileged Account Management",
+   "do": "Tell those who will lose something what changes and when, and agree a window with them.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected group has been told and the window is agreed in writing.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "notice"
+   ]
+  },
+  {
+   "id": "record-baseline@M1026",
+   "action": "record-baseline",
+   "subject": "M1026",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 7,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1018"
+   ],
+   "only_if": null,
+   "title": "Record baseline: Privileged Account Management",
+   "do": "Record the present state of what the measure will change, so that there is something to return to and something to compare with.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The recorded state is kept where the people who carry out the rollback can reach it.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "baseline"
+   ]
+  },
+  {
+   "id": "record-measure@M1018",
+   "action": "record-measure",
+   "subject": "M1018",
+   "kind": "halt",
+   "phase": "record",
+   "wave": 7,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1018"
+   ],
+   "only_if": null,
+   "title": "Record measure: User Account Management",
+   "do": "Record the verified measure with a named owner and the date it is next reviewed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names an owner who has accepted it, and a review date.",
+    "assess": null
+   },
+   "because": [
+    "H12"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "apply-pilot@M1026",
+   "action": "apply-pilot",
+   "subject": "M1026",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 8,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "identity-admin",
+   "second": "incident-lead",
+   "after": [
+    "decision:content:M1026",
+    "decision:irreversible:M1026",
+    "inventory@M1026",
+    "lockout-check@M1026",
+    "notify-affected@M1026",
+    "record-baseline@M1026"
+   ],
+   "only_if": null,
+   "title": "Apply pilot: Privileged Account Management",
+   "do": "Make the change on the pilot group only, as the decision on its content said.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to the pilot group.",
+   "rollback": "Return the pilot group to the recorded state.",
+   "verify": {
+    "text": "The pilot group has the change and the group outside it is unchanged.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06",
+    "H07",
+    "H09",
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "pilot"
+   ]
+  },
+  {
+   "id": "verify-pilot@M1026",
+   "action": "verify-pilot",
+   "subject": "M1026",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 9,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "apply-pilot@M1026"
+   ],
+   "only_if": null,
+   "title": "Verify pilot: Privileged Account Management",
+   "do": "Check that the pilot group has the change and that what the measure was to stop is stopped, and what it was to leave alone still works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds on the pilot group, and the people who depend on it can still do their work.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "apply-rollout@M1026",
+   "action": "apply-rollout",
+   "subject": "M1026",
+   "kind": "halt",
+   "phase": "rollout",
+   "wave": 11,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "identity-admin",
+   "second": "incident-lead",
+   "after": [
+    "decision:rollout:M1026"
+   ],
+   "only_if": null,
+   "title": "Apply rollout: Privileged Account Management",
+   "do": "Make the change on the rest of what the measure covers, after the person who decides on the rollout has said so.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to everything in scope.",
+   "rollback": "Return what was changed to the recorded state, in the reverse order.",
+   "verify": {
+    "text": "Every asset in scope has the change, and none outside the scope was touched.",
+    "assess": null
+   },
+   "because": [
+    "H08"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "rollout"
+   ]
+  },
+  {
+   "id": "verify-rollout@M1026",
+   "action": "verify-rollout",
+   "subject": "M1026",
+   "kind": "halt",
+   "phase": "verify",
+   "wave": 12,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "apply-rollout@M1026"
+   ],
+   "only_if": null,
+   "title": "Verify rollout: Privileged Account Management",
+   "do": "Check the whole scope as was checked on the pilot: the change holds, what it was to stop is stopped, and what it was to leave alone works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds everywhere in scope, and nothing that was listed as depending on it has failed.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify",
+    "final"
+   ]
+  },
+  {
+   "id": "lockout-check@M1027",
+   "action": "lockout-check",
+   "subject": "M1027",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 13,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1026"
+   ],
+   "only_if": null,
+   "title": "Lockout check: Password Policies",
+   "do": "Show that the emergency access of the administrators works on a path the change does not touch, before the change is made.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The emergency access signs in and reaches what the responders need, by a path outside the change.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "lockout-check"
+   ]
+  },
+  {
+   "id": "notify-affected@M1027",
+   "action": "notify-affected",
+   "subject": "M1027",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 13,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1026"
+   ],
+   "only_if": null,
+   "title": "Notify affected: Password Policies",
+   "do": "Tell those who will lose something what changes and when, and agree a window with them.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected group has been told and the window is agreed in writing.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "notice"
+   ]
+  },
+  {
+   "id": "record-baseline@M1027",
+   "action": "record-baseline",
+   "subject": "M1027",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 13,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1026"
+   ],
+   "only_if": null,
+   "title": "Record baseline: Password Policies",
+   "do": "Record the present state of what the measure will change, so that there is something to return to and something to compare with.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The recorded state is kept where the people who carry out the rollback can reach it.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "baseline"
+   ]
+  },
+  {
+   "id": "record-measure@M1026",
+   "action": "record-measure",
+   "subject": "M1026",
+   "kind": "halt",
+   "phase": "record",
+   "wave": 13,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1026"
+   ],
+   "only_if": null,
+   "title": "Record measure: Privileged Account Management",
+   "do": "Record the verified measure with a named owner and the date it is next reviewed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names an owner who has accepted it, and a review date.",
+    "assess": null
+   },
+   "because": [
+    "H12"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "apply-pilot@M1027",
+   "action": "apply-pilot",
+   "subject": "M1027",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 14,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "identity-admin",
+   "second": "incident-lead",
+   "after": [
+    "decision:content:M1027",
+    "decision:irreversible:M1027",
+    "inventory@M1027",
+    "lockout-check@M1027",
+    "notify-affected@M1027",
+    "record-baseline@M1027"
+   ],
+   "only_if": null,
+   "title": "Apply pilot: Password Policies",
+   "do": "Make the change on the pilot group only, as the decision on its content said.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to the pilot group.",
+   "rollback": "Return the pilot group to the recorded state.",
+   "verify": {
+    "text": "The pilot group has the change and the group outside it is unchanged.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06",
+    "H07",
+    "H09",
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "pilot"
+   ]
+  },
+  {
+   "id": "verify-pilot@M1027",
+   "action": "verify-pilot",
+   "subject": "M1027",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 15,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "apply-pilot@M1027"
+   ],
+   "only_if": null,
+   "title": "Verify pilot: Password Policies",
+   "do": "Check that the pilot group has the change and that what the measure was to stop is stopped, and what it was to leave alone still works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds on the pilot group, and the people who depend on it can still do their work.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "apply-rollout@M1027",
+   "action": "apply-rollout",
+   "subject": "M1027",
+   "kind": "halt",
+   "phase": "rollout",
+   "wave": 17,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "identity-admin",
+   "second": "incident-lead",
+   "after": [
+    "decision:rollout:M1027"
+   ],
+   "only_if": null,
+   "title": "Apply rollout: Password Policies",
+   "do": "Make the change on the rest of what the measure covers, after the person who decides on the rollout has said so.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to everything in scope.",
+   "rollback": "Return what was changed to the recorded state, in the reverse order.",
+   "verify": {
+    "text": "Every asset in scope has the change, and none outside the scope was touched.",
+    "assess": null
+   },
+   "because": [
+    "H08"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "rollout"
+   ]
+  },
+  {
+   "id": "verify-rollout@M1027",
+   "action": "verify-rollout",
+   "subject": "M1027",
+   "kind": "halt",
+   "phase": "verify",
+   "wave": 18,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "apply-rollout@M1027"
+   ],
+   "only_if": null,
+   "title": "Verify rollout: Password Policies",
+   "do": "Check the whole scope as was checked on the pilot: the change holds, what it was to stop is stopped, and what it was to leave alone works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds everywhere in scope, and nothing that was listed as depending on it has failed.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify",
+    "final"
+   ]
+  },
+  {
+   "id": "lockout-check@M1035",
+   "action": "lockout-check",
+   "subject": "M1035",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 19,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1027"
+   ],
+   "only_if": null,
+   "title": "Lockout check: Limit Access to Resource Over Network",
+   "do": "Show that the emergency access of the administrators works on a path the change does not touch, before the change is made.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The emergency access signs in and reaches what the responders need, by a path outside the change.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "lockout-check"
+   ]
+  },
+  {
+   "id": "notify-affected@M1035",
+   "action": "notify-affected",
+   "subject": "M1035",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 19,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1027"
+   ],
+   "only_if": null,
+   "title": "Notify affected: Limit Access to Resource Over Network",
+   "do": "Tell those who will lose something what changes and when, and agree a window with them.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected group has been told and the window is agreed in writing.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "notice"
+   ]
+  },
+  {
+   "id": "record-baseline@M1035",
+   "action": "record-baseline",
+   "subject": "M1035",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 19,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1027"
+   ],
+   "only_if": null,
+   "title": "Record baseline: Limit Access to Resource Over Network",
+   "do": "Record the present state of what the measure will change, so that there is something to return to and something to compare with.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The recorded state is kept where the people who carry out the rollback can reach it.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "baseline"
+   ]
+  },
+  {
+   "id": "record-measure@M1027",
+   "action": "record-measure",
+   "subject": "M1027",
+   "kind": "halt",
+   "phase": "record",
+   "wave": 19,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "identity-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1027"
+   ],
+   "only_if": null,
+   "title": "Record measure: Password Policies",
+   "do": "Record the verified measure with a named owner and the date it is next reviewed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names an owner who has accepted it, and a review date.",
+    "assess": null
+   },
+   "because": [
+    "H12"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "apply-pilot@M1035",
+   "action": "apply-pilot",
+   "subject": "M1035",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 20,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "network-admin",
+   "second": "incident-lead",
+   "after": [
+    "decision:content:M1035",
+    "decision:irreversible:M1035",
+    "inventory@M1035",
+    "lockout-check@M1035",
+    "notify-affected@M1035",
+    "record-baseline@M1035"
+   ],
+   "only_if": null,
+   "title": "Apply pilot: Limit Access to Resource Over Network",
+   "do": "Make the change on the pilot group only, as the decision on its content said.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to the pilot group.",
+   "rollback": "Return the pilot group to the recorded state.",
+   "verify": {
+    "text": "The pilot group has the change and the group outside it is unchanged.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06",
+    "H07",
+    "H09",
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "pilot"
+   ]
+  },
+  {
+   "id": "verify-pilot@M1035",
+   "action": "verify-pilot",
+   "subject": "M1035",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 21,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [
+    "apply-pilot@M1035"
+   ],
+   "only_if": null,
+   "title": "Verify pilot: Limit Access to Resource Over Network",
+   "do": "Check that the pilot group has the change and that what the measure was to stop is stopped, and what it was to leave alone still works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds on the pilot group, and the people who depend on it can still do their work.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "apply-rollout@M1035",
+   "action": "apply-rollout",
+   "subject": "M1035",
+   "kind": "halt",
+   "phase": "rollout",
+   "wave": 23,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "network-admin",
+   "second": "incident-lead",
+   "after": [
+    "decision:rollout:M1035"
+   ],
+   "only_if": null,
+   "title": "Apply rollout: Limit Access to Resource Over Network",
+   "do": "Make the change on the rest of what the measure covers, after the person who decides on the rollout has said so.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to everything in scope.",
+   "rollback": "Return what was changed to the recorded state, in the reverse order.",
+   "verify": {
+    "text": "Every asset in scope has the change, and none outside the scope was touched.",
+    "assess": null
+   },
+   "because": [
+    "H08"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "rollout"
+   ]
+  },
+  {
+   "id": "verify-rollout@M1035",
+   "action": "verify-rollout",
+   "subject": "M1035",
+   "kind": "halt",
+   "phase": "verify",
+   "wave": 24,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [
+    "apply-rollout@M1035"
+   ],
+   "only_if": null,
+   "title": "Verify rollout: Limit Access to Resource Over Network",
+   "do": "Check the whole scope as was checked on the pilot: the change holds, what it was to stop is stopped, and what it was to leave alone works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds everywhere in scope, and nothing that was listed as depending on it has failed.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify",
+    "final"
+   ]
+  },
+  {
+   "id": "lockout-check@M1037",
+   "action": "lockout-check",
+   "subject": "M1037",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 25,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1035"
+   ],
+   "only_if": null,
+   "title": "Lockout check: Filter Network Traffic",
+   "do": "Show that the emergency access of the administrators works on a path the change does not touch, before the change is made.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The emergency access signs in and reaches what the responders need, by a path outside the change.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "lockout-check"
+   ]
+  },
+  {
+   "id": "notify-affected@M1037",
+   "action": "notify-affected",
+   "subject": "M1037",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 25,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1035"
+   ],
+   "only_if": null,
+   "title": "Notify affected: Filter Network Traffic",
+   "do": "Tell those who will lose something what changes and when, and agree a window with them.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected group has been told and the window is agreed in writing.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "notice"
+   ]
+  },
+  {
+   "id": "record-baseline@M1037",
+   "action": "record-baseline",
+   "subject": "M1037",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 25,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1035"
+   ],
+   "only_if": null,
+   "title": "Record baseline: Filter Network Traffic",
+   "do": "Record the present state of what the measure will change, so that there is something to return to and something to compare with.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The recorded state is kept where the people who carry out the rollback can reach it.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "baseline"
+   ]
+  },
+  {
+   "id": "record-measure@M1035",
+   "action": "record-measure",
+   "subject": "M1035",
+   "kind": "halt",
+   "phase": "record",
+   "wave": 25,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1035"
+   ],
+   "only_if": null,
+   "title": "Record measure: Limit Access to Resource Over Network",
+   "do": "Record the verified measure with a named owner and the date it is next reviewed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names an owner who has accepted it, and a review date.",
+    "assess": null
+   },
+   "because": [
+    "H12"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "apply-pilot@M1037",
+   "action": "apply-pilot",
+   "subject": "M1037",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 26,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "network-admin",
+   "second": "incident-lead",
+   "after": [
+    "decision:content:M1037",
+    "decision:irreversible:M1037",
+    "inventory@M1037",
+    "lockout-check@M1037",
+    "notify-affected@M1037",
+    "record-baseline@M1037"
+   ],
+   "only_if": null,
+   "title": "Apply pilot: Filter Network Traffic",
+   "do": "Make the change on the pilot group only, as the decision on its content said.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to the pilot group.",
+   "rollback": "Return the pilot group to the recorded state.",
+   "verify": {
+    "text": "The pilot group has the change and the group outside it is unchanged.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06",
+    "H07",
+    "H09",
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "pilot"
+   ]
+  },
+  {
+   "id": "verify-pilot@M1037",
+   "action": "verify-pilot",
+   "subject": "M1037",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 27,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [
+    "apply-pilot@M1037"
+   ],
+   "only_if": null,
+   "title": "Verify pilot: Filter Network Traffic",
+   "do": "Check that the pilot group has the change and that what the measure was to stop is stopped, and what it was to leave alone still works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds on the pilot group, and the people who depend on it can still do their work.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "apply-rollout@M1037",
+   "action": "apply-rollout",
+   "subject": "M1037",
+   "kind": "halt",
+   "phase": "rollout",
+   "wave": 29,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "network-admin",
+   "second": "incident-lead",
+   "after": [
+    "decision:rollout:M1037"
+   ],
+   "only_if": null,
+   "title": "Apply rollout: Filter Network Traffic",
+   "do": "Make the change on the rest of what the measure covers, after the person who decides on the rollout has said so.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to everything in scope.",
+   "rollback": "Return what was changed to the recorded state, in the reverse order.",
+   "verify": {
+    "text": "Every asset in scope has the change, and none outside the scope was touched.",
+    "assess": null
+   },
+   "because": [
+    "H08"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "rollout"
+   ]
+  },
+  {
+   "id": "verify-rollout@M1037",
+   "action": "verify-rollout",
+   "subject": "M1037",
+   "kind": "halt",
+   "phase": "verify",
+   "wave": 30,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [
+    "apply-rollout@M1037"
+   ],
+   "only_if": null,
+   "title": "Verify rollout: Filter Network Traffic",
+   "do": "Check the whole scope as was checked on the pilot: the change holds, what it was to stop is stopped, and what it was to leave alone works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds everywhere in scope, and nothing that was listed as depending on it has failed.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify",
+    "final"
+   ]
+  },
+  {
+   "id": "lockout-check@M1038",
+   "action": "lockout-check",
+   "subject": "M1038",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 31,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-rollout@M1037"
+   ],
+   "only_if": null,
+   "title": "Lockout check: Execution Prevention",
+   "do": "Show that the emergency access of the administrators works on a path the change does not touch, before the change is made.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The emergency access signs in and reaches what the responders need, by a path outside the change.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "lockout-check"
+   ]
+  },
+  {
+   "id": "lockout-check@M1040",
+   "action": "lockout-check",
+   "subject": "M1040",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 31,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-rollout@M1037"
+   ],
+   "only_if": null,
+   "title": "Lockout check: Behavior Prevention on Endpoint",
+   "do": "Show that the emergency access of the administrators works on a path the change does not touch, before the change is made.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The emergency access signs in and reaches what the responders need, by a path outside the change.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "lockout-check"
+   ]
+  },
+  {
+   "id": "notify-affected@M1038",
+   "action": "notify-affected",
+   "subject": "M1038",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 31,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-rollout@M1037"
+   ],
+   "only_if": null,
+   "title": "Notify affected: Execution Prevention",
+   "do": "Tell those who will lose something what changes and when, and agree a window with them.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected group has been told and the window is agreed in writing.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "notice"
+   ]
+  },
+  {
+   "id": "notify-affected@M1040",
+   "action": "notify-affected",
+   "subject": "M1040",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 31,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-rollout@M1037"
+   ],
+   "only_if": null,
+   "title": "Notify affected: Behavior Prevention on Endpoint",
+   "do": "Tell those who will lose something what changes and when, and agree a window with them.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected group has been told and the window is agreed in writing.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "notice"
+   ]
+  },
+  {
+   "id": "record-baseline@M1038",
+   "action": "record-baseline",
+   "subject": "M1038",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 31,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-rollout@M1037"
+   ],
+   "only_if": null,
+   "title": "Record baseline: Execution Prevention",
+   "do": "Record the present state of what the measure will change, so that there is something to return to and something to compare with.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The recorded state is kept where the people who carry out the rollback can reach it.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "baseline"
+   ]
+  },
+  {
+   "id": "record-baseline@M1040",
+   "action": "record-baseline",
+   "subject": "M1040",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 31,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-rollout@M1037"
+   ],
+   "only_if": null,
+   "title": "Record baseline: Behavior Prevention on Endpoint",
+   "do": "Record the present state of what the measure will change, so that there is something to return to and something to compare with.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The recorded state is kept where the people who carry out the rollback can reach it.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "baseline"
+   ]
+  },
+  {
+   "id": "record-measure@M1037",
+   "action": "record-measure",
+   "subject": "M1037",
+   "kind": "halt",
+   "phase": "record",
+   "wave": 31,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "network-admin",
+   "second": null,
+   "after": [
+    "verify-rollout@M1037"
+   ],
+   "only_if": null,
+   "title": "Record measure: Filter Network Traffic",
+   "do": "Record the verified measure with a named owner and the date it is next reviewed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names an owner who has accepted it, and a review date.",
+    "assess": null
+   },
+   "because": [
+    "H12"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "apply-pilot@M1038",
+   "action": "apply-pilot",
+   "subject": "M1038",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 32,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "system-owner",
+   "second": "incident-lead",
+   "after": [
+    "decision:content:M1038",
+    "decision:irreversible:M1038",
+    "inventory@M1038",
+    "lockout-check@M1038",
+    "notify-affected@M1038",
+    "record-baseline@M1038"
+   ],
+   "only_if": null,
+   "title": "Apply pilot: Execution Prevention",
+   "do": "Make the change on the pilot group only, as the decision on its content said.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to the pilot group.",
+   "rollback": "Return the pilot group to the recorded state.",
+   "verify": {
+    "text": "The pilot group has the change and the group outside it is unchanged.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06",
+    "H07",
+    "H09",
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "pilot"
+   ]
+  },
+  {
+   "id": "apply-pilot@M1040",
+   "action": "apply-pilot",
+   "subject": "M1040",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 32,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "system-owner",
+   "second": "incident-lead",
+   "after": [
+    "decision:content:M1040",
+    "decision:irreversible:M1040",
+    "inventory@M1040",
+    "lockout-check@M1040",
+    "notify-affected@M1040",
+    "record-baseline@M1040"
+   ],
+   "only_if": null,
+   "title": "Apply pilot: Behavior Prevention on Endpoint",
+   "do": "Make the change on the pilot group only, as the decision on its content said.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to the pilot group.",
+   "rollback": "Return the pilot group to the recorded state.",
+   "verify": {
+    "text": "The pilot group has the change and the group outside it is unchanged.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06",
+    "H07",
+    "H09",
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "pilot"
+   ]
+  },
+  {
+   "id": "verify-pilot@M1038",
+   "action": "verify-pilot",
+   "subject": "M1038",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 33,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "apply-pilot@M1038"
+   ],
+   "only_if": null,
+   "title": "Verify pilot: Execution Prevention",
+   "do": "Check that the pilot group has the change and that what the measure was to stop is stopped, and what it was to leave alone still works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds on the pilot group, and the people who depend on it can still do their work.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "verify-pilot@M1040",
+   "action": "verify-pilot",
+   "subject": "M1040",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 33,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "apply-pilot@M1040"
+   ],
+   "only_if": null,
+   "title": "Verify pilot: Behavior Prevention on Endpoint",
+   "do": "Check that the pilot group has the change and that what the measure was to stop is stopped, and what it was to leave alone still works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds on the pilot group, and the people who depend on it can still do their work.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "apply-rollout@M1038",
+   "action": "apply-rollout",
+   "subject": "M1038",
+   "kind": "halt",
+   "phase": "rollout",
+   "wave": 35,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "system-owner",
+   "second": "incident-lead",
+   "after": [
+    "decision:rollout:M1038"
+   ],
+   "only_if": null,
+   "title": "Apply rollout: Execution Prevention",
+   "do": "Make the change on the rest of what the measure covers, after the person who decides on the rollout has said so.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to everything in scope.",
+   "rollback": "Return what was changed to the recorded state, in the reverse order.",
+   "verify": {
+    "text": "Every asset in scope has the change, and none outside the scope was touched.",
+    "assess": null
+   },
+   "because": [
+    "H08"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "rollout"
+   ]
+  },
+  {
+   "id": "apply-rollout@M1040",
+   "action": "apply-rollout",
+   "subject": "M1040",
+   "kind": "halt",
+   "phase": "rollout",
+   "wave": 35,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "system-owner",
+   "second": "incident-lead",
+   "after": [
+    "decision:rollout:M1040"
+   ],
+   "only_if": null,
+   "title": "Apply rollout: Behavior Prevention on Endpoint",
+   "do": "Make the change on the rest of what the measure covers, after the person who decides on the rollout has said so.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to everything in scope.",
+   "rollback": "Return what was changed to the recorded state, in the reverse order.",
+   "verify": {
+    "text": "Every asset in scope has the change, and none outside the scope was touched.",
+    "assess": null
+   },
+   "because": [
+    "H08"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "rollout"
+   ]
+  },
+  {
+   "id": "verify-rollout@M1038",
+   "action": "verify-rollout",
+   "subject": "M1038",
+   "kind": "halt",
+   "phase": "verify",
+   "wave": 36,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "apply-rollout@M1038"
+   ],
+   "only_if": null,
+   "title": "Verify rollout: Execution Prevention",
+   "do": "Check the whole scope as was checked on the pilot: the change holds, what it was to stop is stopped, and what it was to leave alone works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds everywhere in scope, and nothing that was listed as depending on it has failed.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify",
+    "final"
+   ]
+  },
+  {
+   "id": "verify-rollout@M1040",
+   "action": "verify-rollout",
+   "subject": "M1040",
+   "kind": "halt",
+   "phase": "verify",
+   "wave": 36,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "apply-rollout@M1040"
+   ],
+   "only_if": null,
+   "title": "Verify rollout: Behavior Prevention on Endpoint",
+   "do": "Check the whole scope as was checked on the pilot: the change holds, what it was to stop is stopped, and what it was to leave alone works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds everywhere in scope, and nothing that was listed as depending on it has failed.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify",
+    "final"
+   ]
+  },
+  {
+   "id": "lockout-check@M1053",
+   "action": "lockout-check",
+   "subject": "M1053",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 37,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-rollout@M1038",
+    "verify-rollout@M1040"
+   ],
+   "only_if": null,
+   "title": "Lockout check: Data Backup",
+   "do": "Show that the emergency access of the administrators works on a path the change does not touch, before the change is made.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The emergency access signs in and reaches what the responders need, by a path outside the change.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "lockout-check"
+   ]
+  },
+  {
+   "id": "notify-affected@M1053",
+   "action": "notify-affected",
+   "subject": "M1053",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 37,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-rollout@M1038",
+    "verify-rollout@M1040"
+   ],
+   "only_if": null,
+   "title": "Notify affected: Data Backup",
+   "do": "Tell those who will lose something what changes and when, and agree a window with them.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "Each affected group has been told and the window is agreed in writing.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "notice"
+   ]
+  },
+  {
+   "id": "record-baseline@M1053",
+   "action": "record-baseline",
+   "subject": "M1053",
+   "kind": "halt",
+   "phase": "prepare",
+   "wave": 37,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-rollout@M1038",
+    "verify-rollout@M1040"
+   ],
+   "only_if": null,
+   "title": "Record baseline: Data Backup",
+   "do": "Record the present state of what the measure will change, so that there is something to return to and something to compare with.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The recorded state is kept where the people who carry out the rollback can reach it.",
+    "assess": null
+   },
+   "because": [
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "baseline"
+   ]
+  },
+  {
+   "id": "record-measure@M1038",
+   "action": "record-measure",
+   "subject": "M1038",
+   "kind": "halt",
+   "phase": "record",
+   "wave": 37,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-rollout@M1038"
+   ],
+   "only_if": null,
+   "title": "Record measure: Execution Prevention",
+   "do": "Record the verified measure with a named owner and the date it is next reviewed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names an owner who has accepted it, and a review date.",
+    "assess": null
+   },
+   "because": [
+    "H12"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "record-measure@M1040",
+   "action": "record-measure",
+   "subject": "M1040",
+   "kind": "halt",
+   "phase": "record",
+   "wave": 37,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-rollout@M1040"
+   ],
+   "only_if": null,
+   "title": "Record measure: Behavior Prevention on Endpoint",
+   "do": "Record the verified measure with a named owner and the date it is next reviewed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names an owner who has accepted it, and a review date.",
+    "assess": null
+   },
+   "because": [
+    "H12"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "apply-pilot@M1053",
+   "action": "apply-pilot",
+   "subject": "M1053",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 38,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "system-owner",
+   "second": "incident-lead",
+   "after": [
+    "decision:content:M1053",
+    "decision:irreversible:M1053",
+    "inventory@M1053",
+    "lockout-check@M1053",
+    "notify-affected@M1053",
+    "record-baseline@M1053"
+   ],
+   "only_if": null,
+   "title": "Apply pilot: Data Backup",
+   "do": "Make the change on the pilot group only, as the decision on its content said.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to the pilot group.",
+   "rollback": "Return the pilot group to the recorded state.",
+   "verify": {
+    "text": "The pilot group has the change and the group outside it is unchanged.",
+    "assess": null
+   },
+   "because": [
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06",
+    "H07",
+    "H09",
+    "H11"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "pilot"
+   ]
+  },
+  {
+   "id": "verify-pilot@M1053",
+   "action": "verify-pilot",
+   "subject": "M1053",
+   "kind": "halt",
+   "phase": "pilot",
+   "wave": 39,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "apply-pilot@M1053"
+   ],
+   "only_if": null,
+   "title": "Verify pilot: Data Backup",
+   "do": "Check that the pilot group has the change and that what the measure was to stop is stopped, and what it was to leave alone still works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds on the pilot group, and the people who depend on it can still do their work.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify"
+   ]
+  },
+  {
+   "id": "apply-rollout@M1053",
+   "action": "apply-rollout",
+   "subject": "M1053",
+   "kind": "halt",
+   "phase": "rollout",
+   "wave": 41,
+   "action_effect": "changes",
+   "reversible": "no",
+   "gate": "two-person",
+   "approver": "system-owner",
+   "second": "incident-lead",
+   "after": [
+    "decision:rollout:M1053"
+   ],
+   "only_if": null,
+   "title": "Apply rollout: Data Backup",
+   "do": "Make the change on the rest of what the measure covers, after the person who decides on the rollout has said so.",
+   "how": null,
+   "breaks": "What the measure restricts is no longer available to everything in scope.",
+   "rollback": "Return what was changed to the recorded state, in the reverse order.",
+   "verify": {
+    "text": "Every asset in scope has the change, and none outside the scope was touched.",
+    "assess": null
+   },
+   "because": [
+    "H08"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "change",
+    "rollout"
+   ]
+  },
+  {
+   "id": "verify-rollout@M1053",
+   "action": "verify-rollout",
+   "subject": "M1053",
+   "kind": "halt",
+   "phase": "verify",
+   "wave": 42,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "apply-rollout@M1053"
+   ],
+   "only_if": null,
+   "title": "Verify rollout: Data Backup",
+   "do": "Check the whole scope as was checked on the pilot: the change holds, what it was to stop is stopped, and what it was to leave alone works.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The change holds everywhere in scope, and nothing that was listed as depending on it has failed.",
+    "assess": null
+   },
+   "because": [
+    "H10"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "verify",
+    "final"
+   ]
+  },
+  {
+   "id": "record-measure@M1053",
+   "action": "record-measure",
+   "subject": "M1053",
+   "kind": "halt",
+   "phase": "record",
+   "wave": 43,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "system-owner",
+   "second": null,
+   "after": [
+    "verify-rollout@M1053"
+   ],
+   "only_if": null,
+   "title": "Record measure: Data Backup",
+   "do": "Record the verified measure with a named owner and the date it is next reviewed.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The record names an owner who has accepted it, and a review date.",
+    "assess": null
+   },
+   "because": [
+    "H12"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "record"
+   ]
+  },
+  {
+   "id": "hand-over@plan",
+   "action": "hand-over",
+   "subject": "plan",
+   "kind": "coordinate",
+   "phase": "handover",
+   "wave": 44,
+   "action_effect": "read-only",
+   "reversible": "yes",
+   "gate": "none",
+   "approver": "incident-lead",
+   "second": null,
+   "after": [
+    "record-measure@M1018",
+    "record-measure@M1026",
+    "record-measure@M1027",
+    "record-measure@M1035",
+    "record-measure@M1037",
+    "record-measure@M1038",
+    "record-measure@M1040",
+    "record-measure@M1053",
+    "record-owner@disable-account@user:adm.vega",
+    "record-owner@isolate-host@device:192.0.2.77",
+    "record-owner@isolate-host@device:bk-03",
+    "record-owner@isolate-host@device:fs-11",
+    "record-owner@isolate-host@device:ws-0310"
+   ],
+   "only_if": null,
+   "title": "Hand over",
+   "do": "Give the finished plan, what was done and what is left, to the person who checks the result, and say what to test again.",
+   "how": null,
+   "breaks": "Nothing: nothing is changed.",
+   "rollback": "Nothing to undo: nothing is changed.",
+   "verify": {
+    "text": "The person who checks has the plan, the records and the list of what is left.",
+    "assess": null
+   },
+   "because": [
+    "H22"
+   ],
+   "status": "skeleton",
+   "classes": [
+    "handover"
+   ]
+  }
+ ],
+ "stop": [
+  {
+   "when": "a verification fails",
+   "halts": "the step after it and everything that waits for it",
+   "then": "do not go on; return the change by its rollback, and make the plan again once it is understood"
+  },
+  {
+   "when": "a step breaks more than its breaks said",
+   "halts": "the measure and everything that waits for it",
+   "then": "return the change by its rollback and ask the approver of the measure"
+  },
+  {
+   "when": "the lock-out check fails",
+   "halts": "the pilot of the measure and every measure whose scope overlaps it",
+   "then": "do not change anything on that path until emergency access is shown to work by another"
+  },
+  {
+   "when": "attacker activity is seen again",
+   "halts": "every step that changes anything",
+   "then": "go back to the response; this plan is made again when the response says the scope is settled"
+  },
+  {
+   "when": "a new response plan exists for the record",
+   "halts": "every step not yet taken",
+   "then": "make this plan again; the step IDs are stable, so a comparison shows what moved"
+  },
+  {
+   "when": "the response plan lifts a measure before what wait_for names is done",
+   "halts": "that lift",
+   "then": "go back to the response"
+  }
+ ],
+ "version": "0.1.0"
+}

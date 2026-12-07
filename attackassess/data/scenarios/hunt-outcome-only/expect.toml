@@ -1,0 +1,96 @@
+about = "One claim, nothing undetected, one temporary measure; the hardening plan holds nothing for ASSESS (CLEAR and HARDEN's invented incident)."
+as_of = "2026-12-07"
+exit = 0
+pair = "matched"
+include = ["decision:input", "hand-back@plan", "sustain:watch@device:ws-0377", "sustain:temporary@isolate-host@device:ws-0377", "sustain:exit@plan/c-35bd83d55324", "sustain:exit@plan/c-ef2ab44964cb"]
+exclude = ["state:M1026@plan", "state:M1038@plan", "state:M1042@plan", "state:M1045@plan"]
+decisions = ["decision:input", "decision:close"]
+before = [["decision:input", "state:verify-host@device:ws-0377"], ["state:verify-host@device:ws-0377", "sustain:exit@plan/c-35bd83d55324"], ["sustain:exit@plan/c-35bd83d55324", "decision:close"], ["decision:close", "hand-back@plan"]]
+
+defaults = ["no-handover"]
+
+[claims]
+count = 10
+
+[claims.items]
+"state:verify-host" = 1
+"sustain:exit" = 3
+"sustain:temporary" = 1
+"sustain:watch" = 1
+
+[not_assessed]
+"M1026" = "only-suspected"
+"M1038" = "only-suspected"
+"M1042" = "only-suspected"
+"M1045" = "only-suspected"
+
+[period]
+days = 30
+days_source = "stated"
+exits = 3
+
+[[mutation]]
+# an exit check moved before a state check
+op = "reverse-edge"
+from = "state:verify-host@device:ws-0377"
+to = "sustain:exit@plan/c-35bd83d55324"
+expect = "I17"
+
+[[mutation]]
+# a state check no longer before an exit check
+op = "drop-edge"
+from = "state:verify-host@device:ws-0377"
+to = "sustain:exit@plan/c-35bd83d55324"
+expect = "I17"
+
+[[mutation]]
+# decision:close defaulted to close
+op = "set"
+path = ["decisions", { id = "decision:close" }, "default"]
+value = "close"
+expect = "I17"
+
+[[mutation]]
+# the period shortened
+op = "set"
+path = ["period", "days"]
+value = 23
+expect = "I15"
+
+[[mutation]]
+# a watched entity dropped
+op = "drop-step"
+step = "sustain:watch@device:ws-0377"
+expect = "I16"
+
+[[mutation]]
+# a normalize row with no check
+op = "drop-step"
+step = "sustain:temporary@isolate-host@device:ws-0377"
+expect = "I14"
+
+[[mutation]]
+# a not_assessed row removed
+op = "drop-row"
+list = "not_assessed"
+value = "M1026"
+expect = "I07"
+
+[[mutation]]
+# a stale hash
+op = "set"
+path = ["sha256"]
+value = "0000000000000000000000000000000000000000000000000000000000000000"
+expect = "I02"
+
+[[mutation]]
+# decision:input dropped
+op = "drop-decision"
+id = "decision:input"
+expect = "I05"
+
+[[mutation]]
+# claim removed from the register
+op = "drop-claim"
+claim = "c-99eaf2a2eebe"
+expect = "I06"

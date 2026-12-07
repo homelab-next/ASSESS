@@ -19,7 +19,7 @@ from .library import Library, UnknownId, UnknownPlatform, UnknownSection
 from .intake import MAX_BYTES
 from .model import KINDS, SECTIONS, STATUSES, BadInput, Rejected
 
-COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe", "plan", "lint", "handover", "result")
+COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe", "plan", "lint", "handover", "result", "scenarios")
 NOTE_CAP = 3
 
 
@@ -322,7 +322,24 @@ def run_result(args):
     return None, code
 
 
-RUNNERS = {"plan": run_plan, "lint": run_lint, "handover": run_handover, "get": run_get, "list": run_list, "gaps": run_gaps, "hash": run_hash, "check": run_check}
+def run_scenarios(library, args, private):
+    from . import scenarios
+    found = scenarios.run_all(library)
+    failed = {name: lines for name, lines in found.items() if lines}
+    if args.json:
+        if failed:
+            return contract.failure("scenarios", "rejected", "a scenario fails", problems=[x for v in failed.values() for x in v],
+                                    private=private), 1
+        return contract.answer("scenarios", {"scenarios": [{"name": n, "failed": v} for n, v in found.items()]},
+                               private=private), 0
+    for name, lines in found.items():
+        print(f"{name}: {'FAILED' if lines else 'ok'}")
+        for line in lines:
+            print(f"  {line}")
+    return None, 1 if failed else 0
+
+
+RUNNERS = {"scenarios": run_scenarios, "plan": run_plan, "lint": run_lint, "handover": run_handover, "get": run_get, "list": run_list, "gaps": run_gaps, "hash": run_hash, "check": run_check}
 
 
 def emit(document):
@@ -487,6 +504,7 @@ def parser(kind=argparse.ArgumentParser):
     linted.add_argument("--from", dest="source")
     linted.add_argument("--harden")
     inputs(linted)
+    add("scenarios", "run every shipped scenario: its plan, its checks and its mutations")
     handed = add("handover", "one part of a plan's hand-over")
     handed.add_argument("plan")
     handed.add_argument("--to", required=True, choices=("clear", "harden", "hunt", "lessons"))

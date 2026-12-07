@@ -1,0 +1,94 @@
+about = "The response plan of the leaked key with no hardening plan: nothing of the measures is planned."
+as_of = "2026-12-07"
+exit = 0
+pair = "clear-only"
+include = ["decision:input", "hand-back@plan", "detect:T1078.004@plan", "detect:T1098.001@plan", "sustain:watch@endpoint:198.51.100.23", "sustain:watch@user:ci-bot", "sustain:exit@plan/c-35bd83d55324", "sustain:exit@plan/c-ef2ab44964cb"]
+exclude = []
+decisions = ["decision:input", "decision:close", "decision:content:detect:T1078.004", "decision:content:detect:T1098.001"]
+before = [["decision:input", "state:claim@device:build-04/c-33d4c078a7aa"], ["state:claim@device:build-04/c-33d4c078a7aa", "sustain:exit@plan/c-35bd83d55324"], ["sustain:exit@plan/c-35bd83d55324", "decision:close"], ["decision:close", "hand-back@plan"]]
+
+[claims]
+count = 22
+
+[claims.items]
+"detect:T1078.004" = 1
+"detect:T1098.001" = 1
+"detect:T1552.001" = 1
+"state:claim" = 10
+"state:verify-absent" = 3
+"state:verify-credential-dead" = 1
+"sustain:exit" = 3
+"sustain:watch" = 2
+
+[period]
+days = 30
+days_source = "stated"
+exits = 3
+
+[[mutation]]
+# claim removed from the register
+op = "drop-claim"
+claim = "c-33d4c078a7aa"
+expect = "I06"
+
+[[mutation]]
+# check removed, claim stays
+op = "drop-step"
+step = "state:claim@device:build-04/c-33d4c078a7aa"
+expect = "I07"
+
+[[mutation]]
+# check added for no claim
+op = "add-step"
+like = "state:claim@device:build-04/c-33d4c078a7aa"
+id = "state:extra@plan"
+set = { claim = "c-000000000000" }
+expect = "I07"
+
+[[mutation]]
+# reach dropped
+op = "drop-evidence"
+step = "detect:T1552.001@plan"
+evidence = "reach"
+expect = "I08"
+
+[[mutation]]
+# required evidence optional
+op = "optional-evidence"
+step = "detect:T1552.001@plan"
+evidence = "rule"
+expect = "I08"
+
+[[mutation]]
+# not_before cleared
+op = "clear-not-before"
+step = "state:claim@device:build-04/c-33d4c078a7aa"
+expect = "I10"
+
+[[mutation]]
+# not_before moved to another step
+op = "set"
+path = ["steps", { id = "state:claim@device:build-04/c-33d4c078a7aa" }, "not_before"]
+value = { library = "clear", step = "verify-absent@persistence:account/svc-sync-2@ex-acct-4410", plan_sha256 = "f13eb714cbe03805e3ad9b4947c4ef71b4d79236598b5221747c83c0538e9bd4" }
+expect = "I10"
+
+[[mutation]]
+# proves works
+op = "set"
+path = ["steps", { id = "state:claim@device:build-04/c-33d4c078a7aa" }, "proves"]
+value = "works"
+expect = "I11"
+
+[[mutation]]
+# in-place sentence removed
+op = "set"
+path = ["steps", { id = "state:claim@device:build-04/c-33d4c078a7aa" }, "proves_note"]
+value = ""
+expect = "I11"
+
+[[mutation]]
+# a line of unknown removed
+op = "set"
+path = ["steps", { id = "state:claim@device:build-04/c-33d4c078a7aa" }, "unknown"]
+value = ["The result names another plan or another version of the check.", "The look covered only a part of the scope.", "An expected evidence has no locator.", "The look was not shown to be able to see what it looked for.", "The step this check re-tests is not recorded done.", "The run was invalid: an input differed, a record did not arrive, or the look itself failed.", "The statement is too vague to say what a look would find."]
+expect = "I25"

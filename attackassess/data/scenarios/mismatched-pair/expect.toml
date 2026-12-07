@@ -1,0 +1,96 @@
+about = "The response plan of one incident and the hardening plan of another: planned, with the pair said not to be verified."
+as_of = "2026-12-07"
+exit = 0
+pair = "not-verified"
+include = ["decision:input", "hand-back@plan", "state:M1015@plan", "state:M1026@plan", "sustain:watch@device:ws-0377", "sustain:temporary@isolate-host@device:ws-0412", "sustain:exit@plan/c-35bd83d55324", "sustain:exit@plan/c-ef2ab44964cb"]
+exclude = []
+decisions = ["decision:input", "decision:close", "decision:content:state:M1015", "decision:content:state:M1026"]
+before = [["decision:input", "state:verify-host@device:ws-0377"], ["state:verify-host@device:ws-0377", "sustain:exit@plan/c-35bd83d55324"], ["sustain:exit@plan/c-35bd83d55324", "decision:close"], ["decision:close", "hand-back@plan"]]
+
+defaults = ["pair-not-verified"]
+
+[claims]
+count = 8
+
+[claims.items]
+"state:M1015" = 1
+"state:M1026" = 1
+"state:verify-host" = 1
+"sustain:exit" = 3
+"sustain:temporary" = 1
+"sustain:watch" = 1
+
+[period]
+days = 30
+days_source = "stated"
+exits = 3
+
+[[mutation]]
+# check added for no claim
+op = "add-step"
+like = "state:verify-host@device:ws-0377"
+id = "state:extra@plan"
+set = { claim = "c-000000000000" }
+expect = "I07"
+
+[[mutation]]
+# reach dropped
+op = "drop-evidence"
+step = "state:M1026@plan"
+evidence = "reach"
+expect = "I08"
+
+[[mutation]]
+# required evidence optional
+op = "optional-evidence"
+step = "state:M1026@plan"
+evidence = "observation"
+expect = "I08"
+
+[[mutation]]
+# not_before cleared
+op = "clear-not-before"
+step = "state:verify-host@device:ws-0377"
+expect = "I10"
+
+[[mutation]]
+# not_before moved to another step
+op = "set"
+path = ["steps", { id = "state:verify-host@device:ws-0377" }, "not_before"]
+value = { library = "harden", step = "verify-rollout@M1015", plan_sha256 = "e0de62e40b82772dab7d055c6cb6ddf5879158fb5fb9aaa2e318dbbfa6133579" }
+expect = "I10"
+
+[[mutation]]
+# proves works
+op = "set"
+path = ["steps", { id = "state:verify-host@device:ws-0377" }, "proves"]
+value = "works"
+expect = "I11"
+
+[[mutation]]
+# in-place sentence removed
+op = "set"
+path = ["steps", { id = "state:verify-host@device:ws-0377" }, "proves_note"]
+value = ""
+expect = "I11"
+
+[[mutation]]
+# a line of unknown removed
+op = "set"
+path = ["steps", { id = "state:verify-host@device:ws-0377" }, "unknown"]
+value = ["The result names another plan or another version of the check.", "The look covered only a part of the scope.", "An expected evidence has no locator.", "The look was not shown to be able to see what it looked for.", "The step this check re-tests is not recorded done.", "The run was invalid: an input differed, a record did not arrive, or the look itself failed."]
+expect = "I25"
+
+[[mutation]]
+# pass copied into fail
+op = "set"
+path = ["steps", { id = "state:verify-host@device:ws-0377" }, "fail"]
+value = "Every named artefact was looked for on the device and none was found, and the known item was found by the same look."
+expect = "I25"
+
+[[mutation]]
+# a result key planted
+op = "set"
+path = ["steps", { id = "state:verify-host@device:ws-0377" }, "result"]
+value = "pass"
+expect = "I24"

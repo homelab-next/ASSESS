@@ -1,0 +1,105 @@
+about = "A key in a file reaches a cloud account: claims that name no step to wait for, nothing watched by a step, one mitigation HARDEN did not plan (CLEAR and HARDEN's invented incident)."
+as_of = "2026-12-07"
+exit = 0
+pair = "matched"
+include = ["decision:input", "hand-back@plan", "state:M1015@plan", "state:M1018@plan", "detect:T1078.004@plan", "detect:T1098.001@plan", "sustain:watch@endpoint:198.51.100.23", "sustain:watch@user:ci-bot", "sustain:temporary@block-endpoint@endpoint:198.51.100.23", "sustain:temporary@disable-account@user:ci-bot", "sustain:exit@plan/c-35bd83d55324", "sustain:exit@plan/c-ef2ab44964cb"]
+exclude = ["state:M1017@plan"]
+decisions = ["decision:input", "decision:close", "decision:content:detect:T1078.004", "decision:content:detect:T1098.001"]
+before = [["decision:input", "state:claim@device:build-04/c-33d4c078a7aa"], ["state:claim@device:build-04/c-33d4c078a7aa", "sustain:exit@plan/c-35bd83d55324"], ["sustain:exit@plan/c-35bd83d55324", "decision:close"], ["decision:close", "hand-back@plan"]]
+
+[claims]
+count = 35
+
+[claims.items]
+"detect:T1078.004" = 1
+"detect:T1098.001" = 1
+"detect:T1552.001" = 1
+"state:M1015" = 1
+"state:M1018" = 1
+"state:M1022" = 1
+"state:M1026" = 1
+"state:M1027" = 1
+"state:M1030" = 1
+"state:M1032" = 1
+"state:M1042" = 1
+"state:M1047" = 1
+"state:claim" = 10
+"state:verify-absent" = 3
+"state:verify-credential-dead" = 1
+"sustain:exit" = 3
+"sustain:temporary" = 3
+"sustain:watch" = 2
+
+[not_assessed]
+"M1017" = "not-planned-by-harden"
+
+[period]
+days = 30
+days_source = "stated"
+exits = 3
+
+[[mutation]]
+# an undetected technique with no check
+op = "drop-step"
+step = "detect:T1078.004@plan"
+expect = "I12"
+
+[[mutation]]
+# a not_assessed row removed
+op = "drop-row"
+list = "not_assessed"
+value = "M1017"
+expect = "I07"
+
+[[mutation]]
+# a stale hash
+op = "set"
+path = ["sha256"]
+value = "0000000000000000000000000000000000000000000000000000000000000000"
+expect = "I02"
+
+[[mutation]]
+# decision:input dropped
+op = "drop-decision"
+id = "decision:input"
+expect = "I05"
+
+[[mutation]]
+# claim removed from the register
+op = "drop-claim"
+claim = "c-33d4c078a7aa"
+expect = "I06"
+
+[[mutation]]
+# check removed, claim stays
+op = "drop-step"
+step = "state:claim@device:build-04/c-33d4c078a7aa"
+expect = "I07"
+
+[[mutation]]
+# check added for no claim
+op = "add-step"
+like = "state:claim@device:build-04/c-33d4c078a7aa"
+id = "state:extra@plan"
+set = { claim = "c-000000000000" }
+expect = "I07"
+
+[[mutation]]
+# reach dropped
+op = "drop-evidence"
+step = "detect:T1552.001@plan"
+evidence = "reach"
+expect = "I08"
+
+[[mutation]]
+# required evidence optional
+op = "optional-evidence"
+step = "detect:T1552.001@plan"
+evidence = "rule"
+expect = "I08"
+
+[[mutation]]
+# not_before cleared
+op = "clear-not-before"
+step = "state:claim@device:build-04/c-33d4c078a7aa"
+expect = "I10"

@@ -1,0 +1,47 @@
+about = "Written by hand: both plans with an empty hand-over; nothing is claimed, nothing is watched, and the plan holds only the hand-back step."
+as_of = "2026-12-07"
+exit = 0
+pair = "matched"
+include = ["decision:input", "hand-back@plan"]
+exclude = []
+decisions = ["decision:input", "decision:close"]
+before = [["decision:input", "hand-back@plan"]]
+
+defaults = ["monitor-days", "no-handover", "undetected-not-stated"]
+
+[claims]
+count = 0
+
+[claims.items]
+
+[period]
+days = 30
+days_source = "default"
+exits = 0
+
+[[mutation]]
+# decision:close defaulted to close
+op = "set"
+path = ["decisions", { id = "decision:close" }, "default"]
+value = "close"
+expect = "I17"
+
+[[mutation]]
+# the period shortened
+op = "set"
+path = ["period", "days"]
+value = 23
+expect = "I15"
+
+[[mutation]]
+# a stale hash
+op = "set"
+path = ["sha256"]
+value = "0000000000000000000000000000000000000000000000000000000000000000"
+expect = "I02"
+
+[[mutation]]
+# decision:input dropped
+op = "drop-decision"
+id = "decision:input"
+expect = "I05"
