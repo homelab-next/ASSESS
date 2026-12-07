@@ -1,6 +1,7 @@
 """Helpers of the tests: a /dev/shm folder removed by its exact path, and a fresh process of the command."""
 
 import atexit
+import contextlib
 import os
 import re
 import shutil
@@ -13,6 +14,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 _made = []
+# every path tempfile made in this process, wherever it was asked to make it (a TMPDIR, /dev/shm, or the default place)
+_created = []
 
 
 def _remove(path):
@@ -38,6 +41,37 @@ def release(path):
         _made.remove(path)
 
 
+@contextlib.contextmanager
+def scratch():
+    """tmp() as a context: the folder's path as a text, removed by its exact path when the block ends."""
+    path = tmp()
+    try:
+        yield str(path)
+    finally:
+        release(path)
+
+
+def _record(make, at):
+    """`tempfile.mkdtemp` or `mkstemp`, noting the path of what it makes (the part of the result at `at`, if a tuple)."""
+    def made(*args, **kwargs):
+        out = make(*args, **kwargs)
+        _created.append(out if at is None else out[at])
+        return out
+    made.__name__ = make.__name__
+    made._noting = True
+    return made
+
+
+def _remove_leak(path):
+    try:
+        if os.path.isdir(path) and not os.path.islink(path):
+            shutil.rmtree(path, ignore_errors=True)
+        elif os.path.lexists(path):
+            os.remove(path)
+    except OSError:
+        pass
+
+
 def _listing():
     folder = os.environ.get("TMPDIR")
     return set(os.listdir(folder)) if folder and os.path.isdir(folder) else set()
@@ -47,16 +81,23 @@ def _clean_up_run(run_test):
     """TestCase.run, then the folders tmp() made in it removed; a test that leaves an entry in TMPDIR fails."""
     def run_clean(self, result=None):
         before = _listing()
-        start = len(_made)
+        start, noted = len(_made), len(_created)
         try:
             return run_test(self, result)
         finally:
+            helped = {str(path) for path in _made[start:]}
             for path in _made[start:]:
                 release(path)
             left = sorted(_listing() - before)
-            if left and result is not None:
+            # what the test made through tempfile, in TMPDIR or not, and neither removed nor made by tmp()
+            strays = [p for p in _created[noted:] if p not in helped and os.path.lexists(p)]
+            for path in strays:
+                _remove_leak(path)
+            problems = ([f"left in TMPDIR ({os.environ['TMPDIR']}): {', '.join(left)}"] if left else []) \
+                + ([f"left in the temporary folder by tempfile: {', '.join(strays)}"] if strays else [])
+            if problems and result is not None:
                 try:
-                    raise AssertionError("left in TMPDIR (%s): %s" % (os.environ["TMPDIR"], ", ".join(left)))
+                    raise AssertionError("; ".join(problems))
                 except AssertionError:
                     result.addFailure(self, sys.exc_info())
     return run_clean
@@ -73,6 +114,9 @@ def install():
     if not getattr(unittest.TestCase.run, "_cleaned", False):
         unittest.TestCase.run = _clean_up_run(unittest.TestCase.run)
         unittest.TestCase.run._cleaned = True
+        if not getattr(tempfile.mkdtemp, "_noting", False):
+            tempfile.mkdtemp = _record(tempfile.mkdtemp, None)
+            tempfile.mkstemp = _record(tempfile.mkstemp, 1)
         atexit.register(lambda: [release(path) for path in list(_made)])
         try:
             signal.signal(signal.SIGTERM, _on_term)

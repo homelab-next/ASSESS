@@ -1,8 +1,9 @@
 """ASSESS takes no action: no module of the package, build.py included, may reach a network or start a process."""
 import ast
-import tempfile
 import unittest
 from pathlib import Path
+
+from .support import scratch
 
 PACKAGE = Path(__file__).resolve().parent.parent / "attackassess"
 # no module is let through
@@ -220,7 +221,7 @@ def package_faults(package):
 
 class NoAction(unittest.TestCase):
     def found(self, source):
-        with tempfile.TemporaryDirectory(dir="/dev/shm") as tmp:
+        with scratch() as tmp:
             path = Path(tmp) / "planted.py"
             path.write_text(source, encoding="utf-8")
             return faults(path)
@@ -331,7 +332,7 @@ class NoAction(unittest.TestCase):
 
     def test_the_dispatch_of_the_server_is_the_only_computed_name_and_only_there(self):
         site = "class S:\n    def call(self, name, arguments):\n        text, structured = getattr(self.tools, name)(arguments)\n"
-        with tempfile.TemporaryDirectory(dir="/dev/shm") as tmp:
+        with scratch() as tmp:
             package = Path(tmp) / "attackassess"
             package.mkdir()
             (package / "mcp.py").write_text(site, encoding="utf-8")
@@ -357,7 +358,7 @@ class NoAction(unittest.TestCase):
 
     def test_the_one_stdout_sink_of_the_server_may_be_opened_for_writing_by_name(self):
         site = "import os, sys\nsink = os.fdopen(os.dup(sys.stdout.fileno()), 'wb')\n"
-        with tempfile.TemporaryDirectory(dir="/dev/shm") as tmp:
+        with scratch() as tmp:
             package = Path(tmp) / "attackassess"
             package.mkdir()
             (package / "mcp.py").write_text(site, encoding="utf-8")
@@ -375,7 +376,7 @@ class NoAction(unittest.TestCase):
                                     "y = [1]\ny.remove(1)\nos.open('a', os.O_RDONLY | os.O_NOFOLLOW)\nz = type(1).__name__\n"), [])
 
     def test_the_one_module_that_writes_the_skeleton_may_write(self):
-        with tempfile.TemporaryDirectory(dir="/dev/shm") as tmp:
+        with scratch() as tmp:
             package = Path(tmp) / "attackassess"
             package.mkdir()
             (package / "build.py").write_text("from pathlib import Path\nPath('x').write_bytes(b'')\nPath('x').unlink()\n"
@@ -391,7 +392,7 @@ class NoAction(unittest.TestCase):
                                     "re.compile('x').search('y')\nfrom . import model\nfrom .model import same\n"), [])
 
     def test_every_module_is_checked_build_included(self):
-        with tempfile.TemporaryDirectory(dir="/dev/shm") as tmp:
+        with scratch() as tmp:
             package = Path(tmp)
             (package / "sub").mkdir()
             for name in ("build.py", "other.py", "sub/build.py"):

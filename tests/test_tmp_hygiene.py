@@ -28,6 +28,19 @@ def probe_class():
 
         def test_leaves_a_folder(self):
             tempfile.mkdtemp(dir=os.environ["TMPDIR"])
+
+        def test_leaves_one_elsewhere(self):
+            Probe.made = tempfile.mkdtemp(dir=Probe.elsewhere)
+
+        def test_leaves_one_in_the_default_place(self):
+            Probe.made = tempfile.mkdtemp()
+
+        def test_leaves_a_file_and_a_temporary_directory_is_fine(self):
+            import os as _os
+            fd, Probe.made = tempfile.mkstemp(dir=Probe.elsewhere)
+            _os.close(fd)
+            with tempfile.TemporaryDirectory(dir=Probe.elsewhere):
+                pass
     return Probe
 
 
@@ -51,6 +64,26 @@ class Private(unittest.TestCase):
         self.assertFalse(self.Probe.made.exists(), self.Probe.made)
         self.assertTrue(str(self.Probe.made).startswith(self.work), "the folder is made where TMPDIR says")
         self.assertEqual(os.listdir(self.work), [])
+
+    def test_a_leak_outside_tmpdir_and_in_the_default_place_fails_and_is_removed(self):
+        # TMPDIR is unset: the default place is the real temporary folder, which no listing of TMPDIR watches
+        elsewhere = tempfile.mkdtemp(dir=self.work)
+        for name in ("test_leaves_one_elsewhere", "test_leaves_one_in_the_default_place",
+                     "test_leaves_a_file_and_a_temporary_directory_is_fine"):
+            with self.subTest(name=name), unittest.mock.patch.dict(os.environ):
+                os.environ.pop("TMPDIR", None)
+                result = unittest.TestResult()
+                self.Probe = probe_class()
+                self.Probe.elsewhere = elsewhere
+                try:
+                    self.Probe(name).run(result)
+                finally:
+                    if self.Probe.made:
+                        support._remove_leak(self.Probe.made)
+                self.assertEqual(len(result.failures), 1, result.errors)
+                self.assertIn("left in the temporary folder", result.failures[0][1])
+                self.assertEqual(os.listdir(elsewhere), [])
+                self.assertFalse(os.path.lexists(self.Probe.made))
 
     def test_a_test_that_leaves_an_entry_in_tmpdir_fails(self):
         result = self.probe("test_leaves_a_folder")

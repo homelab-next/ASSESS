@@ -12,9 +12,10 @@ import re
 import socket
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
+
+from .support import scratch
 
 RUN = [sys.executable, "-m", "attackassess"]            # this library's command
 MCP = [sys.executable, "-m", "attackassess.mcp"]        # its MCP server, or None
@@ -128,7 +129,7 @@ class Contract(unittest.TestCase):
                     self.assertIsInstance(found["private"], bool)
 
     def test_same_bytes_anywhere(self):
-        with tempfile.TemporaryDirectory(dir="/dev/shm" if os.path.isdir("/dev/shm") else None) as elsewhere:
+        with scratch() as elsewhere:
             other = {"TZ": "Pacific/Kiritimati", "LANG": "C", "LC_ALL": "C", "HOME": elsewhere, "COLUMNS": "40"}
             for name, (command, code, out) in self.outputs.items():
                 with self.subTest(command=name):
