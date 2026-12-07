@@ -1104,6 +1104,56 @@ class AfterStepIsPinned(Served):
         self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
 
 
+class DamagedHandover(Served):
+    DAMAGE = ("oops", [], None, 7)
+
+    def inputs(self, damage):
+        clear = copy.deepcopy(P.inputs()[0])
+        clear["handover"]["assess"] = damage
+        clear = P.seal(clear)
+        return clear, P.harden_doc(clear)
+
+    def test_a_damaged_or_empty_assess_is_an_empty_hand_over_with_a_period_and_every_technique_planned(self):
+        for damage in self.DAMAGE:
+            clear, harden = self.inputs(damage)
+            plan = P.build(clear, harden)
+            self.assertEqual(plan["period"]["days"], 30)
+            self.assertEqual(sorted(s["item"] for s in plan["steps"] if (s["item"] or "").startswith("detect:")),
+                             ["detect:T1003.001", "detect:T1053.005"])
+            self.assertEqual([r["what"] for r in plan["defaults"]], ["undetected-not-stated"])
+            self.assertEqual(lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan), [], damage)
+
+    def test_the_same_plan_with_no_period_and_nothing_to_watch_is_refused(self):
+        clear, harden = self.inputs("oops")
+        honest = P.build(clear, harden)
+
+        def served(mutate):
+            plan = copy.deepcopy(honest)
+            mutate(plan)
+            have = [t["status"] for t in plan["steps"] if t["status"]]
+            plan["standing"]["counts"] = {w: have.count(w) for w in sorted(set(have))}
+            plan = P.seal(plan)
+            return [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan)]
+
+        def no_period(plan):
+            plan["period"] = None
+            remove_node(plan, "decision:close")
+            plan["handover"]["clear"]["close"] = None
+            plan["handover"]["clear"]["not_before"] = None
+        self.assertTrue(any(x.startswith("I15 ") for x in served(no_period)))
+
+        def no_detect(plan):
+            for t in ("T1003.001", "T1053.005"):
+                for sid in ("detect:%s@plan" % t, "decision:content:detect:%s" % t):
+                    remove_node(plan, sid)
+            plan["claims"] = [c for c in plan["claims"] if c["source"] != "clear:undetected"]
+            plan["handover"]["hunt"] = []
+            plan["defaults"] = []
+        got = served(no_detect)
+        self.assertTrue(any(x.startswith("I12 ") for x in got), got[:5])
+        self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+
+
 class ClaimsCap(unittest.TestCase):
     """2,010 distinct claims (the five of the fixture and 2,005 more): the register is the first 2,000 and 10 are left out."""
 

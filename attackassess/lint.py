@@ -518,7 +518,7 @@ class Inputs:
         handover = _d(c.doc.get("handover"))
         assess = handover.get("assess")
         if not isinstance(assess, dict):
-            return
+            assess = {}        # a damaged or empty hand-over: no claims, no monitor, undetected not stated
         self.period = True
         rows = assess.get("claims")
         seen = set()
@@ -1483,7 +1483,7 @@ def check_12(x, out):
         if t not in inp.undetected:
             out.add(12, "a detect step is for a technique the input does not give or the skeleton does not have (%s)" % sh(t))
     stated = [r for r in _l(x.p.get("defaults")) if _d(r).get("what") == "undetected-not-stated"]
-    if inp.period or True:
+    if True:
         if not inp.undetected_stated and not stated:
             out.add(12, "undetected is not a list and the default undetected-not-stated is not listed")
         if inp.undetected_stated and stated:

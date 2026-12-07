@@ -151,7 +151,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
     hhash = hd["sha256"] if hd else None
     known = (lambda i: True) if index is None else (lambda i: i in index)
     days, period, exit_steps, watched, also = 30, None, [], [], []
-    handover = (cl or {}).get("handover", {}).get("assess")
+    handover = ((cl or {}).get("handover") or {}).get("assess") if isinstance((cl or {}).get("handover"), dict) else None
     if cl:
         d = cl.get("declaration")
         severity = d["severity"] if isinstance(d, dict) and d.get("severity") in sev else "LOW"
@@ -213,7 +213,8 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
     def one(v):
         return " ".join(v.split())
 
-    if cl and isinstance(handover, dict):
+    if cl:
+        handover = handover if isinstance(handover, dict) else {}
         rows = handover.get("claims") or []
         distinct = {}
         for i, r in enumerate(rows):
@@ -254,8 +255,8 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             for it in items:
                 add_step(it, target, c, ap, entities=[target], suffix=share[(it, target)] > 1)
         und = handover.get("undetected")
-        techs = list(und) if isinstance(und, list) else sorted({t for hh in cl["handover"].get("harden", [])
-                                                                 for t in hh["techniques"]})
+        hh_rows = cl["handover"].get("harden", []) if isinstance(cl.get("handover"), dict) else []
+        techs = list(und) if isinstance(und, list) else sorted({t for hh in hh_rows for t in hh["techniques"]})
         if not isinstance(und, list):
             defaults.append({"what": "undetected-not-stated", "used": "every technique the hand-over names",
                              "why": "the hand-over does not say which have no alert", "closes": "undetected"})
