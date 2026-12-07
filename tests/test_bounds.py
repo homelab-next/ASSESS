@@ -108,18 +108,30 @@ class WorstCase(unittest.TestCase):
         # design 1.4 states 10 s for each; three times that is the slack of a machine busier than a development one
         with support.scratch() as work:
             seconds, code, lint_seconds, lint_code, size = run_pair(work, *build(**WORST), lint=True)
-        self.assertEqual(code, 0)
-        self.assertEqual(lint_code, 0)
+        # the plan is cut at PLAN_STEP_CAP steps, so it says `plan size: N left out` and is incomplete (exit 3)
+        self.assertEqual(code, 3)
+        self.assertEqual(lint_code, 3)
+        self.assertLess(size, 16 * 1024 * 1024)
         self.assertLess(seconds, 30, "plan")
         self.assertLess(lint_seconds, 30, "lint")
 
-    @unittest.expectedFailure
     def test_a_plan_made_inside_the_caps_is_one_the_lint_command_can_read(self):
-        """F7 (docs/notes.md): with 200 exit sentences the plan is over 16,000,000 bytes and `lint` will not read it."""
+        """F7 (docs/notes.md): with 200 exit sentences the plan was over 16,000,000 bytes and `lint` would not read it."""
         with support.scratch() as work:
             _, code, _, lint_code, size = run_pair(work, *build(**{**WORST, "exits": 200}), lint=True)
-        self.assertEqual(code, 0)
-        self.assertEqual(lint_code, 0, "the plan is %d bytes" % size)
+        self.assertEqual(code, 3)
+        self.assertEqual(lint_code, 3, "the plan is %d bytes" % size)
+        self.assertLess(size, 16 * 1024 * 1024)
+
+    @unittest.expectedFailure
+    def test_a_plan_made_inside_the_caps_is_never_over_8_MB(self):
+        """Design 1.4.5 says under 8 MB; at PLAN_STEP_CAP = 2800 the worst case is about 11.4 MB (about 4 KB for each step with
+        its claim, decisions and edges, not the 2.4 KB the design counted). The constant is the linter's too, so it is lowered
+        (about 1900) in both together, or the bound is restated: a person rules. The marker is then removed."""
+        with support.scratch() as work:
+            _, code, _, _, size = run_pair(work, *build(**WORST))
+        self.assertEqual(code, 3)
+        self.assertLess(size, 8_000_000)
 
 
 class Doubling(unittest.TestCase):

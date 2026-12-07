@@ -14,7 +14,7 @@ import re
 
 from . import contract, text
 from .model import (CLAIMS_CAP, ENTITY_CAP, ITEM_CAP, KINDS, NORMALIZE_CAP, ROLES, SEVERITIES, STATUSES,
-                    TECHNIQUE_CAP, TOTAL_ENTITY_CAP, BadInput)
+                    PLAN_STEP_CAP, TECHNIQUE_CAP, TOTAL_ENTITY_CAP, BadInput)
 from .rules import ABSENT
 
 CLEAR_SCHEMA, HARDEN_SCHEMA = "clear-plan/1", "harden-plan/1"
@@ -905,6 +905,27 @@ def pair(clear_side, harden_side, harden_bytes_sha256=None):
     return "not-verified"
 
 
+def _fit(reader, clear_side, harden_side):
+    """The size of the plan (design 1.4.5): the sources other than CLEAR's claims keep their own caps, and the claims of the
+    register, in its order, keep the room that is left of PLAN_STEP_CAP steps; the first claim that does
+    not fit and every one after it are left out, counted in one row."""
+    monitor = clear_side.monitor
+    other = (len(clear_side.undetected) + len(monitor["exit_rows"]) + len(set(monitor["watched"]) | set(monitor["also_watch"]))
+             + (len(harden_side.measures) + len(harden_side.normalize) if harden_side is not None else 0))
+    room, kept = max(0, PLAN_STEP_CAP - other), []
+    ordered = clear_side.claims                 # already in the register's order: (target, text, after_step, key)
+    for claim in ordered:
+        steps = 2 if (claim["kind"] == "restore" or claim["restore"]) else 1
+        if steps > room:
+            break
+        room -= steps
+        kept.append(claim)
+    if len(kept) < len(ordered):
+        reader.cut("plan size", len(ordered) - len(kept), "cap:plan size")
+        held = {id(c) for c in kept}
+        clear_side._data["claims"] = [c for c in clear_side.claims if id(c) in held]
+
+
 def read(clear_raw, harden_raw, library, rules, as_of=None, harden_bytes_sha256=None):
     """The `HandOver` of the bytes of the two documents (None for one that is not given). `harden_bytes_sha256` is the
     SHA-256 of the raw bytes of the HARDEN file where the caller holds it (64 lower-case hex digits; anything else is no
@@ -919,6 +940,8 @@ def read(clear_raw, harden_raw, library, rules, as_of=None, harden_bytes_sha256=
     for row in unknown:
         side = clear_side if row["source"].startswith("clear:") and clear_side is not None else harden_side or clear_side
         side._data["unknown_ids"] = sorted(side._data["unknown_ids"] + [row], key=lambda r: (r["source"], r["subject"]))
+    if clear_side is not None:
+        _fit(whole, clear_side, harden_side)
     over, rows, notes_over = _finish(whole)
     bytes_sha = harden_bytes_sha256 if isinstance(harden_bytes_sha256, str) and SHA.fullmatch(harden_bytes_sha256) else None
     word = pair(clear_side, harden_side, bytes_sha)

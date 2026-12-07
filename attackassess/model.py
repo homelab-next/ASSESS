@@ -25,6 +25,7 @@ WHY = ("changes-a-system", "not-planned-by-harden", "only-suspected", "unknown-i
 SECTIONS = ("claim", "proves", "evidence", "procedure", "pass", "fail", "unknown", "scope", "cadence", "csf", "sources")
 STOP, WATCH = "do not proceed", "keep watching"
 CLAIMS_CAP, ENTITY_CAP, TOTAL_ENTITY_CAP, TECHNIQUE_CAP, NORMALIZE_CAP, ITEM_CAP = 2000, 5000, 20000, 1000, 1000, 200
+PLAN_STEP_CAP = 2800
 
 
 class Rejected(Exception):

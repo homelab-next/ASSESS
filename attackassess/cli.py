@@ -19,6 +19,8 @@ from .library import Library, UnknownId, UnknownPlatform, UnknownSection
 from .intake import MAX_BYTES
 from .model import KINDS, SECTIONS, STATUSES, BadInput, Rejected
 
+PLAN_BYTES = 16 * 1024 * 1024
+
 COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe", "plan", "lint", "handover", "result", "scenarios")
 NOTE_CAP = 3
 
@@ -210,13 +212,14 @@ def run_check(library, args, private):
     return None, code
 
 
-def read_file(path, what):
-    """The bytes of an input file, or BadInput saying which input could not be read (never the path)."""
+def read_file(path, what, limit=MAX_BYTES):
+    """The bytes of an input file (at most `limit` and one more, so a longer one is seen as over it), or BadInput saying which
+    input could not be read (never the path). An input file is read up to 16 MB, a plan file up to 16 MiB (design 1.3)."""
     if path is None:
         return None
     try:
         with open(path, "rb") as handle:
-            raw = handle.read(MAX_BYTES + 1)
+            raw = handle.read(limit + 1)
     except (OSError, ValueError):
         raise BadInput(f"{what} cannot be read") from None
     return raw
@@ -253,7 +256,7 @@ def run_plan(library, args, private):
 
 def run_lint(library, args, private):
     clear, harden = inputs_of(args)
-    given = read_file(args.plan, "the plan file")
+    given = read_file(args.plan, "the plan file", PLAN_BYTES)
     try:
         document = json.loads(given.decode("utf-8"))
     except (ValueError, RecursionError):
@@ -271,7 +274,7 @@ def run_lint(library, args, private):
 
 def run_handover(library, args, private):
     clear, harden = inputs_of(args)
-    given = read_file(args.plan, "the plan file")
+    given = read_file(args.plan, "the plan file", PLAN_BYTES)
     try:
         document = json.loads(given.decode("utf-8"))
     except (ValueError, RecursionError):
@@ -294,7 +297,7 @@ def run_result(args):
     """result new: the template of a step; result check: the lines of a result file, against a plan where one is given."""
     plan = None
     if args.plan is not None:
-        given = read_file(args.plan, "the plan file")
+        given = read_file(args.plan, "the plan file", PLAN_BYTES)
         try:
             plan = json.loads(given.decode("utf-8"))
         except (ValueError, RecursionError):
