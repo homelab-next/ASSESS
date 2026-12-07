@@ -268,6 +268,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         if not isinstance(und, list):
             defaults.append({"what": "undetected-not-stated", "used": "every technique the hand-over names",
                              "why": "the hand-over does not say which have no alert", "closes": "undetected"})
+        techs = [t.strip(" \t")[:1].upper() + t.strip(" \t")[1:] for t in techs if isinstance(t, str)]
         for t in sorted(set(techs)):
             if not known(t):
                 nas.append({"claim": None, "subject": t, "why": "unknown-id", "nearest": [t[:5]]})
@@ -281,13 +282,23 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         dsrc = "stated" if "days" in mon else "default"
         if "days" in mon and not (isinstance(days, int) and not isinstance(days, bool) and 1 <= days <= 3650):
             days, dsrc = 90, "damaged"
-        for sent in mon.get("exit", []):
-            c = add_claim("clear:exit", "clear", "plan", one(sent), None)
+        sents = sorted({one(x) for x in mon.get("exit", []) if isinstance(x, str)})
+        if len(sents) > 200:
+            incomplete.append({"target": "cap:exit", "decision": "decision:unhandled:cap:exit",
+                               "lacks": "exit: %d left out" % (len(sents) - 200), "also": []})
+        for sent in sents[:200]:
+            c = add_claim("clear:exit", "clear", "plan", sent, None)
             exit_steps.append(add_step("sustain:exit", "plan", c, "incident-lead", suffix=True))
-        for key, lst in (("watched", watched), ("also_watch", also)):
-            for ent in mon.get(key, []):
-                lst.append(ent)
-        for ent in dict.fromkeys(watched + also):
+        main = {x for x in mon.get("watched", []) if isinstance(x, str)}
+        other = {x for x in mon.get("also_watch", []) if isinstance(x, str)}
+        allw = sorted(main | other)
+        if len(allw) > 200:
+            incomplete.append({"target": "cap:watched", "decision": "decision:unhandled:cap:watched",
+                               "lacks": "watched: %d left out" % (len(allw) - 200), "also": []})
+            allw = allw[:200]
+        watched = [w for w in allw if w in main]
+        also = [w for w in allw if w not in main]
+        for ent in allw:
             c = add_claim("clear:watched", "clear", ent, "The entity is watched for the whole period: " + ent, None)
             add_step("sustain:watch", ent, c, "incident-lead", entities=[ent])
         period = {"days": days, "days_source": dsrc, "not_before": None, "ends_when": ENDS_WHEN, "watched": list(watched),
@@ -328,11 +339,19 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             vr = _find(hd, "verify-rollout@" + m)
             c = add_claim("harden:assess", "harden", m, MEASURE_SENTENCE, "verify-rollout@" + m if vr else None)
             add_step("state:" + m, "plan", c, role(vr.get("approver") if vr else None), entities=scope[m], cut=dropped[m])
+        npl = {}
         for key, why in (("not_planned", "not-planned-by-harden"), ("if_confirmed", "only-suspected")):
             for r in hd.get(key, []):
-                c = add_claim("harden:not-planned", "harden", r["mitigation"], "Named and not planned: " + why, None)
-                c["not_assessed"] = why
-                nas.append({"claim": c["id"], "subject": r["mitigation"], "why": why, "nearest": []})
+                if r["mitigation"] not in npl or why == "not-planned-by-harden":
+                    npl[r["mitigation"]] = why
+        if len(npl) > 200:
+            incomplete.append({"target": "cap:not planned", "decision": "decision:unhandled:cap:not planned",
+                               "lacks": "not planned: %d left out" % (len(npl) - 200), "also": []})
+        for mid in sorted(npl)[:200]:
+            why = npl[mid]
+            c = add_claim("harden:not-planned", "harden", mid, "Named and not planned: " + why, None)
+            c["not_assessed"] = why
+            nas.append({"claim": c["id"], "subject": mid, "why": why, "nearest": []})
         best = {}
         for r in hd.get("normalize", []):
             key = "%s@%s" % (r["action"], r["target"])
@@ -370,7 +389,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             decisions[dc]["blocks"].append(s["id"])
             decisions[dc]["options"][0]["unblocks"].append(s["id"])
             edge(dc, s["id"], "decision", "A17", "A17 a person says what is looked at")
-        claim = next(c for c in claims if c["id"] == s["claim"])
+        claim = by_cid[s["claim"]]
         if PLACEHOLDER_IN(claim["text"]) or (claim["source"] in ("clear:claims", "clear:exit") and claim["text"] in cut_texts):
             dc = "decision:claim:" + s["id"]
             decide(dc, "What is to be tested?", "incident-lead", STOP,
@@ -538,3 +557,31 @@ def scenarios():
     out["hostile"] = (build(c4, harden_doc(c4)), c4, harden_doc(c4), {})
     out["undetected-not-stated"] = (build(c3, harden_doc(c3)), c3, harden_doc(c3), {})
     return out
+
+
+def big_inputs(claims, techniques, normalize, measures, entities, steps):
+    """Hostile-size inputs inside the caps: `entities` scope entries over `measures` measures, `steps` filler steps in
+    each document; returns (clear, harden, index)."""
+    rows = [{"claim": "Claim number %05d is true." % i, "target": "device:d-%03d" % (i % 97), "after_step": None}
+            for i in range(claims)]
+    techs = ["T%04d" % (1000 + i) for i in range(techniques)]
+    mids = ["M%04d" % (1000 + i) for i in range(measures)]
+    clear = clear_doc(extra_claims=rows, undetected=techs)
+    clear = copy.deepcopy(clear)
+    clear["steps"] += [{"id": "filler-%d" % i, "action": "isolate-host", "target": "device:x", "title": "t",
+                        "approver": "system-owner"} for i in range(steps)]
+    clear = seal(clear)
+    harden = harden_doc(clear, normalize=False)
+    harden = copy.deepcopy(harden)
+    harden["measures"] = [{"mitigation": m, "name": "n", "techniques": [],
+                           "where": ["device:e-%05d" % (k * entities + j) for j in range(entities // max(measures, 1))]}
+                          for k, m in enumerate(mids)]
+    harden["handover"]["assess"] = [{"claim": MEASURE_SENTENCE, "subject": m, "after_step": None} for m in mids]
+    harden["normalize"] = [{"subject": "x", "clear_step": None, "action": "act-%d" % i, "target": "device:t-%d" % i,
+                            "owner": "system-owner", "due": None, "decision": "keep"} for i in range(normalize)]
+    harden["not_planned"], harden["if_confirmed"], harden["steps"] = [], [], [
+        {"id": "filler-%d" % i, "action": "x", "subject": "S", "approver": "cloud-admin"} for i in range(steps)]
+    harden["input"] = {"clear_plan_sha256": clear["sha256"]}
+    harden = seal(harden)
+    index = set(techs) | set(mids) | INDEX
+    return clear, harden, index

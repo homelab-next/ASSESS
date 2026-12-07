@@ -1301,6 +1301,144 @@ class TotalEntityCap(unittest.TestCase):
         self.assertEqual(lint.verdict(self.lines(P.seal(plan))), "refused")
 
 
+class Performance(unittest.TestCase):
+    """Time is linear (design 1.4): the work of the linter at twice the size is about twice, never four times; and the
+    worst case inside the caps is lint-able in under ten seconds (three times that is the slack of the test)."""
+
+    @staticmethod
+    def lint_lines(args):
+        """The number of lines of lint.py executed by one run: a count, never a clock."""
+        import sys
+        count = [0]
+        target = lint.__file__
+
+        def local(frame, event, arg):
+            if event == "line":
+                count[0] += 1
+            return local
+
+        def trace(frame, event, arg):
+            return local if frame.f_code.co_filename == target else None
+        plan, clear, harden, index = args
+        sys.settrace(trace)
+        try:
+            got = lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=index)
+        finally:
+            sys.settrace(None)
+        return count[0], got
+
+    def sized(self, n):
+        clear, harden, index = P.big_inputs(n, n, n, 8, 40 * n, 0)
+        return P.build(clear, harden, index=index), clear, harden, index
+
+    def test_the_work_at_twice_the_size_is_about_twice(self):
+        small, large = self.lint_lines(self.sized(60)), self.lint_lines(self.sized(120))
+        self.assertEqual(small[1], [])
+        self.assertEqual(large[1], [])
+        ratio = large[0] / small[0]
+        self.assertLess(ratio, 2.5, ratio)
+        self.assertGreater(ratio, 1.5, ratio)
+
+    def test_the_work_for_hostile_input_lists_with_many_repeats_is_linear_too(self):
+        def inputs(n):
+            clear, harden, index = P.big_inputs(5, 5, 5, 2, 20, 0)
+            clear, harden = copy.deepcopy(clear), copy.deepcopy(harden)
+            clear["handover"]["assess"]["monitor"]["exit"] = ["Exit sentence %d was met." % (i % 3) for i in range(n)]
+            clear["handover"]["assess"]["monitor"]["watched"] = ["user:w-%d" % (i % 5) for i in range(n)]
+            clear["handover"]["assess"]["undetected"] = ["T1003.001", "t1003.001 ", 7, None] * n
+            clear["handover"]["assess"]["claims"] += [clear["handover"]["assess"]["claims"][0]] * n
+            harden["normalize"] = [dict(harden["normalize"][0], due="2026-12-%02d" % (1 + i % 20)) for i in range(n)]
+            harden["measures"][0]["where"] = ["device:e-%d" % (i % 9) for i in range(n)]
+            clear, harden = P.seal(clear), P.seal(harden)
+            return P.build(clear, harden, index=index), clear, harden, index
+        a, b = self.lint_lines(inputs(300)), self.lint_lines(inputs(600))
+        self.assertLess(b[0] / a[0], 2.5, b[0] / a[0])
+
+    def test_the_worst_case_inside_the_caps_is_linted_in_ten_seconds_with_three_times_slack(self):
+        import time
+        clear, harden, index = P.big_inputs(2000, 1000, 1000, 44, 20000, 20000)
+        plan = P.build(clear, harden, index=index)
+        began = time.perf_counter()
+        got = lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, index=index)
+        took = time.perf_counter() - began
+        self.assertEqual(lint.verdict(got), "incomplete", [str(x) for x in got][:3])
+        self.assertLess(took, 30, took)
+
+
+class ItemCap(Served):
+    """ITEM_CAP = 200 for the watched entities, the exit sentences and the mitigations HARDEN did not plan."""
+
+    @classmethod
+    def setUpClass(cls):
+        clear = copy.deepcopy(P.inputs()[0])
+        mon = clear["handover"]["assess"]["monitor"]
+        mon["watched"] = ["user:w-%03d" % i for i in range(150)]
+        mon["also_watch"] = ["user:w-%03d" % i for i in range(100, 300)]
+        mon["exit"] = ["Exit sentence number %03d was met." % i for i in range(300)]
+        cls.clear = P.seal(clear)
+        harden = copy.deepcopy(P.harden_doc(cls.clear))
+        harden["not_planned"] = [{"mitigation": "M%04d" % (2000 + i)} for i in range(250)]
+        harden["if_confirmed"] = []
+        cls.harden = P.seal(harden)
+        cls.index = P.INDEX | {"M%04d" % (2000 + i) for i in range(250)}
+        cls.plan = P.build(cls.clear, cls.harden, index=cls.index)
+
+    def lines(self, plan):
+        return lint.problems(plan, clear_plan=copy.deepcopy(self.clear), harden_plan=copy.deepcopy(self.harden),
+                             plain=plan, index=self.index)
+
+    def test_the_honest_plan_keeps_the_first_200_of_each_list_and_says_what_it_left_out(self):
+        got = self.lines(self.plan)
+        self.assertEqual(lint.verdict(got), "incomplete", [str(x) for x in got][:5])
+        self.assertEqual(sorted(x.lacks for x in got),
+                         ["exit: 100 left out", "not planned: 50 left out", "watched: 100 left out"])
+        self.assertEqual(len([s for s in self.plan["steps"] if s["item"] == "sustain:watch"]), 200)
+        self.assertEqual(len([s for s in self.plan["steps"] if s["item"] == "sustain:exit"]), 200)
+        self.assertEqual(len(self.plan["period"]["watched"]) + len(self.plan["period"]["also_watch"]), 200)
+
+    def test_a_plan_that_keeps_one_entity_more_than_the_cap_is_refused(self):
+        plan = copy.deepcopy(self.plan)
+        donor = [s for s in plan["steps"] if s["item"] == "sustain:watch"][0]
+        dclaim = [c for c in plan["claims"] if c["id"] == donor["claim"]][0]
+        text = "The entity is watched for the whole period: user:w-299"
+        made = dict(dclaim, id=P.claim_id("clear:watched", "user:w-299", text, None), target="user:w-299", text=text,
+                    steps=["sustain:watch@user:w-299"])
+        new = dict(copy.deepcopy(donor), id="sustain:watch@user:w-299", subject="user:w-299", claim=made["id"])
+        new["scope"]["entities"] = ["user:w-299"]
+        plan["claims"].append(made)
+        plan["steps"].append(new)
+        for e in [e for e in plan["edges"] if e["to"] == donor["id"]]:
+            plan["edges"].append(dict(e, to=new["id"]))
+        for e in [e for e in plan["edges"] if e["from"] == donor["id"]]:
+            plan["edges"].append(dict(e, **{"from": new["id"]}))
+        plan["period"]["also_watch"].append("user:w-299")
+        relayout(plan)
+        got = [str(x) for x in self.lines(P.seal(plan))]
+        self.assertTrue(any(x.startswith("I16 ") for x in got), got[:5])
+        self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+
+    def test_a_plan_that_cuts_more_than_the_cap_is_refused(self):
+        plan = copy.deepcopy(self.plan)
+        gone = [s for s in plan["steps"] if s["item"] == "sustain:watch"][-1]
+        remove_node(plan, gone["id"])
+        got = [str(x) for x in self.lines(P.seal(plan))]
+        self.assertTrue(any(x.startswith("I16 ") for x in got), got[:5])
+
+    def test_a_cut_count_that_is_not_the_number_dropped_is_refused(self):
+        for what, said in (("watched", "watched: 99 left out"), ("exit", "exit: 101 left out"),
+                           ("not planned", "not planned: 49 left out")):
+            plan = copy.deepcopy(self.plan)
+            row = [r for r in plan["incomplete"] if r["lacks"].startswith(what)][0]
+            row["lacks"] = said
+            self.assertEqual(lint.verdict(self.lines(P.seal(plan))), "refused", what)
+
+    def test_a_swapped_watched_and_also_watch_are_refused(self):
+        plan = copy.deepcopy(self.plan)
+        plan["period"]["watched"], plan["period"]["also_watch"] = plan["period"]["also_watch"], plan["period"]["watched"]
+        got = [str(x) for x in self.lines(P.seal(plan))]
+        self.assertTrue(any(x.startswith("I15 ") for x in got), got[:5])
+
+
 class ClaimsCap(unittest.TestCase):
     """2,010 distinct claims (the five of the fixture and 2,005 more): the register is the first 2,000 and 10 are left out."""
 

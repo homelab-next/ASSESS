@@ -28,6 +28,7 @@ SOURCES = ("clear:claims", "clear:undetected", "clear:exit", "clear:watched", "h
 WHY = ("changes-a-system", "not-planned-by-harden", "only-suspected", "unknown-id", "unusable-row", "over-the-cap")
 STOP, WATCH = "do not proceed", "keep watching"
 CLAIMS_CAP, ENTITY_CAP, TOTAL_ENTITY_CAP, TECHNIQUE_CAP, NORMALIZE_CAP = 2000, 5000, 20000, 1000, 1000
+ITEM_CAP = 200
 TEXT_CAP = 300
 ENVIRONMENTS = ("as-agreed", "lab")
 EDGE_KINDS = ("rule", "decision")
@@ -215,6 +216,8 @@ def _isint(x):
 
 
 def _ctlfree(s):
+    if s.isascii():
+        return s.isprintable()
     return not any(unicodedata.category(ch) in ("Cc", "Cf", "Zl", "Zp") for ch in s)
 
 
@@ -489,6 +492,10 @@ class Inputs:
         self.bad_ids = set()      # shown forms of IDs of a wrong form
         self.undetected_stated = True
         self.exit = []
+        self.watched_main = set()
+        self.watched_also = set()
+        self.placeholder_index = {}
+        self.claim_index = {}     # (target, text, after_step) -> the expected clear:claims row
         self.claim_cut = {}       # (source, target, text, after_step) -> the text was cut at the cap
         self.watched = []
         self.period = False
@@ -523,7 +530,7 @@ class Inputs:
             assess = {}        # a damaged or empty hand-over: no claims, no monitor, undetected not stated
         self.period = True
         rows = assess.get("claims")
-        seen = set()
+        seen = {}
         distinct = []
         if isinstance(rows, list):
             for i, row in enumerate(rows):
@@ -538,13 +545,11 @@ class Inputs:
                     after = a
                 key = (target, r[0], after)
                 if key in seen:
-                    for e in distinct:
-                        if e["key"] == key:
-                            e["cut"] = e["cut"] or r[1]
+                    seen[key]["cut"] = seen[key]["cut"] or r[1]
                     continue
-                seen.add(key)
-                distinct.append({"target": target, "text": r[0], "cut": r[1], "withheld": r[2], "after": after,
-                                 "kind": row.get("kind"), "key": key})
+                seen[key] = {"target": target, "text": r[0], "cut": r[1], "withheld": r[2], "after": after,
+                             "kind": row.get("kind"), "key": key}
+                distinct.append(seen[key])
         distinct.sort(key=lambda e: (e["target"], e["text"], e["after"] or ""))
         for e in distinct:
             self.claim_cut[("clear:claims", e["target"], e["text"], e["after"])] = e["cut"]
@@ -554,6 +559,8 @@ class Inputs:
             distinct = distinct[:CLAIMS_CAP]
         for e in distinct:
             self.claims.append(self._classify(e))
+            self.claim_index[(e["target"], e["text"], e["after"])] = e
+            self.placeholder_index.setdefault((e["target"], e["after"]), e)
         und = assess.get("undetected")
         techs = []
         if isinstance(und, list):
@@ -591,14 +598,20 @@ class Inputs:
             if r is not None:
                 ex[r[0]] = ex.get(r[0], False) or r[1]
         self.exit = sorted(ex)
-        for text, cut in ex.items():
-            self.claim_cut[("clear:exit", "plan", text, None)] = cut
-        wat = []
-        for x in _list_texts(mon.get("watched")) + _list_texts(mon.get("also_watch")):
-            s = safe_id(x)
-            if s not in wat:
-                wat.append(s)
-        self.watched = wat
+        if len(self.exit) > ITEM_CAP:
+            self.cuts.append(("exit", len(self.exit) - ITEM_CAP))
+            self.exit = self.exit[:ITEM_CAP]
+        for text in self.exit:
+            self.claim_cut[("clear:exit", "plan", text, None)] = ex[text]
+        main = {safe_id(x) for x in _list_texts(mon.get("watched"))}
+        also = {safe_id(x) for x in _list_texts(mon.get("also_watch"))}
+        allw = sorted(main | also)
+        if len(allw) > ITEM_CAP:
+            self.cuts.append(("watched", len(allw) - ITEM_CAP))
+            allw = allw[:ITEM_CAP]
+        self.watched = allw
+        self.watched_main = {w for w in allw if w in main}
+        self.watched_also = {w for w in allw if w not in main}
 
     def _classify(self, e):
         c = self.clear
@@ -677,6 +690,9 @@ class Inputs:
                             self.bad_ids.add(safe_id(r["mitigation"]))
                     elif mid not in self.not_planned or why == "not-planned-by-harden":
                         self.not_planned[mid] = why
+        if len(self.not_planned) > ITEM_CAP:
+            self.cuts.append(("not planned", len(self.not_planned) - ITEM_CAP))
+            self.not_planned = {m: self.not_planned[m] for m in sorted(self.not_planned)[:ITEM_CAP]}
         best = {}
         for r in _l(doc.get("normalize")):
             if not isinstance(r, dict) or not isinstance(r.get("action"), str) or not isinstance(r.get("target"), str):
@@ -751,6 +767,11 @@ class Ctx:
         for s in self.steps:
             if isinstance(s.get("id"), str):
                 self.sid.setdefault(s["id"], s)
+        self.by_item = {}
+        self.by_item_subject = {}
+        for s in self.steps:
+            self.by_item.setdefault(hk(s.get("item")), []).append(s)
+            self.by_item_subject.setdefault((hk(s.get("item")), hk(s.get("subject"))), []).append(s)
         self.decisions = {}
         for dc in _l(plan.get("decisions")):
             if isinstance(dc, dict) and isinstance(dc.get("id"), str):
@@ -805,7 +826,7 @@ class Ctx:
         return self.claim_by_id.get(cid) if isinstance(cid, str) else None
 
     def steps_of(self, item):
-        return [s for s in self.steps if s.get("item") == item]
+        return self.by_item.get(hk(item), [])
 
     def step_after_names(self, claim):
         """The `after_step` of a claim when it names a step of the input of its library, else None."""
@@ -1241,12 +1262,11 @@ def _expected_for(x, claim):
     inp = x.inp
     src, tgt = claim.get("source"), claim.get("target")
     if src == "clear:claims":
-        e = None
-        for cand in inp.claims:
-            if cand["target"] == tgt and (cand["text"] == claim.get("text") or re.fullmatch(PLACEHOLDER, str(claim.get("text")))) \
-                    and claim.get("after_step") == cand["after"]:
-                e = cand
-                break
+        text = claim.get("text")
+        after = hk(claim.get("after_step"))
+        e = inp.claim_index.get((hk(tgt), hk(text), after))
+        if e is None and isinstance(text, str) and re.fullmatch(PLACEHOLDER, text):
+            e = inp.placeholder_index.get((hk(tgt), after))
         if e is None:
             return None
         return [(it, tgt) for it in e["items"]]
@@ -1534,7 +1554,7 @@ def check_13(x, out):
         if mid:
             held.add(mid)
     for m in inp.measures:
-        ss = [s for s in x.steps if s.get("item") == "state:" + m]
+        ss = x.steps_of("state:" + m)
         if not ss:
             if m in held:    # a subject only handover.assess[] names is Missing (see I28), not a refusal
                 out.add(13, "a measure has no state step (%s)" % sh(m))
@@ -1545,7 +1565,7 @@ def check_13(x, out):
     for m, why in inp.not_planned.items():
         if m in inp.measures:
             continue
-        if [s for s in x.steps if s.get("item") == "state:" + m]:
+        if x.steps_of("state:" + m):
             out.add(13, "a mitigation HARDEN did not plan has a step (%s)" % sh(m))
         if na.get(m) != why:
             out.add(13, "a mitigation HARDEN did not plan is not in not_assessed with %s (%s)" % (why, sh(m)))
@@ -1603,9 +1623,8 @@ def check_15(x, out):
     want = add_days(best, days if _isint(days) else inp.days) if best else None
     if per.get("not_before") != want:
         out.add(15, "period.not_before is not the latest usable date plus the days")
-    watched = set(_l(per.get("watched"))) | set(_l(per.get("also_watch")))
-    if watched != set(inp.watched):
-        out.add(15, "period.watched and also_watch are not the entities of the input")
+    if set(map(hk, _l(per.get("watched")))) != inp.watched_main or set(map(hk, _l(per.get("also_watch")))) != inp.watched_also:
+        out.add(15, "period.watched and also_watch are not the kept entities of their own lists of the input")
     ex = sorted(s["id"] for s in x.steps if s.get("item") == "sustain:exit" and isinstance(s.get("id"), str))
     if sorted(_l(per.get("exit"))) != ex:
         out.add(15, "period.exit is not the exit steps")
@@ -1617,12 +1636,13 @@ def check_15(x, out):
 
 def check_16(x, out):
     inp = x.inp
+    watched = set(inp.watched)
     for w in inp.watched:
-        ss = [s for s in x.steps if s.get("item") == "sustain:watch" and s.get("subject") == w]
+        ss = x.by_item_subject.get(("sustain:watch", w), [])
         if len(ss) != 1:
             out.add(16, "an entity watched has %d watch steps (%s)" % (len(ss), sh(w)))
-    for s in x.steps:
-        if s.get("item") == "sustain:watch" and s.get("subject") not in inp.watched:
+    for s in x.steps_of("sustain:watch"):
+        if hk(s.get("subject")) not in watched:
             out.add(16, "a watch step is for an entity the input does not give")
 
 
@@ -1976,11 +1996,13 @@ def check_25(x, out):
 
 def check_26(x, out):
     h = _d(x.p.get("handover"))
-    steps = x.steps
-    st_m = [s for s in steps if isinstance(s.get("item"), str) and re.fullmatch(ITEM_STATE_M, s["item"])]
+    st_m = [s for s in x.steps if isinstance(s.get("item"), str) and re.fullmatch(ITEM_STATE_M, s["item"])]
     rows = [r for r in _l(h.get("harden")) if isinstance(r, dict)]
+    by_step = {}
+    for r in rows:
+        by_step.setdefault(hk(r.get("step")), []).append(r)
     for s in st_m:
-        hit = [r for r in rows if r.get("step") == s.get("id")]
+        hit = by_step.get(hk(s.get("id")), [])
         if len(hit) != 1:
             out.add(26, "handover.harden[] has %d rows for %s" % (len(hit), nid(s.get("id"))))
             continue
@@ -1990,11 +2012,14 @@ def check_26(x, out):
             out.add(26, "a handover.harden[] row is not what %s gives" % nid(s.get("id")))
     if len(rows) != len(st_m):
         out.add(26, "handover.harden[] holds %d rows for %d measure steps" % (len(rows), len(st_m)))
-    dt = [s for s in steps if isinstance(s.get("item"), str) and re.fullmatch(ITEM_DETECT, s["item"])]
+    dt = [s for s in x.steps if isinstance(s.get("item"), str) and re.fullmatch(ITEM_DETECT, s["item"])]
     hr = [r for r in _l(h.get("hunt")) if isinstance(r, dict)]
+    hunt_by_step = {}
+    for r in hr:
+        hunt_by_step.setdefault(hk(r.get("step")), []).append(r)
+    why = "no alert of its own" if x.inp.undetected_stated else "not stated which: planned as undetected"
     for s in dt:
-        hit = [r for r in hr if r.get("step") == s.get("id")]
-        why = "no alert of its own" if x.inp.undetected_stated else "not stated which: planned as undetected"
+        hit = hunt_by_step.get(hk(s.get("id")), [])
         if len(hit) != 1 or hit[0].get("technique") != s["item"][len("detect:"):] or hit[0].get("why") != why:
             out.add(26, "handover.hunt[] has no right row for %s" % nid(s.get("id")))
     if len(hr) != len(dt):
@@ -2010,7 +2035,7 @@ def check_26(x, out):
             want_close = "decision:close" if x.inp.period else None
             if cl.get("close") != want_close:
                 out.add(26, "handover.clear.close is not the period's decision")
-            ex = sorted(s["id"] for s in steps if s.get("item") == "sustain:exit" and isinstance(s.get("id"), str))
+            ex = sorted(s["id"] for s in x.steps_of("sustain:exit") if isinstance(s.get("id"), str))
             if sorted(_l(cl.get("exit"))) != ex:
                 out.add(26, "handover.clear.exit is not the exit steps")
             if not x.has_context and cl.get("not_before") != (_d(per).get("not_before") if isinstance(per, dict) else None):

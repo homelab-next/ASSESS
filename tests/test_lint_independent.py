@@ -144,6 +144,7 @@ class Written(unittest.TestCase):
         self.assertEqual(lint.CLAIMS_CAP, 2000)
         self.assertEqual((lint.ENTITY_CAP, lint.TOTAL_ENTITY_CAP, lint.TECHNIQUE_CAP, lint.NORMALIZE_CAP),
                          (5000, 20000, 1000, 1000))
+        self.assertEqual(lint.ITEM_CAP, 200)
         for word in lint.GATES + lint.EFFECTS + lint.STATUSES + lint.SOURCES + lint.WHY:
             self.assertIn(word, DESIGN.replace("`", ""))
 
