@@ -1984,7 +1984,7 @@ def check_27(x, out):
 def _cut_lines(x):
     """The cuts the linter computes from the input, each as (what, count)."""
     cuts = list(x.inp.cuts)
-    total = sum(m[0].__len__() for m in x.inp.measures.values())
+    total = sum(len(m[0]) for m in x.inp.measures.values())
     if total > TOTAL_ENTITY_CAP:
         cuts.append(("entities in all", total - TOTAL_ENTITY_CAP))
     return cuts
