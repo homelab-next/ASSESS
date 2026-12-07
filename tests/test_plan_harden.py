@@ -3,6 +3,7 @@ import copy
 import json
 import unittest
 
+from attackassess import intake
 from attackassess.model import STOP
 
 from .planning import AS_OF, LIBRARY, RULES, built, document, served
@@ -31,7 +32,9 @@ class Measures(unittest.TestCase):
     def test_the_scope_is_the_measures_where_and_the_cadence_is_90_days(self):
         by = {m["mitigation"]: m["where"] for m in HARDEN["measures"]}
         for number, s in self.measures.items():
-            self.assertEqual(s["scope"], {"environment": "as-agreed", "entities": sorted(by[number]), "cut": 0})
+            # a name the screen would withhold (a `.exe`) is in its x- form (design 1.3)
+            shown = sorted(w if not LIBRARY.screen.classes(w) else intake._x(w) for w in by[number])
+            self.assertEqual(s["scope"], {"environment": "as-agreed", "entities": shown, "cut": 0})
             self.assertEqual(s["cadence"]["days"], 90)
             self.assertEqual(s["approver"], next(x["approver"] for x in HARDEN["steps"]
                                                   if x["id"] == f"verify-rollout@{number}"))

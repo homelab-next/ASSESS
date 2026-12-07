@@ -8,13 +8,16 @@ what would change a system is listed under `not_assessed[]` and never planned. N
 
 from . import claims as register_of, contract, gates, status
 from .graph import Graph
-from .intake import _calendar
+import re
+
+from .intake import ROW_LISTS, UNREADABLE, _calendar
 from .model import STATUSES, STOP, WATCH
 from .rules import ABSENT
 
 SCHEMA = "assess-plan/1"
 NOT_WRITTEN = "(not written: a person says it in decision:content)"
 HAND_BACK = "hand-back@plan"
+UNREADABLE_NAME = re.compile("(" + "|".join(ROW_LISTS) + r")\[[0-9]+\]")
 ALWAYS_BY_CLAIM = ("state:claim", "restore:claim", "sustain:exit")
 TITLES = {"state": "State check of mitigation {subject}", "detect": "Coverage check of technique {subject}"}
 DO = {
@@ -229,7 +232,7 @@ class _Planner:
                     seen.add(r["subject"])
                     rows.append({"claim": None, "subject": r["subject"], "why": "unknown-id", "nearest": list(r["nearest"])})
         for row in self.h.incomplete_rows:
-            if row["lacks"] == "the row cannot be read" and row["target"].startswith("claims["):
+            if row["lacks"] == UNREADABLE and UNREADABLE_NAME.fullmatch(row["target"]):
                 rows.append({"claim": None, "subject": row["target"], "why": "unusable-row", "nearest": []})
         return rows
 

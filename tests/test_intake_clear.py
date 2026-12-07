@@ -122,7 +122,7 @@ class Fixtures(unittest.TestCase):
         self.assertEqual({(c["target"], c["text"], c["after_step"]) for c in side.claims}, raw)
         for claim in side.claims:
             self.assertEqual(set(claim), {"text", "shown", "withheld", "cut", "target", "after_step", "kind", "text_key",
-                                          "labels_defaulted"})
+                                          "labels_defaulted", "restore"})
             self.assertTrue(claim["shown"])
             self.assertIsNone(claim["kind"])
 
@@ -322,17 +322,28 @@ class Handover(unittest.TestCase):
         document = doc()
         assess(document)["undetected"] = [f"T{n:04d}" for n in range(1, 1201)]
         side = read(seal(document))
-        kept = side.undetected + [r["subject"] for r in side.unknown_ids]
-        self.assertEqual(len(kept), 1000)
-        self.assertEqual(sorted(kept), [f"T{n:04d}" for n in range(1, 1001)])
+        # the 1,000 kept, of which the ones the skeleton does not have are the first 200 in string order and a counted row
         self.assertIn(("techniques", "techniques: 200 left out"), lacks(side))
+        shown = [r["subject"] for r in side.unknown_ids]
+        self.assertEqual(shown, sorted(shown))
+        self.assertEqual(len(shown), 200)
+        left = 1000 - len(side.undetected) - 200
+        self.assertGreater(left, 0)
+        self.assertIn(("unknown-ids", f"unknown ids: {left} left out"), lacks(side))
 
     def test_days_of_each_damaged_kind_is_ninety_and_a_stated_number_is_kept(self):
-        for value in (True, 0, -1, 3651, "30", 30.0, None, [30], {"d": 1}):
+        for value in (True, 0, -1, "30", 30.0, None, [30], {"d": 1}):
             document = doc()
             assess(document)["monitor"]["days"] = value
             side = read(seal(document))
             self.assertEqual((side.monitor["days"], side.monitor["days_source"]), (90, "damaged"), value)
+            self.assertIn("monitor-days", defaults(side))
+        # a stated period over 3650 days is capped at 3650, never read as shorter than it states
+        for value in (3651, 5000, 10 ** 12):
+            document = doc()
+            assess(document)["monitor"]["days"] = value
+            side = read(seal(document))
+            self.assertEqual((side.monitor["days"], side.monitor["days_source"]), (3650, "capped"), value)
             self.assertIn("monitor-days", defaults(side))
         for value in (14, 1, 3650, 90):
             document = doc()

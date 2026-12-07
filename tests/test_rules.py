@@ -137,9 +137,14 @@ class Period(unittest.TestCase):
         self.assertEqual(RULES.monitor_days(ABSENT), (30, "default"))
 
     def test_a_damaged_value_is_ninety(self):
-        for value in (True, False, 0, -1, 3651, "30", 30.0, None, [30], {"days": 3}, float("nan"), 10 ** 30):
+        for value in (True, False, 0, -1, "30", 30.0, None, [30], {"days": 3}, float("nan"), 3651.0):
             with self.subTest(value=value):
                 self.assertEqual(RULES.monitor_days(value), (90, "damaged"))
+
+    def test_a_whole_number_over_3650_is_capped_never_shorter_than_stated(self):
+        for value in (3651, 5000, 10 ** 30):
+            with self.subTest(value=value):
+                self.assertEqual(RULES.monitor_days(value), (3650, "capped"))
 
     def test_a_whole_number_from_one_to_3650_is_as_stated(self):
         for value in (1, 14, 30, 365, 3650):

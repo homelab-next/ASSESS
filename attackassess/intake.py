@@ -42,13 +42,17 @@ HARDEN_MEASURE = ("mitigation", "techniques", "where")
 HARDEN_NORMALIZE = ("subject", "clear_step", "action", "target", "owner", "due", "clear_lifts")
 # the incomplete row of a cut: its target, and `<what>: N left out`
 CUT_TARGET = {"claims": "claims", "techniques": "techniques", "entities in all": "entities", "normalize rows": "normalize",
-              "watched": "watched", "exit": "exit", "not planned": "not-planned"}
+              "watched": "watched", "exit": "exit", "not planned": "not-planned", "unreadable rows": "unreadable-rows",
+              "unknown ids": "unknown-ids"}
+# the lists whose rows can be unreadable, in the order they are named in design 1.3
+ROW_LISTS = ("claims", "measures", "assess", "not_planned", "if_confirmed", "normalize")
+UNREADABLE = "the row cannot be read"
 CLEAR_FIELDS = ("sha256", "hash_ok", "version", "record_id", "record_sha256", "record_confirmed", "as_of", "severity",
                 "return_to_hunt", "incomplete", "hardening_sha256", "weakest", "attack_version", "steps", "claims",
                 "undetected", "stated", "unknown_ids", "monitor", "defaults", "incomplete_rows", "notes")
 HARDEN_FIELDS = ("sha256", "hash_ok", "version", "as_of", "clear_plan_sha256", "weakest", "incomplete", "steps", "measures",
                  "normalize", "not_planned", "if_confirmed", "unknown_ids", "defaults", "incomplete_rows", "notes")
-HANDOVER_FIELDS = ("clear", "harden", "pair", "as_of", "defaults", "incomplete_rows", "notes")
+HANDOVER_FIELDS = ("clear", "harden", "pair", "as_of", "harden_bytes_sha256", "defaults", "incomplete_rows", "notes")
 
 
 class _Side:
@@ -176,6 +180,10 @@ class _Reader:
         self.notes, self.defaults, self.incomplete = set(), {}, set()
         self.dropped = 0
         self.forms = {}
+        self.written = {}
+        self.unknown_rows = {}                      # shown form -> its row, once each
+        self.unreadable_at = {name: [] for name in ROW_LISTS}
+        self.unreadable_count = {name: 0 for name in ROW_LISTS}
 
     # what is said
 
@@ -184,6 +192,34 @@ class _Reader:
 
     def default(self, what, used, why, closes):
         self.defaults[what] = {"what": what, "used": used, "why": why, "closes": closes}
+
+    def unreadable(self, name, at):
+        """A row of the list `name` that cannot be read: counted, and its position kept for the first ITEM_CAP of all."""
+        self.unreadable_count[name] += 1
+        if len(self.unreadable_at[name]) < ITEM_CAP:
+            self.unreadable_at[name].append(at)
+
+    def unreadable_rows(self):
+        """The incomplete rows of the rows that cannot be read: the first ITEM_CAP, in the order of ROW_LISTS and of each
+        list, each by its position; the rest one counted row."""
+        room = ITEM_CAP
+        for name in ROW_LISTS:
+            for at in self.unreadable_at[name][:room]:
+                self.lack(f"{name}[{at}]", UNREADABLE)
+            room -= min(room, len(self.unreadable_at[name]))
+        self.cut("unreadable rows", sum(self.unreadable_count.values()) - ITEM_CAP)
+
+    def unknowns(self):
+        """The IDs the skeleton does not have or of a wrong form, once each: the first ITEM_CAP in plain string order of the
+        shown form, each with the nearest and an incomplete row; the rest one counted row."""
+        shown = sorted(self.unknown_rows)
+        kept = []
+        for name in shown[:ITEM_CAP]:
+            row = self.unknown_rows[name]
+            self.lack(name, "not an ID the skeleton has")
+            kept.append({**row, "nearest": self.nearest(name, row["kind"])})
+        self.cut("unknown ids", len(shown) - ITEM_CAP)
+        return kept
 
     def lack(self, target, lacks):
         self.incomplete.add((target, f"decision:unhandled:{target}", lacks))
@@ -206,7 +242,8 @@ class _Reader:
     # text
 
     def line(self, value, where, cap=LINE_CAP):
-        """(the text as it is shown, the class that withheld it or None, whether it was cut, a hash of the one line). A
+        """(the text as it is shown, the class that withheld it or None, whether it was cut, the hash of the whole one line, never
+        of the cut one: the identity of the text, design 2.5). A
         text that is empty, or no text, gives None for the line. A lone surrogate has no UTF-8 form: it is withheld as
         obscured."""
         if not isinstance(value, str):
@@ -214,15 +251,17 @@ class _Reader:
         if SURROGATE.search(value):
             self.note(f"{where}: withheld (obscured)")
             return "[withheld: obscured]", "obscured", False, _digest("\x00" + value)
-        one, cut = text.one_line(value, cap)
-        if not one:
+        whole, _ = text.one_line(value, 10 ** 9)
+        if not whole:
             return None, None, False, None
+        cut = len(whole) > cap
+        one = whole[:cap]
         if cut:
             self.note(f"{where}: cut at {cap} characters")
         shown, found = self.screen.withheld(one)
         if found:
             self.note(f"{where}: withheld ({found})")
-        return shown, found, cut, _digest(one)
+        return shown, found, cut, _digest(whole)
 
     def key(self, value):
         """The text as it is held: a text with a lone surrogate as it is (it takes the `x-` form), else as one line cut at
@@ -237,15 +276,21 @@ class _Reader:
             return _x("\x00" + repr(value))
         found = self.forms.get(value)
         if found is None:
-            found = self.forms[value] = text.safe_id(self.key(value))
+            found = self.forms[value] = self.made(self.key(value))
         return found
+
+    def made(self, line):
+        """The form of one line: itself where it is of the ID form and the screen would not withhold it, else its `x-` form."""
+        if ID.fullmatch(line) and not self.screen.classes(line):
+            return line
+        return _x(line)
 
     def forms_of(self, values):
         """{text: form} for texts. Texts that are one line are one; two different lines that give one form both take the
         `x-` form of their own text."""
         keys = {v: self.key(v) for v in set(values)}
         lines = set(keys.values())
-        made = {k: text.safe_id(k) for k in lines}
+        made = {k: self.made(k) for k in lines}
         count = {}
         for f in made.values():
             count[f] = count.get(f, 0) + 1
@@ -291,18 +336,22 @@ class _Reader:
         return difflib.get_close_matches(str(value)[:40], sorted(known), n=3, cutoff=0.5)
 
     def unknown(self, shown, kind, source):
-        self.lack(shown, "not an ID the skeleton has")
-        return {"subject": shown, "kind": kind, "source": source, "nearest": self.nearest(shown, kind)}
+        """Say an ID the skeleton does not have, once: the row of the first source in plain string order."""
+        row = {"subject": shown, "kind": kind, "source": source, "nearest": []}
+        old = self.unknown_rows.get(shown)
+        if old is None or (source, kind) < (old["source"], old["kind"]):
+            self.unknown_rows[shown] = row
 
     # fields every document has
 
     def common(self, document):
+        """Hash, version, date, incompleteness and the weakest status of a document."""
         ok_hash = _hash_of(document)
         stated = document.get("sha256")
         verified = ok_hash is not None and stated == ok_hash
         if not verified:
             self.default("hash-not-verified", "planned, with the question of the input saying so",
-                         "the hash of the document is absent or is not its own", "a document that carries its own hash")
+                         f"the hash of the {self.side} plan is absent or is not its own", "a document that carries its own hash")
         version = text.one_line(document.get("version"), LINE_CAP)[0] or None
         incomplete = document.get("incomplete")
         if incomplete is not None and not isinstance(incomplete, list) and not _whole(incomplete):
@@ -317,19 +366,22 @@ class _Reader:
                 "weakest": weakest if isinstance(weakest, str) and weakest in STATUSES else None}
 
     def steps(self, document, label):
-        """{ID: the step's fields} for the steps of the document whose ID is of the ID form as written. Two different steps
-        with one ID are one: the first in plain string order of their fields."""
+        """{form of the ID: the step's fields} for the steps of the document that have a text ID (design 1.3: the ID is held
+        in its form, the `x-` one where the screen would withhold it). Two different steps with one form are one: the first
+        in plain string order of their fields. `self.written` says which written IDs there are, for an `after_step`."""
         raw = document.get("steps")
+        self.written = {}
         if raw is not None and not isinstance(raw, list):
             self.note("steps: not a list, left out")
             return {}
+        rows = [step for step in raw or () if isinstance(step, dict) and isinstance(step.get("id"), str)]
+        if len(rows) != len(raw or ()):
+            self.note(f"steps: {len(raw or ()) - len(rows)} entries that are no step with a text ID, left out")
+        forms = self.forms_of(step["id"] for step in rows)
         found = {}
-        for step in raw or ():
-            if not isinstance(step, dict):
-                continue
-            sid = step.get("id")
-            if not (isinstance(sid, str) and ID.fullmatch(sid)):
-                continue
+        for step in rows:
+            sid = forms[step["id"]]
+            self.written[step["id"]] = sid
             row = self.step_row(step, sid, label)
             if sid not in found or json.dumps(row, sort_keys=True) < json.dumps(found[sid], sort_keys=True):
                 found[sid] = row
@@ -382,11 +434,14 @@ def _monitor(reader, assess, exit_=(), watched=(), also=()):
         reader.default("monitor-days", f"{days} days",
                        "the hand-over states no monitoring period, so the period of the hand-over's own default stands"
                        if source == "default" else
+                       "the monitoring period is over 3650 days, and is capped at 3650: it is never read as shorter than stated"
+                       if source == "capped" else
                        "the monitoring period is damaged, and is read cautiously: the longer watch is the cautious one",
                        "monitor.days in the hand-over")
     elif days < 30:
         reader.note(f"monitor.days: {days} days, as stated, which is under the default of 30")
-    return {"days": days, "days_source": source, "exit": list(exit_), "watched": list(watched), "also_watch": list(also)}
+    return {"days": days, "days_source": source, "exit": list(exit_), "exit_rows": [], "watched": list(watched),
+            "also_watch": list(also)}
 
 
 def clear(parsed, library, rules):
@@ -445,13 +500,16 @@ def _clear(reader, document):
             reader.note("handover.assess: a list, where an object is expected, left out")
     if assess is None or not assess:
         reader.default("no-handover", "an empty hand-over: no claims, the period of 30 days, every technique of handover.harden planned "
-                       "as undetected", "the document has no hand-over, or its handover.assess is empty or damaged",
+                       "as undetected", "the clear plan has no hand-over, or its handover.assess is empty or damaged",
                        "handover.assess in the input")
     reader.unknown_keys(assess, CLEAR_ASSESS, "handover.assess")
-    claims, unknown = _claims(reader, assess, steps)
+    claims, _ = _claims(reader, assess, steps)
     undetected, others, stated = _undetected(reader, assess, handover)
-    unknown += [reader.unknown(s, "technique", "clear:undetected") for s in others]
+    for name in others:
+        reader.unknown(name, "technique", "clear:undetected")
     monitor = _monitor_block(reader, assess)
+    unknown = reader.unknowns()
+    reader.unreadable_rows()
     return dict(
         sha256=top["sha256"], hash_ok=top["hash_ok"], version=top["version"],
         record_id=text.one_line(record_id, LINE_CAP)[0] or None,
@@ -464,21 +522,22 @@ def _clear(reader, document):
 
 
 def _claims(reader, assess, steps):
-    """(the claims register of the document, the IDs it could not read): sorted by (target, text, after_step), the first
-    CLAIMS_CAP kept, the others counted."""
+    """(the claims register of the document, the IDs it could not read): sorted by (target, text, after_step, key), the
+    first CLAIMS_CAP kept, the others counted. A claim is its source, target, text, after_step and `key`, the hash of the
+    whole text, so two texts that are shown alike are two claims."""
     raw = reader.get(assess, "claims")
     if raw is not None and not isinstance(raw, list):
         reader.note("handover.assess.claims: not a list, left out")
         raw = None
-    rows, wrong_keys = [], 0
+    wrong_keys = 0
     pending = []
     for i, row in enumerate(raw or ()):
         if not isinstance(row, dict):
-            reader.lack(f"claims[{i}]", "the row cannot be read")
+            reader.unreadable("claims", i)
             continue
         shown, withheld, cut, key = reader.line(row.get("claim"), "claims[].claim")
         if shown is None:
-            reader.lack(f"claims[{i}]", "the row cannot be read")
+            reader.unreadable("claims", i)
             continue
         wrong_keys += sum(1 for k in row if k not in CLEAR_CLAIM)
         pending.append((row, shown, withheld, cut, key))
@@ -495,8 +554,8 @@ def _claims(reader, assess, steps):
             target = INCIDENT
             defaulted.append("target")
         after = row.get("after_step")
-        if isinstance(after, str) and ID.fullmatch(after) and after in steps:
-            after_step = after
+        if isinstance(after, str) and after in reader.written:
+            after_step = reader.written[after]
         else:
             after_step = None
             defaulted.append("after_step")
@@ -508,13 +567,13 @@ def _claims(reader, assess, steps):
                 reader.note("claims[].kind: not a kind word, read as state")
                 kind = "state"
         found = {"text": shown, "shown": withheld is None, "withheld": withheld, "cut": cut, "target": target,
-                 "after_step": after_step, "kind": kind, "text_key": key, "labels_defaulted": sorted(defaulted)}
-        place = (target, shown, after_step or "")
+                 "after_step": after_step, "kind": kind, "text_key": key, "labels_defaulted": sorted(defaulted),
+                 "restore": reader.rules.restores(row.get("claim"))}
+        place = (target, shown, after_step or "", key)
         old = merged.get(place)
         if old is None:
             merged[place] = found
         else:
-            old["cut"] = old["cut"] or cut
             old["kind"] = _kind(old["kind"], kind)
             old["labels_defaulted"] = sorted(set(old["labels_defaulted"]) | set(defaulted))
     ordered = [merged[k] for k in sorted(merged)]
@@ -562,20 +621,19 @@ def _monitor_block(reader, assess):
     reader.unknown_keys(monitor, CLEAR_MONITOR, "handover.assess.monitor")
     exits = {}
     for v in reader.texts(reader.get(monitor, "exit"), "monitor.exit"):
-        shown, found, cut, _ = reader.line(v, "monitor.exit[]")
+        shown, found, cut, key = reader.line(v, "monitor.exit[]")
         if shown is not None:
-            exits[shown] = exits.get(shown, False) or cut
-    exit_ = sorted(exits)
-    reader.cut("exit", len(exit_) - ITEM_CAP)
-    exit_ = exit_[:ITEM_CAP]
-    cut_ones = [s for s in exit_ if exits[s]]
+            exits[(shown, key)] = cut
+    ordered = sorted(exits)
+    reader.cut("exit", len(ordered) - ITEM_CAP)
+    ordered = ordered[:ITEM_CAP]
     watched = set(reader.entities(reader.get(monitor, "watched"), "monitor.watched"))
     also = set(reader.entities(reader.get(monitor, "also_watch"), "monitor.also_watch")) - watched
     every = sorted(watched | also)
     reader.cut("watched", len(every) - ITEM_CAP)
     kept = set(every[:ITEM_CAP])
-    found = _monitor(reader, assess, exit_, sorted(watched & kept), sorted(also & kept))
-    found["exit_cut"] = cut_ones
+    found = _monitor(reader, assess, [t for t, _ in ordered], sorted(watched & kept), sorted(also & kept))
+    found["exit_rows"] = [{"text": t, "key": k, "cut": exits[(t, k)]} for t, k in ordered]
     return found
 
 
@@ -616,12 +674,13 @@ def _harden(reader, document):
     assess = handover.get("assess")
     if not isinstance(assess, list) or not assess:
         reader.default("no-handover", "an empty hand-over: every measure the plan names is planned all the same",
-                       "the document has no hand-over, or its handover.assess is empty or damaged",
+                       "the harden plan has no hand-over, or its handover.assess is empty or damaged",
                        "handover.assess in the input")
-    unknown = []
-    measures = _measures(reader, document, assess if isinstance(assess, list) else [], steps, unknown)
+    measures = _measures(reader, document, assess if isinstance(assess, list) else [], steps)
     normalize = _normalize(reader, document)
-    planned, perhaps = _not_planned(reader, document, unknown)
+    planned, perhaps = _not_planned(reader, document)
+    unknown = reader.unknowns()
+    reader.unreadable_rows()
     return dict(
         sha256=top["sha256"], hash_ok=top["hash_ok"], version=top["version"], as_of=top["as_of"],
         clear_plan_sha256=sha if isinstance(sha, str) and SHA.fullmatch(sha) else None, weakest=top["weakest"],
@@ -629,46 +688,47 @@ def _harden(reader, document):
         if_confirmed=perhaps, unknown_ids=sorted(unknown, key=lambda r: (r["source"], r["subject"])))
 
 
-def _mitigation(reader, value, source, unknown, seen):
-    """The ID a mitigation of the input is read as where the skeleton has it, else None (and said, once)."""
-    if not isinstance(value, str):
-        return None
+def _mitigation(reader, value, source):
+    """The ID a mitigation of the input is read as where the skeleton has it, else None (and said, once). A value that is no
+    text is no mitigation to name: the caller says its row cannot be read."""
     read = text.mitigation(value)
     if read is not None and read in reader.library.index["mitigations"]:
         return read
-    shown = read if read is not None else reader.form(value)
-    if (source, shown) not in seen:
-        seen.add((source, shown))
-        unknown.append(reader.unknown(shown, "mitigation", source))
+    reader.unknown(read if read is not None else reader.form(value), "mitigation", source)
     return None
 
 
-def _measures(reader, document, assess, steps, unknown):
+def _measures(reader, document, assess, steps):
     raw = document.get("measures")
     if raw is not None and not isinstance(raw, list):
         reader.note("measures: not a list, left out")
         raw = None
-    seen, merged = set(), {}
+    merged = {}
     extra = 0
-    for row in raw or ():
-        if not isinstance(row, dict):
-            reader.note("measures[]: a row that is no table, left out")
+    for i, row in enumerate(raw or ()):
+        if not (isinstance(row, dict) and isinstance(row.get("mitigation"), str)):
+            reader.unreadable("measures", i)
             continue
         extra += sum(1 for k in row if k not in HARDEN_MEASURE)
-        number = _mitigation(reader, row.get("mitigation"), "harden:assess", unknown, seen)
+        number = _mitigation(reader, row["mitigation"], "harden:assess")
+        good, others = reader.ids(row.get("techniques"), text.technique, f"measures[{number}].techniques")
+        for name in others:
+            reader.unknown(name, "technique", "harden:assess")
         if number is None:
             continue
         into = merged.setdefault(number, {"techniques": set(), "where": set()})
-        into["techniques"].update(reader.ids(row.get("techniques"), text.technique, f"measures[{number}].techniques", count=False)[0])
+        into["techniques"].update(good)
         into["where"].update(reader.entities(row.get("where"), f"measures[{number}].where"))
     if extra:
         reader.note(f"measures: {extra} unknown key(s) not read")
     named = set()
-    for row in assess:
-        if isinstance(row, dict):
-            number = _mitigation(reader, row.get("subject"), "harden:assess", unknown, seen)
-            if number is not None:
-                named.add(number)
+    for i, row in enumerate(assess):
+        if not (isinstance(row, dict) and isinstance(row.get("subject"), str)):
+            reader.unreadable("assess", i)
+            continue
+        number = _mitigation(reader, row["subject"], "harden:assess")
+        if number is not None:
+            named.add(number)
     for number in sorted(named - set(merged)):
         merged[number] = {"techniques": set(), "where": set()}
         reader.lack(number, "a scope for the measure")
@@ -711,21 +771,22 @@ def _normalize(reader, document):
     if raw is not None and not isinstance(raw, list):
         reader.note("normalize: not a list, left out")
         raw = None
-    rows, extra, odd = [], 0, 0
-    for row in raw or ():
+    rows, extra = [], 0
+    for i, row in enumerate(raw or ()):
         if not (isinstance(row, dict) and isinstance(row.get("action"), str) and isinstance(row.get("target"), str)):
-            odd += 1
+            reader.unreadable("normalize", i)
             continue
         extra += sum(1 for k in row if k not in HARDEN_NORMALIZE)
         rows.append(row)
-    if odd:
-        reader.note(f"normalize: {odd} row(s) with no text action or target, left out")
     if extra:
         reader.note(f"normalize: {extra} unknown key(s) not read")
+    # `@` is the separator of the key, so a part whose form holds one takes the `x-` form of its one line
     forms = reader.forms_of([r["action"] for r in rows] + [r["target"] for r in rows])
+    part = {v: (_x(reader.key(v)) if "@" in f else f) for v, f in forms.items()}
     best = {}
     for row in rows:
-        key = f"{forms[row['action']]}@{forms[row['target']]}"
+        action, target = part[row["action"]], part[row["target"]]
+        key = f"{action}@{target}"
         owner, defaulted = row.get("owner"), []
         if not (isinstance(owner, str) and owner in ROLES):
             owner = "incident-lead"
@@ -735,7 +796,7 @@ def _normalize(reader, document):
         subject, step = row.get("subject"), row.get("clear_step")
         found = {"key": key, "subject": reader.form(subject) if isinstance(subject, str) else None,
                  "clear_step": reader.form(step) if isinstance(step, str) else None,
-                 "action": forms[row["action"]], "target": forms[row["target"]], "owner": owner, "due": due,
+                 "action": action, "target": target, "owner": owner, "due": due,
                  "clear_lifts": row.get("clear_lifts") is True, "labels_defaulted": defaulted}
         # the row of one temporary measure that is kept: the earliest due (none is the earliest), then the owner
         rank = (due is not None, due or "", owner, json.dumps(found, sort_keys=True))
@@ -746,18 +807,20 @@ def _normalize(reader, document):
     return ordered[:NORMALIZE_CAP]
 
 
-def _not_planned(reader, document, unknown):
+def _not_planned(reader, document):
     """(not_planned, if_confirmed): the mitigations HARDEN named and did not plan, at most ITEM_CAP of both together. A
     mitigation in both lists is in the first."""
-    found, seen = {}, set()
+    found = {}
     for name, why in (("not_planned", "not-planned-by-harden"), ("if_confirmed", "only-suspected")):
         raw = document.get(name)
         if raw is not None and not isinstance(raw, list):
             reader.note(f"{name}: not a list, left out")
             continue
-        for row in raw or ():
-            number = _mitigation(reader, row.get("mitigation") if isinstance(row, dict) else None, "harden:not-planned",
-                                 unknown, seen)
+        for i, row in enumerate(raw or ()):
+            if not (isinstance(row, dict) and isinstance(row.get("mitigation"), str)):
+                reader.unreadable(name, i)
+                continue
+            number = _mitigation(reader, row["mitigation"], "harden:not-planned")
             if number is not None and (number not in found or why == "not-planned-by-harden"):
                 found[number] = why
     ordered = sorted(found)
@@ -769,8 +832,11 @@ def _not_planned(reader, document, unknown):
 
 # the pair, and both
 
-def pair(clear_side, harden_side):
-    """The word of design 2.7: none, clear-only, harden-only, matched or not-verified."""
+def pair(clear_side, harden_side, harden_bytes_sha256=None):
+    """The word of design 2.7: none, clear-only, harden-only, matched or not-verified. `matched` needs both hashes to
+    verify, and either HARDEN's plan names the CLEAR plan by its hash, or CLEAR's own record of the HARDEN file
+    (`hardening_sha256`) is the hash of the raw bytes of that file, which the caller passes; HARDEN's document hash is never
+    the one CLEAR records."""
     if clear_side is None and harden_side is None:
         return "none"
     if harden_side is None:
@@ -779,25 +845,31 @@ def pair(clear_side, harden_side):
         return "harden-only"
     if clear_side.hash_ok and harden_side.hash_ok and (
             (clear_side.sha256 is not None and harden_side.clear_plan_sha256 == clear_side.sha256)
-            or (harden_side.sha256 is not None and clear_side.hardening_sha256 == harden_side.sha256)):
+            or (harden_bytes_sha256 is not None and clear_side.hardening_sha256 == harden_bytes_sha256)):
         return "matched"
     return "not-verified"
 
 
-def read(clear_raw, harden_raw, library, rules, as_of=None):
-    """The `HandOver` of the bytes of the two documents (None for one that is not given). BadInput where one cannot be read
-    at all; everything else is read, defaulted and said."""
+def read(clear_raw, harden_raw, library, rules, as_of=None, harden_bytes_sha256=None):
+    """The `HandOver` of the bytes of the two documents (None for one that is not given). `harden_bytes_sha256` is the
+    SHA-256 of the raw bytes of the HARDEN file where the caller holds it (64 lower-case hex digits; anything else is no
+    value). BadInput where one cannot be read at all; everything else is read, defaulted and said."""
     clear_side = clear(parse(clear_raw, CLEAR_SCHEMA), library, rules) if clear_raw is not None else None
     harden_side = harden(parse(harden_raw, HARDEN_SCHEMA), library, rules) if harden_raw is not None else None
-    word = pair(clear_side, harden_side)
+    bytes_sha = harden_bytes_sha256 if isinstance(harden_bytes_sha256, str) and SHA.fullmatch(harden_bytes_sha256) else None
+    word = pair(clear_side, harden_side, bytes_sha)
     given = as_of if _calendar(as_of) else None
     defaults, incomplete, notes = {}, {}, set()
     for side in (clear_side, harden_side):
         for row in side.defaults if side is not None else ():
-            if row["what"] == "non-text-dropped" and row["what"] in defaults:
-                defaults[row["what"]] = {**row, "used": row["used"] + defaults[row["what"]]["used"]}
-            else:
-                defaults.setdefault(row["what"], row)
+            old = defaults.get(row["what"])
+            if old is None:
+                defaults[row["what"]] = row
+            elif row["what"] == "non-text-dropped":
+                defaults[row["what"]] = {**row, "used": row["used"] + old["used"]}
+            elif row["what"] in ("hash-not-verified", "no-handover"):
+                # both documents: the row names both, the clear plan first
+                defaults[row["what"]] = {**old, "why": f"{old['why']}; {row['why']}"}
         for row in side.incomplete_rows if side is not None else ():
             incomplete[(row["target"], row["decision"], row["lacks"])] = row
         notes |= set(side.notes) if side is not None else set()
@@ -816,6 +888,6 @@ def read(clear_raw, harden_raw, library, rules, as_of=None):
     ordered = sorted(notes)
     if len(ordered) > NOTE_CAP:
         ordered = ordered[:NOTE_CAP] + [f"{len(ordered) - NOTE_CAP} more notes were left out"]
-    return HandOver(clear=clear_side, harden=harden_side, pair=word, as_of=given,
+    return HandOver(clear=clear_side, harden=harden_side, pair=word, as_of=given, harden_bytes_sha256=bytes_sha,
                     defaults=[defaults[k] for k in sorted(defaults)], incomplete_rows=[incomplete[k] for k in sorted(incomplete)],
                     notes=ordered)

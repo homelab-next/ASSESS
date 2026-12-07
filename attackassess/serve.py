@@ -8,6 +8,8 @@ no line. A plan with `Missing` lines is made again with what is missing named be
 is added, no step is taken out and no edge dropped.
 """
 
+import hashlib
+
 from . import intake, lint, plan, rules as rules_module
 from .intake import CLEAR_SCHEMA, HARDEN_SCHEMA, HandOver
 
@@ -33,15 +35,21 @@ def _tables(document, library, rules):
     return {i: f.for_lint() for i, f in facts.items()}, {i: f.status for i, f in facts.items()}
 
 
-def _judge(document, clear, harden, plain, library, rules):
+def _judge(document, clear, harden, plain, library, rules, harden_bytes_sha256=None):
     """The linter's lines. What the linter cannot judge is a refusal line, never an exception."""
     try:
         items, statuses = _tables(document, library, rules)
         return [str(line) if not isinstance(line, lint.Missing) else line for line in
                 lint.problems(document, clear, harden, index=index_of(library), items=items, plain=plain, statuses=statuses,
-                              authenticated=frozenset(), rules_sha256=rules.sha256)]
+                              authenticated=frozenset(), rules_sha256=rules.sha256,
+                              harden_bytes_sha256=harden_bytes_sha256)]
     except Exception:
         return ["I01 the plan could not be judged"]
+
+
+def _bytes_hash(raw):
+    """The SHA-256 of the raw bytes of the HARDEN input (design 2.7), which the caller holds; None where there are none."""
+    return hashlib.sha256(bytes(raw)).hexdigest() if isinstance(raw, (bytes, bytearray)) else None
 
 
 def _parsed(raw, schema):
@@ -66,15 +74,16 @@ def build(library, clear_raw=None, harden_raw=None, *, as_of=None, min_status="d
     say why."""
     rules = rules_module.load(library)
     clear, harden = _parsed(clear_raw, CLEAR_SCHEMA), _parsed(harden_raw, HARDEN_SCHEMA)
-    handover = intake.read(clear_raw, harden_raw, library, rules, as_of)
+    held = _bytes_hash(harden_raw)
+    handover = intake.read(clear_raw, harden_raw, library, rules, as_of, held)
     least = plan.clamp(min_status)
     first = _made(handover, library, rules, as_of, least)
-    lines = _judge(first, clear, harden, first, library, rules)
+    lines = _judge(first, clear, harden, first, library, rules, held)
     missing = [l for l in lines if isinstance(l, lint.Missing)]
     if lines and len(missing) == len(lines) and lint.verdict(lines) != INCOMPLETE:
         # only `Missing` lines: say what is missing, behind decisions, and judge again
         first = _made(handover, library, rules, as_of, least, [(m.target, m.lacks) for m in missing])
-        lines = _judge(first, clear, harden, first, library, rules)
+        lines = _judge(first, clear, harden, first, library, rules, held)
     verdict = lint.verdict(lines)
     lines = [str(l)[:LINE_CAP] for l in lines]
     return (first if verdict in (CLEAN, INCOMPLETE) else None), verdict, lines
@@ -85,9 +94,10 @@ def lint_plan(document, clear_raw, harden_raw, library, *, as_of=None, min_statu
     `as_of` and `min_status`, never from the plan's own, and the plan is compared with it."""
     rules = rules_module.load(library)
     clear, harden = _parsed(clear_raw, CLEAR_SCHEMA), _parsed(harden_raw, HARDEN_SCHEMA)
-    handover = intake.read(clear_raw, harden_raw, library, rules, as_of)
+    held = _bytes_hash(harden_raw)
+    handover = intake.read(clear_raw, harden_raw, library, rules, as_of, held)
     plain = _made(handover, library, rules, as_of, plan.clamp(min_status))
-    lines = _judge(document, clear, harden, plain, library, rules)
+    lines = _judge(document, clear, harden, plain, library, rules, held)
     verdict = lint.verdict(lines)
     try:
         notes = [str(n)[:LINE_CAP] for n in lint.notes(document)]

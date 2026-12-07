@@ -115,12 +115,9 @@ class NeverARefusal(unittest.TestCase):
         self.assertEqual(verdict, "incomplete")
         self.assertEqual(doc["period"]["days"], 90)
 
-    @unittest.expectedFailure
-    def test_an_entity_whose_fixed_sentence_the_screen_withholds(self):
-        """OPEN, for the owner: the claim of a watched entity is a fixed sentence with the entity in it, and a long run of
-        letters or digits in an honest entity (a file hash) makes the sentence `obscured`. The planner withholds it, as design
-        7 says; the independent linter requires the fixed sentence (I06) and then refuses it (I23). Neither reading serves an
-        honest input; this test turns green when they agree."""
+    def test_an_entity_whose_fixed_sentence_would_have_been_withheld_is_shown_in_its_x_form(self):
+        """The fixed sentence of a claim the planner makes is built with the target as the plan shows it (design 1.3), so a
+        long run of letters or digits in an honest entity never makes the sentence `obscured`: the entity takes its x- form."""
         clear = copy.deepcopy(CLEAR)
         clear["handover"]["assess"]["monitor"]["watched"] = ["file:" + "0123456789abcdef" * 4]
         self.check(clear, HARDEN)

@@ -1,7 +1,8 @@
 """The claims register (design 2.5): every statement the two hand-overs make that ASSESS could test, one row each.
 
 A claim is named by the hash of its content, `c-` and the first 12 hex digits of the SHA-256 of the canonical JSON of
-`[source, target, text, after_step]`, never by its place in a list, so a shuffled input gives the same register. The text of
+`[source, target, text, after_step, key]`, `key` being the hash of the whole text of a claim of CLEAR's words and null for the
+others, never by its place in a list, so a shuffled input gives the same register. The text of
 every source but `clear:claims` and `clear:exit` is a fixed sentence of the rules, the ID shown beside it as data: none of an
 input's words is in it, and `after_step` is pinned by the table of 2.5, so no source lets a free value make a check due early.
 """
@@ -20,7 +21,8 @@ class Claim:
                  why=None, undetected_stated=None):
         self.source, self.target, self.text, self.after_step, self.kind = source, target, text, after_step, kind
         self.library = source.split(":", 1)[0]
-        self.id = "c-" + contract.sha256([source, target, text, after_step])[:12]
+        self.key = key
+        self.id = "c-" + contract.sha256([source, target, text, after_step, key])[:12]
         self.flagged = flagged                      # the text was withheld or cut: decision:claim stands before its steps
         self.labels_defaulted = sorted(labels)
         self.items = tuple(items)
@@ -68,23 +70,21 @@ def register(handover, rules):
             if step is not None and row["shown"] and step.get("title") == text and step.get("target") == row["target"] \
                     and step.get("action") in _VERIFY:
                 action = step["action"]
-            restore = row["kind"] == "restore" or (row["shown"] and rules.restores(text))
+            restore = row["kind"] == "restore" or row["restore"]
             put(Claim("clear:claims", row["target"], text, after, row["kind"], flagged=not row["shown"] or row["cut"],
                       labels=row["labels_defaulted"], items=rules.item_for("clear:claims", action, restore),
                       entities=[row["target"]], approver=(step or {}).get("approver", "incident-lead")
-                      if step is not None else "incident-lead", plan_sha256=clear.sha256))
+                      if step is not None else "incident-lead", plan_sha256=clear.sha256, key=row["text_key"]))
         for technique in clear.undetected:
             put(Claim("clear:undetected", technique, _fixed(rules, "clear:undetected", target=technique), None,
                       items=rules.item_for("clear:undetected", subject=technique), plan_sha256=clear.sha256,
                       undetected_stated=clear.stated))
-        cut = set(clear.monitor.get("exit_cut", ()))
-        for sentence in clear.monitor["exit"]:
-            put(Claim("clear:exit", "plan", sentence, None, flagged=_flagged(sentence) or sentence in cut,
-                      items=rules.item_for("clear:exit"), plan_sha256=clear.sha256))
+        for row in clear.monitor["exit_rows"]:
+            put(Claim("clear:exit", "plan", row["text"], None, flagged=_flagged(row["text"]) or row["cut"],
+                      items=rules.item_for("clear:exit"), plan_sha256=clear.sha256, key=row["key"]))
         for entity in sorted(set(clear.monitor["watched"]) | set(clear.monitor["also_watch"])):
-            # the sentence is complete only with the entity in it: the screen is applied to the whole
-            shown, why = rules.screen.withheld(_fixed(rules, "clear:watched", target=entity))
-            put(Claim("clear:watched", entity, shown, None, flagged=why is not None, entities=[entity],
+            # the sentence is built with the entity as the plan shows it, so it holds no word of an input
+            put(Claim("clear:watched", entity, _fixed(rules, "clear:watched", target=entity), None, entities=[entity],
                       items=rules.item_for("clear:watched"), plan_sha256=clear.sha256))
     if harden is not None:
         for measure in harden.measures:

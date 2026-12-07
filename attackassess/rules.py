@@ -267,12 +267,15 @@ class Rules:
         return None
 
     def monitor_days(self, value=ABSENT):
-        """(days, source): 30 `default` where the input has none, `stated` for a whole number from 1 to 3650, else 90
-        `damaged` (a boolean, a float, a text and `None` are damaged: a longer watch is the cautious one)."""
+        """(days, source): 30 `default` where the input has none, `stated` for a whole number from 1 to 3650, 3650 `capped` for
+        a whole number over it (never read as shorter than stated), else 90 `damaged` (a boolean, a float, a text, `None` and
+        a number below 1 are damaged: a longer watch is the cautious one)."""
         if value is ABSENT:
             return self._monitor["absent_days"], "default"
         if _whole(value, self._monitor["least_days"], self._monitor["most_days"]):
             return value, "stated"
+        if isinstance(value, int) and not isinstance(value, bool) and value > self._monitor["most_days"]:
+            return self._monitor["most_days"], "capped"
         return self._monitor["damaged_days"], "damaged"
 
 

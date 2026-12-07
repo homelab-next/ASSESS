@@ -1,5 +1,6 @@
 """Reading `harden-plan/1`, and the pair (design 1.2, 1.3, 1.4, 2.7): every value is hostile, nothing is refused."""
 import copy
+import hashlib
 import json
 import random
 import unittest
@@ -225,9 +226,10 @@ class Measures(unittest.TestCase):
         side = read(seal(document))
         row = measure(side, document["measures"][0]["mitigation"])
         self.assertEqual(len(row["where"]), 5)
-        # an entity of the ID form is data kept as written, a command-shaped name of a real target included (design 1.3, 7.1)
-        self.assertEqual(sorted(w for w in row["where"] if not w.startswith("x-")), ["https://example.org/x", "ok:1"])
-        self.assertEqual(len([w for w in row["where"] if w.startswith("x-")]), 3)
+        # an entity of the ID form that the screen would not withhold is data kept as written; a name it would withhold
+        # (a command shape, an address) takes its x- form (design 1.3)
+        self.assertEqual(sorted(w for w in row["where"] if not w.startswith("x-")), ["ok:1"])
+        self.assertEqual(len([w for w in row["where"] if w.startswith("x-")]), 4)
 
     def test_the_approver_is_the_final_verifications_and_a_non_role_is_the_incident_lead(self):
         document = doc()
@@ -260,7 +262,8 @@ class Measures(unittest.TestCase):
             self.assertTrue(any("measures" in n for n in side.notes))
         document = doc()
         document["measures"].insert(0, 5)
-        self.assertTrue(any("no table" in n for n in read(seal(document)).notes))
+        # a row that is no table is no silent drop: it is an incomplete row named by its position
+        self.assertIn(("measures[0]", "the row cannot be read"), lacks(read(seal(document))))
 
 
 class Normalize(unittest.TestCase):
@@ -307,7 +310,7 @@ class Normalize(unittest.TestCase):
                 document["normalize"][0][field] = value
                 side = read(seal(document))
                 self.assertEqual(len(side.normalize), 5, (field, value))
-                self.assertTrue(any("left out" in n for n in side.notes))
+                self.assertIn(("normalize[0]", "the row cannot be read"), lacks(side))
         document = doc()
         document["normalize"].append(5)
         self.assertEqual(len(read(seal(document)).normalize), 6)
@@ -350,8 +353,11 @@ class NotPlanned(unittest.TestCase):
         self.assertEqual(len(side.not_planned) + len(side.if_confirmed), 44)
         self.assertEqual([r["mitigation"] for r in side.not_planned], ids[:30])
         self.assertEqual([r["mitigation"] for r in side.if_confirmed], ids[30:44])
-        self.assertEqual(len(side.unknown_ids), 300)
-        # the 300 unknown IDs are rows of their own, and a mitigation in both lists is in the first
+        # the 300 unknown IDs: the first 200 in string order are rows of their own, the rest one counted row
+        self.assertEqual(len(side.unknown_ids), 200)
+        self.assertEqual([r["subject"] for r in side.unknown_ids], [f"M{n:04d}" for n in range(5000, 5200)])
+        self.assertIn(("unknown-ids", "unknown ids: 100 left out"), lacks(side))
+        # a mitigation in both lists is in the first
         document["if_confirmed"] = [{"mitigation": m} for m in ids]
         document["not_planned"] = []
         side = read(seal(document))
@@ -364,7 +370,7 @@ class NotPlanned(unittest.TestCase):
         side = read(seal(document))
         known = sorted(set(library_ids) & set(LIBRARY.index["mitigations"]))
         self.assertEqual(len(side.if_confirmed), min(len(known), 200))
-        self.assertEqual(len(side.unknown_ids), len(library_ids) - len(known))
+        self.assertEqual(len(side.unknown_ids), min(len(library_ids) - len(known), 200))
 
 
 class Fields(unittest.TestCase):
@@ -448,14 +454,28 @@ class Pair(unittest.TestCase):
         for name in NAMES:
             self.assertEqual(intake.pair(*self.sides(clear_doc(name), doc(name))), "matched", name)
 
-    def test_the_clear_plan_b_that_names_h_is_matched(self):
+    def test_the_clear_plan_b_that_names_the_bytes_of_h_is_matched_only_with_them(self):
         h = doc()
+        file_bytes = json.dumps(h).encode("utf-8")
+        held = hashlib.sha256(file_bytes).hexdigest()
         b = clear_doc()
-        b["hardening"] = {"source_sha256": h["sha256"], "held": [], "hardening_unmatched": [], "notes": []}
+        b["hardening"] = {"source_sha256": held, "held": [], "hardening_unmatched": [], "notes": []}
         b = seal(b)
         self.assertNotEqual(b["sha256"], clear_doc()["sha256"])
-        # H names A, not B; B names H: matched all the same
-        self.assertEqual(intake.pair(*self.sides(b, h)), "matched")
+        self.assertNotEqual(h["sha256"], held)
+        # H names A, not B; B names the bytes of the HARDEN file, which the caller passes
+        self.assertEqual(intake.pair(*self.sides(b, h), held), "matched")
+        self.assertEqual(intake.pair(*self.sides(b, h)), "not-verified")
+        self.assertEqual(intake.pair(*self.sides(b, h), "0" * 64), "not-verified")
+        # the document hash of H is never the hash CLEAR records
+        b["hardening"]["source_sha256"] = h["sha256"]
+        self.assertEqual(intake.pair(*self.sides(seal(b), h), held), "not-verified")
+        # through read: the caller's value, and only a 64 hex digit one
+        b["hardening"]["source_sha256"] = held
+        raw = json.dumps(seal(b)).encode()
+        self.assertEqual(intake.read(raw, file_bytes, LIBRARY, RULES, None, held).pair, "matched")
+        self.assertEqual(intake.read(raw, file_bytes, LIBRARY, RULES).pair, "not-verified")
+        self.assertEqual(intake.read(raw, file_bytes, LIBRARY, RULES, None, held.upper()).pair, "not-verified")
 
     def test_not_verified_where_a_hash_fails_or_neither_names_the_other(self):
         c, h = clear_doc(), doc()
@@ -537,7 +557,8 @@ class Read(unittest.TestCase):
 
     def test_the_fields_of_a_handover(self):
         found = self.read(clear_doc(), doc(), "2026-12-07")
-        self.assertEqual(sorted(found.as_dict()), sorted(("clear", "harden", "pair", "as_of", "defaults", "incomplete_rows", "notes")))
+        self.assertEqual(sorted(found.as_dict()), sorted(("clear", "harden", "pair", "as_of", "harden_bytes_sha256", "defaults",
+                                                         "incomplete_rows", "notes")))
 
     def test_the_whole_reading_is_the_same_on_a_second_read(self):
         a = self.read(clear_doc(), doc(), "2026-12-07")
