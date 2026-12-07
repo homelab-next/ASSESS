@@ -352,8 +352,7 @@ harden:not-planned    not_planned[] and if_confirmed[]    named, and not planned
 **What the register holds for each source** (the linter compares each field with its own reading of the inputs):
 
 - `target`: for `clear:claims` the claim's target (1.3, its form); `clear:undetected` the technique ID; `clear:exit` `plan`;
-  `clear:watched` the entity; `harden:assess` the mitigation ID; `harden:normalize` the key `<action>@<target>` (each in
-  its ID form); `harden:not-planned` the mitigation ID.
+  `clear:watched` the entity; `harden:assess` the mitigation ID; `harden:normalize` the **key** `<action>@<target>`: `@` is the separator and **neither part holds one**: each part is its form (1.3), and a part whose form holds an `@` takes the `x-` form of its one line (so `block@user` + `corp` and `block` + `user@corp` are two keys, never one); `harden:not-planned` the mitigation ID.
 - `after_step`: the form of 1.3 for `clear:claims`; for `harden:assess` `verify-rollout@<M>` where HARDEN's plan has
   that step, else `null`; **`null` for every other source**. A planner never lets a free `after_step` of its own make a
   check due early.
@@ -372,7 +371,7 @@ harden:not-planned  Named and not planned: <why>
 ```
 
 (`<target>` is the claim's `target`, `<why>` is `not-planned-by-harden` or `only-suspected`.) Rows of `normalize[]`
-with one key `<action>@<target>` are **one temporary measure**: the row with the earliest `due` is kept (a `null` `due`
+with one key (the pair of parts above, so equal only where `action` and `target` are equal as forms) are **one temporary measure**: the row with the earliest `due` is kept (a `null` `due`
 is the earliest: due at once), then the owner in plain string order; the others are the same claim and are not listed.
 A row whose `action` or `target` is not text is no row and is left out. An
 unknown technique or mitigation ID may stand in the register as a claim whose `not_assessed` is `unknown-id`, with no

@@ -1513,6 +1513,35 @@ class NormalizeRegister(Served):
         got = [str(x) for x in lint.problems(later, clear_plan=clear, harden_plan=harden, plain=later, index=P.INDEX)]
         self.assertTrue(any(x.startswith("I14 ") for x in got), got[:5])
 
+    def test_rows_whose_action_and_target_differ_but_whose_joined_key_would_not_are_two_temporary_measures(self):
+        clear = P.clear_doc()
+        harden = copy.deepcopy(P.harden_doc(clear))
+        harden["normalize"] = [
+            {"subject": "a", "clear_step": None, "action": "block@user", "target": "corp", "owner": "identity-admin",
+             "due": "2026-12-20", "decision": "keep"},
+            {"subject": "b", "clear_step": None, "action": "block", "target": "user@corp", "owner": "network-admin",
+             "due": None, "decision": "keep"}]
+        harden = P.seal(harden)
+        for rows in (harden["normalize"], harden["normalize"][::-1]):
+            hd = copy.deepcopy(harden)
+            hd["normalize"] = rows
+            hd = P.seal(hd)
+            plan = P.build(clear, hd)
+            temps = [s for s in plan["steps"] if s["item"] == "sustain:temporary"]
+            self.assertEqual(len(temps), 2)
+            self.assertEqual(len({s["subject"] for s in temps}), 2)
+            self.assertNotIn("block@user@corp", json.dumps(plan))
+            self.assertEqual([str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=hd, plain=plan,
+                                                            index=P.INDEX)], [])
+        # a plan that joined them (one measure, the earliest due kept) is refused
+        merged = copy.deepcopy(plan)
+        keep = [s for s in merged["steps"] if s["item"] == "sustain:temporary"][0]
+        for s in [s for s in merged["steps"] if s["item"] == "sustain:temporary"][1:]:
+            remove_node(merged, s["id"])
+        merged["claims"] = [c for c in merged["claims"] if c["source"] != "harden:normalize" or c["id"] == keep["claim"]]
+        got = [str(x) for x in lint.problems(P.seal(merged), clear_plan=clear, harden_plan=hd, plain=merged, index=P.INDEX)]
+        self.assertTrue(any(x.startswith(("I06 ", "I14 ")) for x in got), got[:5])
+
     def test_a_temporary_check_on_another_entity_than_the_rows_target_is_refused(self):
         def mutate(p, c, h):
             step(p, "sustain:temporary")["scope"]["entities"] = ["device:fs-03"]

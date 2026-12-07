@@ -54,3 +54,5 @@ Dated 2026-12-07.
 - **No silent merge, no silent drop.** Two different claims or exit criteria never merge when their text is withheld
   or cut: the identity of a claim of CLEAR's words is the hash of its FULL text (`key`, design 2.5), the register and
   the cap sort by it too. (Normalize keys, dropped rows and the caps follow in their own entries below.)
+- **A normalize key is `<action>@<target>` with no `@` inside a part**: a part whose form holds `@` takes the `x-` form
+  of its one line, so two different rows never share a key (design 2.5, I14).

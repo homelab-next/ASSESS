@@ -297,6 +297,13 @@ def safe_id(value):
     return "x-" + _h(t)[:16]
 
 
+def key_part(value):
+    """One part of the key `<action>@<target>` of a temporary measure: its form, or the `x-` form of its one line where
+    that holds the separator `@`, so that two different pairs never give one key (design 2.5)."""
+    f = safe_id(value)
+    return f if "@" not in f else "x-" + _h(one_line(value)[0])[:16]
+
+
 def mitigation_id(value):
     if not isinstance(value, str):
         return None
@@ -727,7 +734,7 @@ class Inputs:
             if not isinstance(r, dict) or not isinstance(r.get("action"), str) or not isinstance(r.get("target"), str):
                 continue
             target = safe_id(r["target"])
-            key = safe_id(r["action"]) + "@" + target
+            key = key_part(r["action"]) + "@" + key_part(r["target"])
             due = r.get("due") if valid_date(r.get("due")) else None
             owner = r.get("owner") if isinstance(r.get("owner"), str) and r["owner"] in ROLES else "incident-lead"
             cand = (due or "", owner, due, target)

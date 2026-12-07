@@ -81,6 +81,13 @@ def cid(source, target, text, after):
     return claim_id(source, target, text, after, h(text) if source in ("clear:claims", "clear:exit") else None)
 
 
+def key_part(text):
+    """One part of the key `<action>@<target>` of a temporary measure: its form, or its x- form where it holds the
+    separator `@`, so that two different pairs never give one key (design 2.5)."""
+    f = form(text)
+    return f if "@" not in f else "x-" + h(" ".join(text.split()))[:16]
+
+
 def clear_doc(extra_claims=(), undetected=("T1003.001",), severity="LOW", monitor=True, days=30, also_watch=("device:fs-09",),
               extra_steps=(), hardening_sha256=None, exit=None):
     claims = [
@@ -430,7 +437,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             nas.append({"claim": c["id"], "subject": mid, "why": why, "nearest": []})
         best = {}
         for r in hd.get("normalize", []):
-            key = "%s@%s" % (form(r["action"]), form(r["target"]))
+            key = "%s@%s" % (key_part(r["action"]), key_part(r["target"]))
             owner = role(r.get("owner"))
             cand = (r.get("due") or "", owner, r)
             if key not in best or cand[:2] < best[key][:2]:
