@@ -17,6 +17,7 @@ from .text import DASHES, fold, shape_text
 CLASSES = ("command-shape", "fetch-and-run", "obscured", "instruction", "weakens-defence", "grants-access", "wipe")
 # a class that counts in `how` of the overlay only: this slice plans checks that read
 HOW_ONLY = ("changes-state",)
+MIXED_ROW = "[a-z][\\u0370-\\u03ff\\u0400-\\u052f]|[\\u0370-\\u03ff\\u0400-\\u052f][a-z]"
 FIELDS = ("input", "how")
 ROW_KEYS = ("class", "why", "regex")
 
@@ -82,12 +83,14 @@ class Screen:
         if not isinstance(text, str):
             return ()
         forms, mixed = _screened(text)
-        forms.add(shape_text(text))
+        raw = shape_text(text)
+        forms.add(raw)
         found = set()
         for cls, pattern in self.rows:
             if cls in found or (cls in HOW_ONLY and field != "how"):
                 continue
-            if any(pattern.search(form) for form in forms):
+            # the mixed-script row reads the text as written: the stronger readings turn look-alikes into Latin on purpose
+            if any(pattern.search(form) for form in (forms if pattern.pattern != MIXED_ROW else (raw,))):
                 found.add(cls)
         if mixed or hidden:                                    # a word of two scripts hides what it says: held, not accepted
             found.add("obscured")
