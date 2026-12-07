@@ -880,6 +880,104 @@ def _(p, c, h, kw):
     p["rules_sha256"] = "abc"
 
 
+def remove_node(plan, nid):
+    """Take a step or a decision out of the plan with its edges (and out of the claims' step lists)."""
+    plan["steps"] = [s for s in plan["steps"] if s["id"] != nid]
+    plan["decisions"] = [d for d in plan["decisions"] if d["id"] != nid]
+    plan["edges"] = [e for e in plan["edges"] if nid not in (e["from"], e["to"])]
+    for c in plan["claims"]:
+        c["steps"] = [x for x in c["steps"] if x != nid]
+    for d in plan["decisions"]:
+        d["blocks"] = [x for x in d["blocks"] if x != nid]
+        d["informed_by"] = [x for x in d["informed_by"] if x != nid]
+        for o in d["options"]:
+            o["unblocks"] = [x for x in o["unblocks"] if x != nid]
+    relayout(plan)
+
+
+def claim_of(plan, source, target=None, text=None):
+    return [c for c in plan["claims"] if c["source"] == source and (target is None or c["target"] == target)
+            and (text is None or text in c["text"])][0]
+
+
+class SharedBug(unittest.TestCase):
+    """The planner has the same bug in its plain plan, so I22 cannot rescue it: the plain plan is the mutated plan."""
+
+    def served(self, mutate, scenario="whole"):
+        plan, clear, harden, kw = fresh(scenario)
+        mutate(plan, clear, harden)
+        have = [t["status"] for t in plan["steps"] if t["status"]]
+        plan["standing"]["counts"] = {w: have.count(w) for w in sorted(set(have))}
+        plan = P.seal(plan)
+        return [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, **kw)]
+
+    def refused(self, mutate, inv, scenario="whole"):
+        got = self.served(mutate, scenario)
+        self.assertTrue(any(x.startswith("I%02d " % inv) for x in got), (inv, got[:5]))
+
+    def drop_with_row(self, why, items, source, target):
+        def mutate(p, c, h):
+            cl = claim_of(p, source, target)
+            for it in items:
+                for st in [s for s in p["steps"] if s["claim"] == cl["id"] and s["item"] == it]:
+                    remove_node(p, st["id"])
+                    remove_node(p, "decision:content:" + it) if ("decision:content:" + it) in [d["id"] for d in p["decisions"]] \
+                        and not [s for s in p["steps"] if s["item"] == it] else None
+            p["handover"]["hunt"] = [r for r in p["handover"]["hunt"] if r["technique"] != cl["target"]]
+            cl["not_assessed"] = why
+            p["not_assessed"].append({"claim": cl["id"], "subject": cl["target"], "why": why, "nearest": []})
+        return mutate
+
+    def test_a_restore_claim_dropped_behind_a_made_up_row_is_refused(self):
+        for why in ("over-the-cap", "unknown-id", "unusable-row"):
+            with self.subTest(why=why):
+                self.refused(self.drop_with_row(why, ("state:claim", "restore:claim"), "clear:claims", "device:fs-11"), 7)
+
+    def test_the_verify_host_check_dropped_behind_a_made_up_row_is_refused(self):
+        for why in ("over-the-cap", "unknown-id", "unusable-row"):
+            with self.subTest(why=why):
+                self.refused(self.drop_with_row(why, ("state:verify-host",), "clear:claims", "device:fs-02"), 7)
+
+    def test_a_detect_check_dropped_with_its_content_decision_behind_a_made_up_row_is_refused(self):
+        for why in ("over-the-cap", "unknown-id", "unusable-row"):
+            with self.subTest(why=why):
+                self.refused(self.drop_with_row(why, ("detect:T1003.001",), "clear:undetected", "T1003.001"), 12)
+
+    def test_a_row_that_no_input_gives_reason_for_is_refused(self):
+        for why, subject in (("unknown-id", "T0001"), ("unusable-row", "claims[9]"), ("over-the-cap", "x"),
+                             ("changes-a-system", "state:M1032"), ("not-planned-by-harden", "M1000"),
+                             ("only-suspected", "M1001")):
+            with self.subTest(why=why):
+                def mutate(p, c, h, why=why, subject=subject):
+                    p["not_assessed"].append({"claim": None, "subject": subject, "why": why, "nearest": []})
+                self.refused(mutate, 28)
+
+    def test_an_unknown_id_row_for_an_id_the_skeleton_has_is_refused(self):
+        def mutate(p, c, h):
+            p["not_assessed"].append({"claim": None, "subject": "T1003.001", "why": "unknown-id", "nearest": []})
+        self.refused(mutate, 28)
+
+    def test_a_row_the_input_gives_reason_for_is_still_needed(self):
+        plan, clear, harden, kw = fresh("incomplete")
+        plan["not_assessed"] = [r for r in plan["not_assessed"] if r["why"] != "unknown-id"]
+        plan = P.seal(plan)
+        got = [str(x) for x in lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, **kw)]
+        self.assertTrue(any(x.startswith("I28 ") for x in got), got)
+
+    def test_a_row_for_a_position_that_is_readable_is_refused(self):
+        def mutate(p, c, h):
+            p["not_assessed"].append({"claim": None, "subject": "claims[0]", "why": "unusable-row", "nearest": []})
+        self.refused(mutate, 28)
+
+    def test_a_not_assessed_claim_of_a_known_technique_is_refused_in_i12_too(self):
+        def mutate(p, c, h):
+            remove_node(p, "detect:T1003.001@plan")
+            remove_node(p, "decision:content:detect:T1003.001")
+            p["handover"]["hunt"] = []
+            p["not_assessed"].append({"claim": None, "subject": "T1003.001", "why": "changes-a-system", "nearest": []})
+        self.refused(mutate, 12)
+
+
 class Mutations(unittest.TestCase):
     maxDiff = None
 

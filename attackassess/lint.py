@@ -479,8 +479,9 @@ class Inputs:
         self.unreadable = []      # positions of claim rows that cannot be read
         self.claims = []          # expected clear:claims rows
         self.undetected = []      # technique IDs planned as undetected (known, or index not given)
-        self.unknown_ids = []     # shown-form subjects of IDs the skeleton does not have
-        self.bad_id_count = 0     # malformed IDs (no subject form is known)
+        self.unknown_ids = set()  # shown-form subjects of IDs the skeleton does not have
+        self.held = set()         # mitigations that measures[] holds
+        self.bad_ids = set()      # shown forms of IDs of a wrong form
         self.undetected_stated = True
         self.exit = []
         self.watched = []
@@ -554,9 +555,9 @@ class Inputs:
         for t in techs:
             tid = technique_id(t)
             if tid is None:
-                self.bad_id_count += 1
+                self.bad_ids.add(safe_id(t))
             elif not self.known(tid):
-                self.unknown_ids.append(tid)
+                self.unknown_ids.add(tid)
             else:
                 good.add(tid)
         good = sorted(good)
@@ -564,7 +565,6 @@ class Inputs:
             self.cuts.append(("techniques", len(good) - TECHNIQUE_CAP))
             good = good[:TECHNIQUE_CAP]
         self.undetected = good
-        self.unknown_ids = sorted(set(self.unknown_ids))
         mon = assess.get("monitor")
         mon = mon if isinstance(mon, dict) else {}
         if "days" not in mon:
@@ -618,7 +618,7 @@ class Inputs:
             mid = mitigation_id(m.get("mitigation"))
             if mid is None:
                 if isinstance(m.get("mitigation"), str):
-                    self.bad_id_count += 1
+                    self.bad_ids.add(safe_id(m["mitigation"]))
                 continue
             ents = meas.setdefault(mid, set())
             for w in _l(m.get("where")):
@@ -630,13 +630,14 @@ class Inputs:
                 if isinstance(r, dict) and isinstance(r.get("subject"), str):
                     mid = mitigation_id(r["subject"])
                     if mid is None:
-                        self.bad_id_count += 1
+                        self.bad_ids.add(safe_id(r["subject"]))
                     else:
                         subjects.add(mid)
         self.assess_subjects = sorted(subjects)
+        self.held = set(meas)
         for mid in sorted(set(meas) | subjects):
             if not self.known(mid):
-                self.unknown_ids.append(mid)
+                self.unknown_ids.add(mid)
                 continue
             ents = sorted(meas.get(mid, ()))
             if len(ents) > ENTITY_CAP:
@@ -648,7 +649,7 @@ class Inputs:
                     mid = mitigation_id(r.get("mitigation"))
                     if mid is None:
                         if isinstance(r.get("mitigation"), str):
-                            self.bad_id_count += 1
+                            self.bad_ids.add(safe_id(r["mitigation"]))
                     elif mid not in self.not_planned or why == "not-planned-by-harden":
                         self.not_planned[mid] = why
         distinct = []
@@ -1255,6 +1256,10 @@ def check_07(x, out):
             continue
         if not exp:
             continue
+        if c.get("source") in ("clear:undetected", "harden:assess") and c.get("target") in inp.unknown_ids:
+            if steps:
+                out.add(7, "a claim of an ID the skeleton does not have has a step (%s)" % sh(cid))
+            continue
         for item, subject in exp:
             eff = x.item_effect(item)
             ss = [s for s in steps if s.get("item") == item]
@@ -1263,9 +1268,6 @@ def check_07(x, out):
                     out.add(9, "an item that changes a system has a step or no changes-a-system row (%s)" % sh(item))
                 continue
             if len(ss) != 1:
-                if not ss and (rows or why is not None) and any(r.get("why") in ("unknown-id", "over-the-cap", "unusable-row")
-                                                                 for r in rows):
-                    continue
                 out.add(7, "claim %s has %d steps for its item %s, not one" % (sh(cid), len(ss), sh(item)))
             elif ss[0].get("subject") != subject:
                 out.add(7, "subject of the step for claim %s is not the claim's" % sh(cid))
@@ -1442,16 +1444,12 @@ def check_12(x, out):
     for s in x.steps:
         if isinstance(s.get("item"), str) and re.fullmatch(ITEM_DETECT, s["item"]):
             planned[s["item"][len("detect:"):]] = True
-    na_subjects = {_d(r).get("subject"): _d(r).get("why") for r in _l(x.p.get("not_assessed"))}
     for t in inp.undetected:
-        if t not in planned and t not in na_subjects:
-            out.add(12, "an undetected technique has no detect step and no row (%s)" % sh(t))
-    for t in inp.unknown_ids:
-        if technique_id(t) is not None and t not in planned and t not in na_subjects:
-            out.add(12, "a technique the skeleton does not have is in no step and no row (%s)" % sh(t))
+        if t not in planned:
+            out.add(12, "an undetected technique has no detect step (%s)" % sh(t))
     for t in planned:
-        if t not in inp.undetected and t not in inp.unknown_ids:
-            out.add(12, "a detect step is for a technique the input does not give (%s)" % sh(t))
+        if t not in inp.undetected:
+            out.add(12, "a detect step is for a technique the input does not give or the skeleton does not have (%s)" % sh(t))
     stated = [r for r in _l(x.p.get("defaults")) if _d(r).get("what") == "undetected-not-stated"]
     if inp.period or True:
         if not inp.undetected_stated and not stated:
@@ -2034,43 +2032,63 @@ def check_28(x, out):
         else:
             out.missing(28, "a cut of the input", "cap:" + what, "%s: %d left out" % (what, n),
                         "decision:unhandled:cap:" + what, True)
-    # the other Missing: unreadable rows and IDs the skeleton does not have
+    # the other Missing: unreadable rows and IDs the skeleton does not have; the rows of 5.5 are exactly the input's
     targets = {r.get("target"): r for r in inc}
     na = [r for r in _l(x.p.get("not_assessed")) if isinstance(r, dict)]
     inp = x.inp
     for pos in inp.unreadable:
-        ok = pos in targets
-        out.missing(28, "a claim row cannot be read", pos, "a readable claim", "decision:unhandled:" + pos, ok)
-        if not [r for r in na if r.get("why") == "unusable-row"]:
-            out.add(28, "an unreadable claim row has no not_assessed row")
-    for t in list(inp.unknown_ids):
-        rows = [r for r in na if r.get("subject") == t and r.get("why") == "unknown-id"]
-        if not rows:
-            out.add(28, "an ID the skeleton does not have has no not_assessed row (%s)" % sh(t))
-            continue
+        out.missing(28, "a claim row cannot be read", pos, "a readable claim", "decision:unhandled:" + pos, pos in targets)
+    for t in sorted(inp.unknown_ids | inp.bad_ids):
         out.missing(28, "an ID the skeleton does not have", t, "an item of the skeleton", "decision:unhandled:" + t,
                     t in targets)
-    if inp.bad_id_count:
-        have = [r for r in na if r.get("why") == "unknown-id"
-                and not (isinstance(r.get("subject"), str) and r["subject"] in inp.unknown_ids)]
-        if len(have) < inp.bad_id_count:
-            out.add(28, "an ID of a wrong form has no not_assessed row")
-        for r in have:
-            out.missing(28, "an ID of a wrong form", r.get("subject"), "a well-formed ID",
-                        "decision:unhandled:%s" % r.get("subject"), r.get("subject") in targets)
     if inp.harden.given:
-        held = set()
-        for mm in _l(_d(inp.harden.doc).get("measures")):
-            mid = mitigation_id(_d(mm).get("mitigation"))
-            if mid:
-                held.add(mid)
         for m in inp.assess_subjects:
-            if m not in held and m in inp.measures:
+            if m not in inp.held and m in inp.measures:
                 out.missing(28, "a measure of handover.assess[] is not in measures[]", m, "a measure",
                             "decision:unhandled:" + m, m in targets)
+    _check_rows(x, out, na)
+
+
+def _expected_rows(x):
+    """The not_assessed rows the input gives reason for (design 5.5), as a set of (why, key)."""
+    inp = x.inp
+    exp = {("unknown-id", t) for t in inp.unknown_ids | inp.bad_ids}
+    exp |= {("unusable-row", pos) for pos in inp.unreadable}
+    exp |= {(why, m) for m, why in inp.not_planned.items()}
+    for c in x.claims:
+        pairs = _expected_for(x, c)
+        if pairs and not (c.get("source") in ("clear:undetected", "harden:assess") and c.get("target") in inp.unknown_ids):
+            if any(x.item_effect(item) != "read-only" for item, _ in pairs):
+                exp.add(("changes-a-system", c.get("id")))
+    return exp
+
+
+def _check_rows(x, out, na):
+    inp = x.inp
+    exp = _expected_rows(x)
+    seen = set()
+    cuts = bool(_cut_lines(x))
     for r in na:
-        if r.get("why") == "over-the-cap" and not [i for i in inc if "left out" in str(i.get("lacks"))]:
-            out.add(28, "a not_assessed over-the-cap row has no incomplete row")
+        why = r.get("why")
+        if why not in WHY:
+            continue
+        if why == "over-the-cap":
+            if not cuts or r.get("claim") is not None:
+                out.add(28, "a not_assessed over-the-cap row has no cut of the input behind it")
+            continue
+        key = (why, r.get("claim") if why == "changes-a-system" else r.get("subject"))
+        if not isinstance(key[1], str) or key not in exp:
+            out.add(28, "a not_assessed row (%s) that the input gives no reason for" % why)
+        elif key in seen:
+            out.add(28, "a not_assessed row (%s) is there twice" % why)
+        seen.add(key)
+        cl = r.get("claim")
+        if cl is not None and (not isinstance(cl, str) or cl not in x.claim_by_id):
+            out.add(28, "a not_assessed row names a claim that is not in the register")
+    for key in sorted(exp - seen, key=str):
+        out.add(28, "the input gives reason for a not_assessed row (%s) and the plan has none" % key[0])
+    if not inp.harden.given and not inp.clear.given and na:
+        out.add(28, "a not_assessed row and no input")
 
 
 def check_29(x, out):
