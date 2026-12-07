@@ -280,6 +280,9 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
                 incomplete.append({"target": m, "decision": "decision:unhandled:" + m, "lacks": "an item of the skeleton",
                                    "also": []})
                 continue
+            if m not in {x["mitigation"] for x in hd["measures"]}:
+                incomplete.append({"target": m, "decision": "decision:unhandled:" + m, "lacks": "a scope for the measure",
+                                   "also": []})
             vr = _find(hd, "verify-rollout@" + m)
             c = add_claim("harden:assess", "harden", m, MEASURE_SENTENCE, "verify-rollout@" + m if vr else None)
             add_step("state:" + m, "plan", c, role(vr.get("approver") if vr else None), entities=sorted(meas[m]))

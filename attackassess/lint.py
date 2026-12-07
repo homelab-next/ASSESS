@@ -33,6 +33,9 @@ ENVIRONMENTS = ("as-agreed", "lab")
 EDGE_KINDS = ("rule", "decision")
 FITS = ("generic", "partly-fitted", "fitted")
 CADENCE_DAYS = 90
+# what a pack may add (design 8), as paths with every list index written #
+ALLOWED_PATHS = (r"/sha256", r"/context(/.*)?", r"/steps/#/(how|window|approver_holder)",
+                 r"/steps/#/cadence/(days|why)", r"/period/(days|days_source|not_before)")
 PACK_NOTE = "pack text is not verified without the folder"
 NOT_WRITTEN = "(not written: a person says it in decision:content)"
 
@@ -807,8 +810,7 @@ def _obj(spec, extra=()):
             return False
         if set(v) - set(spec) - set(extra) or any(k not in v for k in spec):
             return False
-        return all(spec[k](v[k]) for k in spec if k in v) and all(
-            True for k in extra)
+        return all(spec[k](v[k]) for k in spec if k in v)
     return f
 
 
@@ -888,7 +890,7 @@ def _walk(v, path, out, found):
                 continue
             if not _printable_line(k):
                 found.setdefault("keytext", path)
-            _walk(x, path + "/" + ("#" if False else k), out, found)
+            _walk(x, path + "/" + k, out, found)
     elif isinstance(v, (list, tuple)):
         for x in v:
             _walk(x, path + "/#", out, found)
@@ -959,8 +961,6 @@ def check_01(x, out):
     _walk(p, "", out, found)
     for what, path in sorted(found.items()):
         out.add(1, "a %s that is not allowed is at %s" % (what, sh(_shape_path(path))))
-    if "float" in found:
-        pass
 
 
 def check_02(x, out):
@@ -1062,8 +1062,6 @@ def check_04(x, out):
     for r in _l(p.get("not_assessed")):
         if _d(r).get("why") not in WHY:
             out.add(4, "a not_assessed why is unknown (%s)" % sh(_d(r).get("why")))
-    for r in _l(p.get("defaults")):
-        pass
 
 
 def check_05(x, out):
@@ -1078,11 +1076,6 @@ def check_05(x, out):
     for n in sorted(x.nodes - {"decision:input"}):
         if "decision:input" not in x.anc(n):
             out.add(5, "decision:input is not before %s" % nid(n))
-
-
-def _claim_check_texts(inp):
-    """Expected steps (item, subject) for each claim of the plan, by source; also the claim-level checks."""
-    return None
 
 
 def check_06(x, out):
@@ -1260,7 +1253,6 @@ def check_07(x, out):
             if s.get("item") not in wanted:
                 out.add(7, "the item of step %s is not the one the table gives for its claim" % nid(s.get("id")))
     # a restore word needs both steps: the expectation above lists restore:claim among the items
-    tfound = {c.get("target") for c in x.claims if c.get("source") == "harden:normalize"}
 
 
 def _expected_entities(x, claim):
@@ -1384,10 +1376,6 @@ def check_10(x, out):
             out.add(10, "%s requires prior-step with no not_before" % sid)
 
 
-def _text_fields(s):
-    return [s.get(k) for k in ("do", "title", "proves_note")]
-
-
 def _own_texts(x):
     """ASSESS's own texts (do, title, questions, options, proves_note), as (label, text, is_detect_step)."""
     for s in x.steps:
@@ -1412,8 +1400,6 @@ def check_11(x, out):
         want = None
         if isinstance(x.items.get(item), dict) and "proves" in x.items[item]:
             want = x.items[item]["proves"]
-        elif isinstance(item, str) and not item.startswith("detect:") and False:
-            want = None
         else:
             want = "in-place"
         if s.get("proves") != want:
@@ -1431,7 +1417,6 @@ def check_12(x, out):
     inp = x.inp
     if not inp.clear.given:
         return
-    assess_rows = {m: None for m in ()}
     planned = {}
     for s in x.steps:
         if isinstance(s.get("item"), str) and re.fullmatch(ITEM_DETECT, s["item"]):
@@ -1460,12 +1445,16 @@ def check_13(x, out):
         return
     h = inp.harden
     na = {_d(r).get("subject"): _d(r).get("why") for r in _l(x.p.get("not_assessed"))}
+    held = set()
+    for mm in _l(_d(h.doc).get("measures")):
+        mid = mitigation_id(_d(mm).get("mitigation"))
+        if mid:
+            held.add(mid)
     for m in inp.measures:
         ss = [s for s in x.steps if s.get("item") == "state:" + m]
         if not ss:
-            if m in inp.assess_subjects and m not in dict.fromkeys(()):
-                pass
-            out.add(13, "a measure has no state step (%s)" % sh(m))
+            if m in held:    # a subject only handover.assess[] names is Missing (see I28), not a refusal
+                out.add(13, "a measure has no state step (%s)" % sh(m))
             continue
         for s in ss:
             if not str(s.get("id")).startswith("state:%s@plan" % m) and s.get("subject") != "plan":
@@ -1477,16 +1466,6 @@ def check_13(x, out):
             out.add(13, "a mitigation HARDEN did not plan has a step (%s)" % sh(m))
         if na.get(m) != why:
             out.add(13, "a mitigation HARDEN did not plan is not in not_assessed with %s (%s)" % (why, sh(m)))
-    # a measure of handover.assess[] that measures[] does not hold is Missing when nothing checks it
-    held = set()
-    for mm in _l(_d(h.doc).get("measures")):
-        mid = mitigation_id(_d(mm).get("mitigation"))
-        if mid:
-            held.add(mid)
-    for m in inp.assess_subjects:
-        if m not in held and m in inp.measures:
-            if not [s for s in x.steps if s.get("item") == "state:" + m]:
-                pass
 
 
 def _matching_temp_steps(x, key):
@@ -1538,16 +1517,12 @@ def check_15(x, out):
         out.add(15, "period.days is not what the input gives (%s, want %s)" % (sh(days), inp.days))
     if per.get("ends_when") != ENDS_WHEN:
         out.add(15, "period.ends_when is not the fixed sentence")
-    dates = [x.p.get("as_of"), _d(_d(x.p.get("input")).get("clear")).get("as_of")]
     c_asof = inp.clear.doc.get("as_of") if inp.clear.given else None
     dates = [d for d in (x.p.get("as_of"), c_asof) if valid_date(d)]
     best = max(dates) if dates else None
     want = add_days(best, days if _isint(days) else inp.days) if best else None
     if per.get("not_before") != want:
         out.add(15, "period.not_before is not the latest usable date plus the days")
-    if sorted(_l(per.get("watched")) + _l(per.get("also_watch"))) != sorted(
-            _l(per.get("watched")) + _l(per.get("also_watch"))):
-        pass
     watched = set(_l(per.get("watched"))) | set(_l(per.get("also_watch")))
     if watched != set(inp.watched):
         out.add(15, "period.watched and also_watch are not the entities of the input")
@@ -1714,12 +1689,6 @@ def check_21(x, out):
             out.add(21, "cadence of %s is not the rules' for the severity (%d, want %d)" % (sid, cad["days"], want))
 
 
-def _is_input_text_fields(x):
-    for c in x.claims:
-        if isinstance(c.get("text"), str):
-            yield "claim", c["text"]
-
-
 def check_22(x, out):
     p, plain = x.p, x.plain
     made_from_input = x.inp.clear.given or x.inp.harden.given
@@ -1738,13 +1707,16 @@ def check_22(x, out):
     changed = {"how": set(), "window": set(), "holder": set(), "cadence": [], "period": set()}
     for path, kind in diffs:
         shape = _shape_path(path)
-        if shape == "/sha256" or (x.has_context and re.fullmatch(r"/context(/.*)?", shape)):
+        if shape == "/sha256":
+            continue
+        if not x.has_context or not any(re.fullmatch(a, shape) for a in ALLOWED_PATHS):
+            bad.append(path)
+            continue
+        if re.fullmatch(r"/context(/.*)?", shape):
             continue
         m = re.fullmatch(r"/steps/#/(how|window|approver_holder|cadence/days|cadence/why)", shape)
         if m and x.has_context:
             idx = int(re.findall(r"/([0-9]+)", path)[0])
-            changed[{"how": "how", "window": "window", "approver_holder": "holder"}.get(m.group(1), "cadence")] \
-                if False else None
             what = m.group(1)
             step = _l(p.get("steps"))[idx] if idx < len(_l(p.get("steps"))) else {}
             step = _d(step)
@@ -2120,9 +2092,6 @@ def check_29(x, out):
     if x.plain is not None and isinstance(x.plain, dict):
         if p.get("as_of") != x.plain.get("as_of"):
             out.add(29, "as_of is not the plain plan's")
-    ca = inp.clear.doc.get("as_of") if inp.clear.given else None
-    if inp.clear.given and valid_date(ca) and p.get("as_of") == ca and x.plain is None:
-        pass
     if p.get("as_of") is not None and valid_date(p["as_of"]) is None:
         out.add(29, "as_of is no real date")
     if not _hash(p.get("rules_sha256")):

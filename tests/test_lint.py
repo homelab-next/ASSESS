@@ -97,6 +97,20 @@ class Baseline(unittest.TestCase):
         self.assertTrue(all(isinstance(x, lint.Missing) for x in got))
         self.assertEqual(lint.verdict(got), "refused")
 
+    def test_a_measure_only_the_assess_rows_name_is_missing_until_it_is_listed(self):
+        clear, harden = P.inputs()
+        harden = copy.deepcopy(harden)
+        harden["measures"] = [m for m in harden["measures"] if m["mitigation"] != "M1018"]
+        harden = P.seal(harden)
+        plan = P.build(clear, harden)
+        got = lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan)
+        self.assertEqual(len(got), 1)
+        self.assertTrue(isinstance(got[0], lint.Missing) and got[0].target == "M1018")
+        self.assertEqual(lint.verdict(got), "incomplete")
+        plan["incomplete"] = []
+        got = lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan)
+        self.assertEqual(lint.verdict(got), "refused")
+
     def test_one_other_line_makes_it_refused(self):
         plan, clear, harden, kw = fresh("incomplete")
         got = lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, **kw) + ["I05 x"]
