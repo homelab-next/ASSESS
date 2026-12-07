@@ -28,6 +28,13 @@ OS_WRITERS = frozenset({"remove", "rename", "renames", "replace", "unlink", "rmd
                         "setxattr", "utime", "mkfifo", "mknod", "lchmod", "lchown", "fchmod", "fchown", "chroot", "removexattr"})
 ENVIRON_WRITERS = frozenset({"update", "pop", "popitem", "setdefault", "clear", "__setitem__", "__delitem__"})
 WRITING = frozenset({"O_WRONLY", "O_RDWR", "O_CREAT", "O_TRUNC", "O_APPEND"})
+# a name handed to getattr, setattr, hasattr or delattr: a constant text that names none of the things refused above; the one
+# dispatch of the server by a name it was given is exempt, by the module and the exact line (it takes a tool name from
+# a closed list, checked before)
+REFLECTION = frozenset({"getattr", "setattr", "hasattr", "delattr"})
+REFLECTION_REFUSED = (WRITERS | OS_WRITERS | OS_CALLS | MODULE_ALIASES | ENVIRON_WRITERS
+                      | frozenset({"open", "fdopen", "environ", "modules", "replace", "write", "popen"}))
+DISPATCH = ("mcp.py", "text, structured = getattr(self.tools, name)(arguments)")
 WRITER_MODULE = "build.py"
 # the one module that opens a descriptor for writing, and only the one call that hands the protocol its own stdout
 SINK_MODULE = "mcp.py"
@@ -55,6 +62,25 @@ def _writes(call, at=1):
     return mode is None or any(c in mode for c in "wax+")
 
 
+def _refused_name(name):
+    """Whether a text, taken as an attribute name, is one this test refuses to see reached."""
+    return name in REFLECTION_REFUSED or _acting(name) or (name.startswith("__") and name.endswith("__")
+                                                          and name not in DUNDERS)
+
+
+def _reading_flags(node, os_names):
+    """Whether the flags of os.open are a constant expression of os.O_* names, none of which writes."""
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+        return _reading_flags(node.left, os_names) and _reading_flags(node.right, os_names)
+    if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in os_names:
+        name = node.attr
+    elif isinstance(node, ast.Name):
+        name = node.id
+    else:
+        return False
+    return name.startswith("O_") and name not in WRITING
+
+
 def _is_path(node, names):
     """Whether an expression is a path: a call of `Path`, a name bound to one, a `/` of one, its parent or a method of it
     that gives another path."""
@@ -79,8 +105,11 @@ def faults(path):
     """What in one Python file could act: a list of "<line>: <what>"."""
     path = Path(path)
     writer = path.name == WRITER_MODULE and path.parent.name == "attackassess"
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    source = path.read_text(encoding="utf-8")
+    lines = source.splitlines()
+    tree = ast.parse(source)
     found = []
+    callees = {id(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)}
     # every name the os module is bound to, and the places where it is used as os.<something>
     os_names = {"os"} | {a.asname for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names
                          if a.name == "os" and a.asname}
@@ -109,7 +138,7 @@ def faults(path):
             elif root == "os":
                 # a name taken from os is the same call under no `os.` prefix: refused as the attribute is
                 found += [(node.lineno, f"imports os.{a.name}") for a in node.names
-                          if _acting(a.name) or a.name in ("*", "fdopen") or (a.name in OS_WRITERS and not writer)]
+                          if _acting(a.name) or a.name in ("*", "fdopen", "open") or (a.name in OS_WRITERS and not writer)]
             elif root == "sys":
                 found += [(node.lineno, f"imports sys.{a.name}") for a in node.names if a.name in ("modules", "*")]
         elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and node.value is not None and _environ(node.value, environ_names):
@@ -126,13 +155,23 @@ def faults(path):
                     and _mode(node) == "wb"
                 if not (sink and stdout):
                     found.append((node.lineno, "opens a file descriptor for writing"))
+            if isinstance(callee, ast.Name) and callee.id in REFLECTION:
+                second = node.args[1] if len(node.args) > 1 else None
+                exempt = path.name == DISPATCH[0] and path.parent.name == "attackassess" \
+                    and lines[node.lineno - 1].strip() == DISPATCH[1]
+                if exempt:
+                    pass
+                elif not (isinstance(second, ast.Constant) and isinstance(second.value, str)):
+                    found.append((node.lineno, f"uses {callee.id} with a name that is not a constant text"))
+                elif _refused_name(second.value):
+                    found.append((node.lineno, f"uses {callee.id} for {second.value}"))
             if isinstance(callee, ast.Name) and callee.id == "open" and _writes(node) and not writer:
                 found.append((node.lineno, "opens a file for writing"))
             elif isinstance(callee, ast.Attribute) and callee.attr == "open":
                 base = callee.value
                 if isinstance(base, ast.Name) and base.id in os_names:
-                    flags = {n.attr for n in ast.walk(node.args[1]) if isinstance(n, ast.Attribute)} if len(node.args) > 1 else set()
-                    if (flags & WRITING or len(node.args) < 2) and not writer:
+                    flags = node.args[1] if len(node.args) > 1 else next((k.value for k in node.keywords if k.arg == "flags"), None)
+                    if (flags is None or not _reading_flags(flags, os_names)) and not writer:
                         found.append((node.lineno, "opens a file for writing with os.open"))
                 elif _writes(node, 0) and not writer:
                     found.append((node.lineno, "opens a file for writing"))
@@ -147,6 +186,8 @@ def faults(path):
         elif isinstance(node, ast.Attribute):
             if node.attr.startswith("__") and node.attr.endswith("__") and node.attr not in DUNDERS:
                 found.append((node.lineno, f"uses the dunder {node.attr}"))
+            if node.attr in REFLECTION:
+                found.append((node.lineno, f"reaches {node.attr} through an attribute"))
             if node.attr in MODULE_ALIASES:
                 found.append((node.lineno, f"reaches the module {node.attr} through an attribute"))
             if node.attr in WRITERS and not writer:
@@ -164,6 +205,8 @@ def faults(path):
         elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
             if node.id in BUILTINS:
                 found.append((node.lineno, f"uses {node.id}"))
+            elif node.id in REFLECTION and id(node) not in callees:
+                found.append((node.lineno, f"binds {node.id} to a name"))
             elif node.id in os_names and id(node) not in bases:
                 # os handed on as a value: what is done with it cannot be seen here
                 found.append((node.lineno, "passes os on"))
@@ -271,6 +314,46 @@ class NoAction(unittest.TestCase):
         self.assertEqual(self.found("from pathlib import Path\nx = Path('a').read_text().replace('a', 'b')\n"
                                     "p = Path('a')\ny = p.name.replace('a', 'b')\nz = str(p).replace('a', 'b')\n"
                                     "import os\nos.fdopen(1, 'r')\nos.fdopen(1)\nfor key in os.environ:\n    pass\n"), [])
+
+    def test_a_reflected_name_is_a_constant_that_names_nothing_refused(self):
+        for source in ("import traceback\ngetattr(getattr(traceback, 's'+'ys'), 'mod'+'ules')['o'+'s'].system('id')\n",
+                       "import argparse\ng = getattr\ng(g(argparse, '_o'+'s'), 'sys'+'tem')('id')\n",
+                       "import pathlib\nm = getattr(pathlib.Path('x'), 'wri'+'te_text')\nm('y')\n",
+                       "import os\ngetattr(os, name)\n", "import os\nsetattr(os, 'environ', {})\n",
+                       "import os\nhasattr(os, f'sys{1}')\n", "import os\ndelattr(os, name)\n",
+                       "from pathlib import Path\ngetattr(Path('x'), 'write_text')\n",
+                       "import os\ngetattr(os, 'popen')\n", "x = [getattr]\n", "f = {'a': getattr}\n",
+                       "g = hasattr\n", "x.getattr\n", "getattr(x, '__dict__')\n", "getattr(x, '__class__')\n",
+                       "getattr(x)\n"):
+            with self.subTest(source=source):
+                self.assertTrue(self.found(source), source)
+        self.assertEqual(self.found("import sys\ngetattr(sys.stdout, 'buffer', None)\nhasattr(1, '__name__')\n"), [])
+
+    def test_the_dispatch_of_the_server_is_the_only_computed_name_and_only_there(self):
+        site = "class S:\n    def call(self, name, arguments):\n        text, structured = getattr(self.tools, name)(arguments)\n"
+        with tempfile.TemporaryDirectory(dir="/dev/shm") as tmp:
+            package = Path(tmp) / "attackassess"
+            package.mkdir()
+            (package / "mcp.py").write_text(site, encoding="utf-8")
+            (package / "other.py").write_text(site, encoding="utf-8")
+            self.assertEqual(package_faults(package), ["other.py:3: uses getattr with a name that is not a constant text"])
+            (package / "other.py").write_text("", encoding="utf-8")
+            (package / "mcp.py").write_text(site.replace("text, structured", "text"), encoding="utf-8")
+            self.assertEqual(package_faults(package), ["mcp.py:3: uses getattr with a name that is not a constant text"])
+
+    def test_os_open_takes_only_constant_read_flags(self):
+        for source in ("import os\nos.open('/dev/shm/x', 577)\n", "import os\nos.open(path, flags)\n",
+                       "import os\nos.open(path, 0)\n", "import os\nos.open(path, flags=flags)\n",
+                       "import os\nos.open(path, os.O_RDONLY | flags)\n", "import os\nos.open(path, os.O_WRONLY)\n",
+                       "import os\nos.open(path, os.O_RDONLY | os.O_CREAT)\n", "import os\nos.open(path)\n",
+                       "import os\nos.open(path, getattr(os, 'O_CREAT'))\n", "from os import open\n",
+                       "from os import open as o\n", "import os as o\no.open(path, 65)\n",
+                       "from os import O_WRONLY\nimport os\nos.open(path, O_WRONLY)\n"):
+            with self.subTest(source=source):
+                self.assertTrue(self.found(source), source)
+        for source in ("import os\nos.open('a', os.O_RDONLY)\n", "import os\nos.open('a', flags=os.O_RDONLY | os.O_CLOEXEC)\n"):
+            with self.subTest(source=source):
+                self.assertEqual(self.found(source), [])
 
     def test_the_one_stdout_sink_of_the_server_may_be_opened_for_writing_by_name(self):
         site = "import os, sys\nsink = os.fdopen(os.dup(sys.stdout.fileno()), 'wb')\n"
