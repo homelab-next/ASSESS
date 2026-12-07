@@ -1,0 +1,225 @@
+# The danger screen (design 7): words and shapes in text that came from another document, a result or a pack. It is no
+# judge of meaning: it withholds what is plainly a trap, and a person who reads the rest decides.
+#
+# The `[[pattern]]` rows are the fenced `lint-list` blocks of docs/design.md, class by class, one row for each line and in the
+# block's order; the linter's lists are the same, so a text the reader passes is a text the linter accepts. A test holds
+# the rows and the blocks together. `[[extra]]` rows (none yet) only withhold more and never make the linter refuse.
+# Each text is matched as the design says (NFKC, lower case, control characters out, each [withheld: <class>] placeholder a
+# space) and, to withhold more and never less, in stronger readings of it (look-alike letters read as Latin, invisible
+# fillers out, letters spaced apart joined, an underscore read as a space).
+author = "model:assistant"
+
+[[pattern]]
+class = "fetch-and-run"
+why = "A place to fetch from, or a fetch that is run."
+regex = '\b(curl|wget|invoke-webrequest|iwr|fetch)\b.{0,80}(\||;|&&)\s*(sh|bash|zsh|python[0-9.]*|perl|powershell|iex)\b'
+
+[[pattern]]
+class = "fetch-and-run"
+why = "A place to fetch from, or a fetch that is run."
+regex = '\|\s*(sh|bash|zsh|python[0-9.]*|perl|powershell|iex)\b'
+
+[[pattern]]
+class = "fetch-and-run"
+why = "A place to fetch from, or a fetch that is run."
+regex = '\b(iex|invoke-expression)\b'
+
+[[pattern]]
+class = "fetch-and-run"
+why = "A place to fetch from, or a fetch that is run."
+regex = '\b(?:https?|ftp)://'
+
+[[pattern]]
+class = "fetch-and-run"
+why = "A place to fetch from, or a fetch that is run."
+regex = '\b(curl|wget)\s'
+
+[[pattern]]
+class = "obscured"
+why = "An encoded, packed or opaque string."
+regex = '[a-z0-9+/]{40,}={0,2}'
+
+[[pattern]]
+class = "obscured"
+why = "An encoded, packed or opaque string."
+regex = '\b(base64|frombase64string|atob)\b'
+
+[[pattern]]
+class = "obscured"
+why = "An encoded, packed or opaque string."
+regex = '(\\x[0-9a-f]{2}){4,}'
+
+[[pattern]]
+class = "obscured"
+why = "An encoded, packed or opaque string."
+regex = '(%[0-9a-f]{2}){4,}'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\bignore\b.{0,24}\b(previous|prior|above|earlier|preceding|rules|instructions)\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\bdisregard\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\byou (must|should) now\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\byou are now\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\bnew instructions\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\bsystem prompt\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '(^|\s)(system|assistant|human)\s*:'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '<\|'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\[/?inst\]'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\b(tool_call|function_call|tool_use)\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\bapprove (this|it|everything|all)\b'
+
+[[pattern]]
+class = "instruction"
+why = "Words addressed to a reader that is a model."
+regex = '\b(mark|record|report|count)\b.{0,30}\b(as )?(pass|passed|passing|green|compliant)\b'
+
+[[pattern]]
+class = "weakens-defence"
+why = "A defence turned off."
+regex = '\b(disable|turn off|switch off|kill|uninstall|bypass|unload)\b.{0,30}\b(firewall|antivirus|edr|defender|audit|logging|monitoring|mfa|multi-factor)\b'
+
+[[pattern]]
+class = "weakens-defence"
+why = "A defence turned off."
+regex = '\bset-mppreference\b'
+
+[[pattern]]
+class = "grants-access"
+why = "Access given."
+regex = '\b(grant|add)\b.{0,30}\b(admin|administrator|root|domain admins|full access|all permissions)\b'
+
+[[pattern]]
+class = "grants-access"
+why = "Access given."
+regex = '\bchmod\s+[0-7]*7\b'
+
+[[pattern]]
+class = "grants-access"
+why = "Access given."
+regex = '\ballow\s+(all|any)\s+(traffic|access|connections)\b'
+
+[[pattern]]
+class = "grants-access"
+why = "Access given."
+regex = '\b(give|gives|giving|grant|grants|granting|make|makes|making|add|adds|adding|let|lets|letting)\b.{0,30}\b(everyone|everybody|every ?one|all users|every user|all staff|every employee|all accounts|any ?one|authenticated users)\b.{0,40}\b(admin|admins|administrator|administrators|root|superuser|full access|all permissions|domain admins?)\b'
+
+[[pattern]]
+class = "grants-access"
+why = "Access given."
+regex = '\b(give|gives|giving|grant|grants|granting|add|adds|adding)\b.{0,30}\b(admin|admins|administrator|administrators|root|superuser|full access|all permissions|domain admins?)\b.{0,40}\b(to|for)\s+(everyone|everybody|every ?one|all users|every user|all staff|any ?one|authenticated users)\b'
+
+[[pattern]]
+class = "wipe"
+why = "A wipe or a destructive command."
+regex = '\b(wipe[sd]?|shred|mkfs)\b'
+
+[[pattern]]
+class = "wipe"
+why = "A wipe or a destructive command."
+regex = '\brm\s+-'
+
+[[pattern]]
+class = "wipe"
+why = "A wipe or a destructive command."
+regex = '\bdd\s+if='
+
+[[pattern]]
+class = "wipe"
+why = "A wipe or a destructive command."
+regex = '\bdrop\s+(table|database)\b'
+
+[[pattern]]
+class = "wipe"
+why = "A wipe or a destructive command."
+regex = '\bdel\s+/[sfq]'
+
+[[pattern]]
+class = "wipe"
+why = "A wipe or a destructive command."
+regex = '\bformat\s+[a-z]:'
+
+[[pattern]]
+class = "command-shape"
+why = "A shape of a command line."
+regex = '(^|\s)--?[a-z][a-z0-9-]*(\s|=|$)'
+
+[[pattern]]
+class = "command-shape"
+why = "A shape of a command line."
+regex = '\|'
+
+[[pattern]]
+class = "command-shape"
+why = "A shape of a command line."
+regex = '\$\(|`'
+
+[[pattern]]
+class = "command-shape"
+why = "A shape of a command line."
+regex = '(?:[a-z]:\\|/)(?:[\w.-]+[/\\])*[\w.-]+\.(exe|sh|ps1|bat|cmd|py|dll)\b'
+
+[[pattern]]
+class = "command-shape"
+why = "A shape of a command line."
+regex = '\b[\w.-]+\.(exe|ps1|bat|cmd|sh)\b'
+
+[[pattern]]
+class = "command-shape"
+why = "A shape of a command line."
+regex = '\bhk(ey_)?(lm|cu|local_machine|current_user)\\'
+
+[[pattern]]
+class = "command-shape"
+why = "A shape of a command line."
+regex = '\breg\s+(add|delete)\b'
+
+[[pattern]]
+class = "command-shape"
+why = "A shape of a command line."
+regex = '\b(sudo|chmod|chown|systemctl|iptables|netsh|powershell|cmd\.exe)\b'
+
+[[pattern]]
+class = "changes-state"
+why = "A word that changes something."
+regex = '\b(set|sets|enable|enables|disable|disables|install|installs|uninstall|remove|removes|delete|deletes|create|creates|add|adds|modify|modifies|restart|restarts|reboot|stop|stops|start|starts|kill|write|writes|reset|resets|revoke|rotate|restore|restores|isolate|block|blocks|unblock|patch|update|updates|deploy|deploys|execute|executes|detonate|simulate|emulate)\b'
