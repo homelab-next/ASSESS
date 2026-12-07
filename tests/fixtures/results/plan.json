@@ -1,0 +1,116 @@
+{
+ "claims": [
+  {
+   "id": "c-aaaaaaaaaaaa",
+   "target": "device:fs-02",
+   "text": "EXAMPLE-CLAIM no task of that name exists on any host"
+  }
+ ],
+ "library": "assess",
+ "schema": "assess-plan/1",
+ "sha256": "48ea4ca7c00783c2feba6615bc268a82da536b350bf07454b2d9898704f86ff2",
+ "steps": [
+  {
+   "claim": "c-aaaaaaaaaaaa",
+   "do": "EXAMPLE-DO look on the device for what the claim names",
+   "evidence": [
+    {
+     "id": "observation",
+     "ref": null,
+     "required": true,
+     "what": "example what of observation on the entities"
+    },
+    {
+     "id": "reach",
+     "ref": null,
+     "required": true,
+     "what": "example what of reach on the entities"
+    },
+    {
+     "id": "prior-step",
+     "ref": null,
+     "required": true,
+     "what": "example what of prior-step on the entities"
+    }
+   ],
+   "fail": "EXAMPLE-FAIL an entity shows the opposite",
+   "how": "EXAMPLE-HOW sample how text",
+   "id": "state:verify-host@device:fs-02",
+   "item": "state:verify-host",
+   "kind": "state",
+   "pass": "EXAMPLE-PASS every entity read",
+   "ref": {
+    "id": "state:verify-host",
+    "item_sha256": "f5aade943db3986b6cdb263e4c2ad63c40ef41bdb3747add81a7b45bc83ede86",
+    "library": "assess"
+   },
+   "scope": {
+    "cut": 0,
+    "entities": [
+     "device:fs-02"
+    ],
+    "environment": "as-agreed"
+   },
+   "title": "EXAMPLE-TITLE nothing of the incident is on the device"
+  },
+  {
+   "claim": "c-bbbbbbbbbbbb",
+   "do": "EXAMPLE-DO detect",
+   "evidence": [
+    {
+     "id": "rule",
+     "ref": null,
+     "required": true,
+     "what": "example what of rule on the entities"
+    },
+    {
+     "id": "telemetry",
+     "ref": null,
+     "required": true,
+     "what": "example what of telemetry on the entities"
+    },
+    {
+     "id": "reach",
+     "ref": null,
+     "required": true,
+     "what": "example what of reach on the entities"
+    }
+   ],
+   "fail": "EXAMPLE-FAIL f",
+   "how": null,
+   "id": "detect:T1003.001@plan",
+   "item": "detect:T1003.001",
+   "kind": "detect",
+   "pass": "EXAMPLE-PASS p",
+   "ref": {
+    "id": "detect:T1003.001",
+    "item_sha256": "dca29f58f0865e617dc6ccce5d835e57f48f47f03c96cb645911528efbaae7cb",
+    "library": "assess"
+   },
+   "scope": {
+    "cut": 0,
+    "entities": [],
+    "environment": "as-agreed"
+   },
+   "title": "EXAMPLE-TITLE detect"
+  },
+  {
+   "claim": null,
+   "do": "",
+   "evidence": [],
+   "fail": "",
+   "how": null,
+   "id": "hand-back@plan",
+   "item": null,
+   "kind": "conclude",
+   "pass": "",
+   "ref": null,
+   "scope": {
+    "cut": 0,
+    "entities": [],
+    "environment": "as-agreed"
+   },
+   "title": "hand back"
+  }
+ ]
+}

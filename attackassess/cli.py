@@ -14,12 +14,12 @@ import re
 import sys
 import traceback
 
-from . import contract, render, serve, status, text
+from . import contract, render, results, serve, status, text
 from .library import Library, UnknownId, UnknownPlatform, UnknownSection
 from .intake import MAX_BYTES
 from .model import KINDS, SECTIONS, STATUSES, BadInput, Rejected
 
-COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe", "plan", "lint", "handover")
+COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe", "plan", "lint", "handover", "result")
 NOTE_CAP = 3
 
 
@@ -288,6 +288,40 @@ def run_handover(library, args, private):
     return None, code
 
 
+def run_result(args):
+    """result new: the template of a step; result check: the lines of a result file, against a plan where one is given."""
+    plan = None
+    if args.plan is not None:
+        given = read_file(args.plan, "the plan file")
+        try:
+            plan = json.loads(given.decode("utf-8"))
+        except (ValueError, RecursionError):
+            raise BadInput("the plan file is not JSON") from None
+        if not isinstance(plan, dict) or plan.get("schema") != "assess-plan/1":
+            raise BadInput("the plan file is no assess-plan/1")
+    if args.action == "new":
+        body = results.template(plan, args.step)
+        if args.json:
+            return contract.answer("result", {"step": args.step, "template": body}, private=True), 0
+        write(body)
+        return None, 0
+    data, lines = results.load(args.file)
+    if data is None:
+        if args.json:
+            return contract.failure("result", "rejected", "the result file cannot be read", problems=lines, private=True), 1
+        write("\n".join(lines) + "\n")
+        return None, 1
+    if plan is not None:
+        lines = results.problems(data, plan)
+    errors = [str(line) for line in lines if not isinstance(line, results.Note)]
+    notes = [str(line) for line in lines if isinstance(line, results.Note)]
+    code = 1 if errors else 0
+    if args.json:
+        return contract.answer("result", {"record": results.shown(data), "problems": errors}, notes=notes, private=True), code
+    write("\n".join(errors + notes) + "\n" if lines else "clean\n")
+    return None, code
+
+
 RUNNERS = {"plan": run_plan, "lint": run_lint, "handover": run_handover, "get": run_get, "list": run_list, "gaps": run_gaps, "hash": run_hash, "check": run_check}
 
 
@@ -337,7 +371,7 @@ def refusal(args, error):
 def execute(args):
     command = args.command
     # an answer is private where the data folder is not the package's
-    private = args.data is not None
+    private = args.data is not None or command == "result"
     wants = getattr(args, "json", False)
 
     def refuse(code, message, **more):
@@ -352,6 +386,11 @@ def execute(args):
             from . import describe
             emit(describe.document())
             return 0
+        if command == "result":
+            document, code = run_result(args)
+            if document is not None:
+                emit(document)
+            return code
         library = library_of(args)
         if command == "catalogue":
             from . import catalogue
@@ -454,6 +493,21 @@ def parser(kind=argparse.ArgumentParser):
     handed.add_argument("--from", dest="source")
     handed.add_argument("--harden")
     inputs(handed)
+
+    # result command
+    res = add("result", "a result file: make a template or check one")
+    res_sub = res.add_subparsers(dest="action", required=True, parser_class=kind)
+
+    res_new = res_sub.add_parser("new", allow_abbrev=False)
+    res_new.add_argument("plan")
+    res_new.add_argument("step")
+    res_new.add_argument("--json", action="store_true", help="as library-answer/1, for a program")
+
+    res_check = res_sub.add_parser("check", allow_abbrev=False)
+    res_check.add_argument("file")
+    res_check.add_argument("--plan", default=None)
+    res_check.add_argument("--json", action="store_true", help="as library-answer/1, for a program")
+
     return top
 
 

@@ -1,0 +1,25 @@
+schema = "assess-result/1"
+step = "state:verify-host@device:fs-02"
+plan_sha256 = "48ea4ca7c00783c2feba6615bc268a82da536b350bf07454b2d9898704f86ff2"
+item_sha256 = "f5aade943db3986b6cdb263e4c2ad63c40ef41bdb3747add81a7b45bc83ede86"
+result = "pass"
+scope = "whole"
+runner = "person:analyst-a"
+started = "2026-12-07T09:30:00Z"
+ended = "2026-12-07T09:45:00Z"
+note = "read on both hosts"
+
+[[evidence]]
+id = "observation"
+locator = "obs-001"
+sha256 = ""
+
+[[evidence]]
+id = "reach"
+locator = "canary-001"
+sha256 = ""
+
+[[evidence]]
+id = "telemetry"
+locator = "ledger:7"
+sha256 = ""
