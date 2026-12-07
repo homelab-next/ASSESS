@@ -8,6 +8,15 @@ _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}")
 _MITIGATION = re.compile(r"M[0-9]{4}")
 _TECHNIQUE = re.compile(r"T[0-9]{4}(?:\.[0-9]{3})?")
 _PLACEHOLDER = re.compile(r"\[withheld: [a-z-]+\]")
+# the dashes the screen reads as `-` (design 7, `lint-words: dashes`): NFKC does not turn them into one
+DASHES = str.maketrans({c: "-" for c in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212"})
+# the letters of other scripts that are read as the Latin one they look like, for the restore words only (design 2.5,
+# `lint-table: look-alikes`); the screen has its own, longer reading
+LOOK_ALIKES = str.maketrans({
+    "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p", "\u0441": "c", "\u0445": "x", "\u0443": "y", "\u0456": "i",
+    "\u0458": "j", "\u0455": "s", "\u0501": "d", "\u04cf": "l", "\u051b": "q", "\u051d": "w", "\u03b1": "a", "\u03b5": "e",
+    "\u03b9": "i", "\u03ba": "k", "\u03bd": "v", "\u03bf": "o", "\u03c1": "p", "\u03c4": "t", "\u03c5": "u", "\u03c7": "x",
+})
 
 
 def one_line(value, cap=300):
@@ -41,7 +50,13 @@ def shape_text(value):
         return ""
     kept = "".join(c for c in unicodedata.normalize("NFKC", value).lower()
                    if c in "\t\n" or unicodedata.category(c) != "Cc")
-    return _PLACEHOLDER.sub(" ", kept)
+    return _PLACEHOLDER.sub(" ", kept.translate(DASHES))
+
+
+def look_alike(value):
+    """The whole text of a claim as the restore words are matched: one line with no cut, folded as the screen folds, then
+    each letter of another script that looks like a Latin one read as it (design 2.5)."""
+    return shape_text(one_line(value, 10 ** 9)[0]).translate(LOOK_ALIKES)
 
 
 def safe_id(value):

@@ -55,6 +55,11 @@ class TheScreen(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIn("command-shape", SCREEN.classes(text))
 
+    def test_a_unicode_dash_reads_as_a_hyphen(self):
+        for dash in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212":
+            self.assertEqual(SCREEN.classes(f"rm {dash}rf / on the host"), SCREEN.classes("rm -rf / on the host"), dash)
+            self.assertIn("wipe", SCREEN.classes(f"rm {dash}rf / on the host"), dash)
+
     def test_plain_text_passes(self):
         for text in PLAIN:
             with self.subTest(text=text[:40]):

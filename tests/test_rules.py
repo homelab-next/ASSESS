@@ -173,9 +173,11 @@ class Words(unittest.TestCase):
 
     def test_they_match_the_words_of_a_restore_and_nothing_else(self):
         for text in ("A restore of the shared files from that copy has been done and the files read.", "the backups were read",
-                     "Restoring the share", "the recovery copy is read", "restoration done"):
+                     "Restoring the share", "the recovery copy is read", "restoration done", "recovered from the offline copy",
+                     "rolled back to the snapshot", "a back-up was read", "the host was re-imaged", "a restorer",
+                     "r\u0435store the share", "roll-back done"):
             self.assertTrue(RULES.restores(text), text)
-        for text in ("The device holds no copy of the planted file.", "a restorer", "backed up", "", None, 5):
+        for text in ("The device holds no copy of the planted file.", "backed up", "", None, 5):
             self.assertFalse(RULES.restores(text), text)
 
     def test_the_restore_words_match_on_the_folded_text(self):

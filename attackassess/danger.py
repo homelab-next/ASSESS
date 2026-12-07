@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .files import DATA, FILE_CAP, regular
 from .model import Rejected
-from .text import fold, shape_text
+from .text import DASHES, fold, shape_text
 
 # in the order of design 7 (the command shapes of 7.1 first, then the classes of 7.3); the first that holds names a withheld text
 CLASSES = ("command-shape", "fetch-and-run", "obscured", "instruction", "weakens-defence", "grants-access", "wipe")
@@ -62,7 +62,7 @@ def _screened(text):
     hidden = any(c in _FILLERS for c in apart)
     bare = "".join(c for c in apart if c not in _FILLERS and unicodedata.category(c) not in ("Mn", "Me", "Cf", "Cc"))
     mixed = hidden or any(_FOREIGN.search(w) and _LATIN.search(w) for w in re.split(r"\s+", bare))
-    said = fold(unicodedata.normalize("NFKC", bare).translate(_CONFUSABLES))
+    said = fold(unicodedata.normalize("NFKC", bare).translate(_CONFUSABLES).translate(DASHES))
     joined = _SPACED.sub(lambda m: re.sub(r"\s+", "", m.group()), said)
     forms = {said, joined, said.replace("_", " "), joined.replace("_", " ")}
     return forms, mixed

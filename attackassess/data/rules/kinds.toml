@@ -22,17 +22,22 @@ lines = [
 # of them together with the fenced block of docs/design.md that has the same mark.
 # The restore words (`lint-list: restore-words`): a pattern is its head, then its choices joined by the bar, then its tail.
 [[restore]]
-head = '\brestor('
-choices = ["e", "es", "ed", "ing", "ation"]
-tail = ')\b'
+head = '\brestor'
 
 [[restore]]
-head = '\brecovery cop('
-choices = ["y", "ies"]
-tail = ')\b'
+head = '\brecover'
 
 [[restore]]
-head = '\bbackups?\b'
+head = '\bback[- ]?ups?\b'
+
+[[restore]]
+head = '\broll(s|ed|ing)?[- ]?back\b'
+
+[[restore]]
+head = '\bre-?imag'
+
+[[restore]]
+head = '\bsnapshots?\b'
 
 [sentence]
 in-place = "This check shows that it is in place. It does not show that it works: that needs a test, which this plan does not hold."

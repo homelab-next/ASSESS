@@ -13,7 +13,7 @@ import tomllib
 from . import checks
 from .files import regular
 from .model import EVIDENCE, ROLES, SEVERITIES, SOURCES, Rejected
-from .text import fold, one_line
+from .text import look_alike, one_line
 
 # the monitoring period was not in the input at all (as against present and damaged)
 ABSENT = object()
@@ -251,8 +251,9 @@ class Rules:
         return tuple(self._evidence(item_id)) if isinstance(item_id, str) and ITEM.fullmatch(item_id) else ()
 
     def restores(self, text):
-        """Whether the folded text holds a restore word (design 2.5)."""
-        said = fold(text)
+        """Whether the whole text of a claim holds a restore word (design 2.5): the text as given, never one cut or withheld,
+        read through the look-alike letters."""
+        said = look_alike(text)
         return any(p.search(said) for p in self._restore)
 
     def cadence(self, item_id, severity):

@@ -160,7 +160,7 @@ then = ""
 relate = ""
 when = []
 engine_held = true
-why = "A14: The monitoring period is never shorter than the hand-over states; an absent period is 30 days and a damaged one 90. No end is computed from a clock: period.not_before is the latest usable date and the days, or null, and the period ends when its last day is recorded"
+why = "A14: The monitoring period is never shorter than the hand-over states (a stated period over 3650 days is capped at 3650, with a note); an absent period is 30 days and a damaged one 90. No end is computed from a clock: period.not_before is the latest usable date and the days, or null, and the period ends when its last day is recorded"
 risk = "Early closure"
 
 [[rule]]

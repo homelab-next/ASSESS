@@ -101,9 +101,17 @@ class Lists(unittest.TestCase):
 
     def test_the_restore_words_are_a_block_that_compiles(self):
         block = design_block("restore-words")
-        self.assertEqual(len(block), 3)
+        self.assertEqual(len(block), 6)
         for line in block:
             re.compile(line)
+
+    def test_the_look_alikes_and_the_dashes_are_the_designs_tables(self):
+        from attackassess import text
+        letters = {chr(int(line.split()[0], 16)): line.split()[1] for line in design_block("look-alikes")}
+        self.assertEqual({chr(k): v for k, v in text.LOOK_ALIKES.items()}, letters)
+        dashes = {chr(int(line.split()[0], 16)) for line in design_block("dashes")}
+        self.assertEqual({chr(k) for k in text.DASHES}, dashes)
+        self.assertEqual(set(text.DASHES.values()), {"-"})
 
 
 if __name__ == "__main__":
