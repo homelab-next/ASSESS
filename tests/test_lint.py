@@ -978,6 +978,84 @@ class SharedBug(unittest.TestCase):
         self.refused(mutate, 12)
 
 
+class ClaimsCap(unittest.TestCase):
+    """2,010 distinct claims (the five of the fixture and 2,005 more): the register is the first 2,000 and 10 are left out."""
+
+    @classmethod
+    def setUpClass(cls):
+        rows = [{"claim": "Claim number %04d is true." % i, "target": "device:d-%04d" % (i % 7), "after_step": None}
+                for i in range(2000)]
+        rows += [{"claim": "Claim number %04d is true." % i, "target": "device:d-%04d" % (i % 7), "after_step": None}
+                 for i in range(2000, 2005)]
+        cls.clear = P.clear_doc(extra_claims=rows)
+        cls.plan = P.build(cls.clear, None)
+        cls.big = [(c["target"], c["text"]) for c in cls.plan["claims"] if c["source"] == "clear:claims"]
+
+    def lines(self, plan, **kw):
+        return lint.problems(plan, clear_plan=copy.deepcopy(self.clear), plain=plan, **kw)
+
+    def test_the_honest_plan_with_a_cut_is_incomplete_and_says_how_many(self):
+        got = self.lines(self.plan)
+        self.assertEqual(lint.verdict(got), "incomplete", [str(x) for x in got][:5])
+        self.assertEqual([x.lacks for x in got], ["claims: 10 left out"])
+        self.assertEqual(len([c for c in self.plan["claims"] if c["source"] == "clear:claims"]), 2000)
+
+    def test_a_register_that_keeps_fewer_than_the_cap_is_refused(self):
+        plan = copy.deepcopy(self.plan)
+        drop = [c["id"] for c in plan["claims"] if c["source"] == "clear:claims"][1000:1500]
+        for c in list(plan["claims"]):
+            if c["id"] in drop:
+                for sid in list(c["steps"]):
+                    remove_node(plan, sid)
+                    remove_node(plan, "decision:claim:" + sid)
+        plan["claims"] = [c for c in plan["claims"] if c["id"] not in drop]
+        have = [t["status"] for t in plan["steps"] if t["status"]]
+        plan["standing"]["counts"] = {w: have.count(w) for w in sorted(set(have))}
+        for r in plan["incomplete"]:
+            r["lacks"] = "claims: 510 left out"
+        got = [str(x) for x in self.lines(P.seal(plan))]
+        self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+
+    def test_a_register_that_keeps_a_claim_of_the_dropped_ones_is_refused(self):
+        plan = copy.deepcopy(self.plan)
+        last = [c for c in plan["claims"] if c["source"] == "clear:claims"][-1]
+        last["text"] = "Claim number 2004 is true."
+        last["id"] = P.claim_id("clear:claims", last["target"], last["text"], None)
+        for st in plan["steps"]:
+            if st["claim"] and st["claim"] not in [c["id"] for c in plan["claims"]]:
+                pass
+        old = [st for st in plan["steps"] if last["steps"] and st["id"] in last["steps"]]
+        for st in old:
+            st["claim"] = last["id"]
+        got = [str(x) for x in self.lines(P.seal(plan))]
+        self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+
+    def test_a_count_that_is_not_the_number_dropped_is_refused(self):
+        for said in ("claims: 9 left out", "claims: 11 left out", "claims: 10 dropped"):
+            plan = copy.deepcopy(self.plan)
+            plan["incomplete"][0]["lacks"] = said
+            got = self.lines(P.seal(plan))
+            self.assertEqual(lint.verdict(got), "refused", said)
+
+    def test_a_cut_row_with_no_cut_in_the_input_is_refused(self):
+        plan, clear, harden, kw = fresh()
+        plan["incomplete"].append({"target": "cap:claims", "decision": "decision:unhandled:cap:claims",
+                                   "lacks": "claims: 5 left out", "also": []})
+        got = [str(x) for x in lint.problems(P.seal(plan), clear_plan=clear, harden_plan=harden, plain=plan, **kw)]
+        self.assertTrue(any(x.startswith("I28 ") for x in got), got[:5])
+
+    def test_a_register_with_one_more_than_the_cap_is_refused(self):
+        plan = copy.deepcopy(self.plan)
+        rows = [r for r in self.clear["handover"]["assess"]["claims"]]
+        extra = {"id": "c-%012x" % 5, "source": "clear:claims", "library": "clear", "target": "device:d-0004",
+                 "text": "Claim number 2004 is true.", "after_step": None, "kind": None, "steps": [], "not_assessed": None}
+        extra["id"] = P.claim_id("clear:claims", extra["target"], extra["text"], None)
+        plan["claims"].append(extra)
+        plan["incomplete"][0]["lacks"] = "claims: 9 left out"
+        got = [str(x) for x in self.lines(P.seal(plan))]
+        self.assertTrue(any(x.startswith("I06 ") for x in got), got[:5])
+
+
 class Mutations(unittest.TestCase):
     maxDiff = None
 

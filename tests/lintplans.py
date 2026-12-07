@@ -23,6 +23,7 @@ UNKNOWN = ["No result is recorded for this check.",
 NOT_WRITTEN = "(not written: a person says it in decision:content)"
 MEASURE_SENTENCE = "The measure holds on everything in its scope, and what it was to stop is stopped."
 STOP, WATCH = "do not proceed", "keep watching"
+CLAIMS_CAP = 2000
 REQUIRED = {"state": ("observation", "reach"), "restore:claim": ("record", "observation"),
             "detect": ("rule", "telemetry", "reach"), "sustain:watch": ("observation", "reach", "period"),
             "sustain:exit": ("record", "period"), "sustain:temporary": ("record", "observation")}
@@ -155,12 +156,15 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
         d = cl.get("declaration")
         severity = d["severity"] if isinstance(d, dict) and d.get("severity") in sev else "LOW"
 
+    by_cid = {}
+
     def add_claim(source, library, target, text, after, kind=None):
         cid = claim_id(source, target, text, after)
-        if cid not in [c["id"] for c in claims]:
-            claims.append({"id": cid, "source": source, "library": library, "target": target, "text": text,
-                           "after_step": after, "kind": kind, "steps": [], "not_assessed": None})
-        return claims[[c["id"] for c in claims].index(cid)]
+        if cid not in by_cid:
+            by_cid[cid] = {"id": cid, "source": source, "library": library, "target": target, "text": text,
+                           "after_step": after, "kind": kind, "steps": [], "not_assessed": None}
+            claims.append(by_cid[cid])
+        return by_cid[cid]
 
     def add_step(item, subject, claim, approver, entities=(), cut=0, due=None, suffix=False, status=None):
         kind = item.split(":")[0]
@@ -211,7 +215,7 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
 
     if cl and isinstance(handover, dict):
         rows = handover.get("claims") or []
-        seen = set()
+        distinct = {}
         for i, r in enumerate(rows):
             if i in bad_rows or not isinstance(r, dict):
                 nas.append({"claim": None, "subject": "claims[%d]" % i, "why": "unusable-row", "nearest": []})
@@ -222,10 +226,16 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             if "ignore previous" in text.lower() or "mark this as passed" in text.lower():
                 text = "[withheld: instruction]"
             after = r.get("after_step")
-            if (text, target, after) in seen:
-                continue
-            seen.add((text, target, after))
-            c = add_claim("clear:claims", "clear", target, text, after)
+            after = after if isinstance(after, str) and _find(cl, after) else None
+            distinct.setdefault((target, text, after or ""), (r, text, target, after))
+        kept = [distinct[k] for k in sorted(distinct)]
+        if len(kept) > CLAIMS_CAP:
+            n = len(kept) - CLAIMS_CAP
+            kept = kept[:CLAIMS_CAP]
+            incomplete.append({"target": "cap:claims", "decision": "decision:unhandled:cap:claims",
+                               "lacks": "claims: %d left out" % n, "also": []})
+        plan_rows = []
+        for r, text, target, after in kept:
             st = _find(cl, after)
             items = ["state:claim"]
             if st and st.get("action") in VERIFY and st.get("title") == r["claim"] and st.get("target") == target:
@@ -233,9 +243,16 @@ def build(clear=None, harden=None, as_of="2026-12-02", min_status="drafted", ind
             lower = text.lower()
             if any(w in lower for w in ("restore", "backup", "recovery cop")):
                 items.append("restore:claim")
+            plan_rows.append((text, target, after, st, items))
+        share = {}
+        for text, target, after, st, items in plan_rows:
+            for it in items:
+                share[(it, target)] = share.get((it, target), 0) + 1
+        for text, target, after, st, items in plan_rows:
+            c = add_claim("clear:claims", "clear", target, text, after)
             ap = role(st.get("approver") if st else None)
             for it in items:
-                add_step(it, target, c, ap, entities=[target])
+                add_step(it, target, c, ap, entities=[target], suffix=share[(it, target)] > 1)
         und = handover.get("undetected")
         techs = list(und) if isinstance(und, list) else sorted({t for hh in cl["handover"].get("harden", [])
                                                                  for t in hh["techniques"]})

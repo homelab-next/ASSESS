@@ -197,6 +197,11 @@ CLAIM_ID = r"c-[0-9a-f]{12}"
 WAVE_LINES = 8
 
 
+def hk(v):
+    """A value that can be a dict key or set member: text and None as they are, anything else as one marker."""
+    return v if v is None or isinstance(v, str) else "\x00"
+
+
 def _d(x):
     return x if isinstance(x, dict) else {}
 
@@ -461,7 +466,7 @@ class Doc:
         if self.given:
             for st in _l(doc.get("steps")):
                 if isinstance(st, dict) and isinstance(st.get("id"), str):
-                    self.steps.setdefault(one_line(st["id"])[0], st)
+                    self.steps.setdefault(st["id"], st)
 
     def names_step(self, after):
         return isinstance(after, str) and after in self.steps
@@ -526,16 +531,19 @@ class Inputs:
                     continue
                 target = safe_id(row["target"]) if isinstance(row.get("target"), str) else "incident"
                 after = None
-                if isinstance(row.get("after_step"), str):
-                    a, _ = one_line(row["after_step"])
-                    after = a if re.fullmatch(IDFORM, a) else None
+                a = row.get("after_step")
+                if isinstance(a, str) and re.fullmatch(IDFORM, a) and c.names_step(a):
+                    after = a
                 key = (target, r[0], after)
                 if key in seen:
+                    for e in distinct:
+                        if e["key"] == key:
+                            e["cut"] = e["cut"] or r[1]
                     continue
                 seen.add(key)
                 distinct.append({"target": target, "text": r[0], "cut": r[1], "withheld": r[2], "after": after,
                                  "kind": row.get("kind"), "key": key})
-        distinct.sort(key=lambda e: e["key"][1:2] + e["key"][0:1] + (e["key"][2] or "",))
+        distinct.sort(key=lambda e: (e["target"], e["text"], e["after"] or ""))
         over = len(distinct) - CLAIMS_CAP
         if over > 0:
             self.cuts.append(("claims", over))
@@ -1126,23 +1134,28 @@ def check_06(x, out):
     pairs_by_source = {}
     for c in x.claims:
         pairs_by_source.setdefault(c.get("source"), []).append(c)
-    # clear:claims, item for item
-    plan_rows = list(pairs_by_source.get("clear:claims", []))
-    cap_cut = any(w == "claims" for w, _ in inp.cuts)
+    # clear:claims, item for item; under a cap the register is the first CLAIMS_CAP and nothing else
+    wanted = {}
     for e in inp.claims:
-        found = None
-        for c in plan_rows:
-            if c.get("target") == e["target"] and (c.get("text") == e["text"] or re.fullmatch(PLACEHOLDER, str(c.get("text")))) \
-                    and c.get("after_step") in (e["after"], None if not e["names_step"] else e["after"]):
-                found = c
-                break
-        if found is None:
-            if not cap_cut:
-                out.add(6, "a claim of the input is not in the register (target %s)" % sh(e["target"]))
+        wanted.setdefault((e["target"], e["after"]), []).append(e["text"])
+    stray = []
+    for c in pairs_by_source.get("clear:claims", []):
+        key = (hk(c.get("target")), hk(c.get("after_step")))
+        texts = wanted.get(key)
+        if texts and hk(c.get("text")) in texts:
+            texts.remove(c["text"])
         else:
-            plan_rows.remove(found)
-    for c in plan_rows:
-        out.add(6, "the register holds a clear:claims claim that the input does not give (target %s)" % sh(c.get("target")))
+            stray.append(c)
+    for c in stray:
+        key = (hk(c.get("target")), hk(c.get("after_step")))
+        texts = wanted.get(key)
+        if texts and re.fullmatch(PLACEHOLDER, str(c.get("text"))):
+            texts.pop()
+        else:
+            out.add(6, "the register holds a clear:claims claim that the input does not give (target %s)" % sh(c.get("target")))
+    for (tgt, _), texts in wanted.items():
+        for _ in texts:
+            out.add(6, "a claim of the input is not in the register (target %s)" % sh(tgt))
     # the other sources
     def have(source, pred):
         return [c for c in pairs_by_source.get(source, []) if pred(c)]
@@ -1188,7 +1201,7 @@ def _expected_for(x, claim):
         e = None
         for cand in inp.claims:
             if cand["target"] == tgt and (cand["text"] == claim.get("text") or re.fullmatch(PLACEHOLDER, str(claim.get("text")))) \
-                    and claim.get("after_step") in (cand["after"], None):
+                    and claim.get("after_step") == cand["after"]:
                 e = cand
                 break
         if e is None:
@@ -2025,13 +2038,17 @@ def check_28(x, out):
         if p_close and dec not in x.anc("decision:close"):
             out.add(28, "an incomplete row's decision is not before decision:close")
     for what, n in _cut_lines(x):
-        if not any(isinstance(r.get("lacks"), str) and r["lacks"].endswith(": %d left out" % n) and what in r["lacks"]
-                   for r in inc):
+        if not any(r.get("lacks") == "%s: %d left out" % (what, n) for r in inc):
             out.missing(28, "a cut of the input is not listed", "cap:" + what, "%s: %d left out" % (what, n),
                         "decision:unhandled:cap:" + what, False)
         else:
             out.missing(28, "a cut of the input", "cap:" + what, "%s: %d left out" % (what, n),
                         "decision:unhandled:cap:" + what, True)
+    named = {"%s: %d left out" % cut for cut in _cut_lines(x)}
+    for r in inc:
+        lacks = r.get("lacks")
+        if isinstance(lacks, str) and re.fullmatch(r".*: [0-9]+ left out", lacks) and lacks not in named:
+            out.add(28, "an incomplete row names a cut the input does not give")
     # the other Missing: unreadable rows and IDs the skeleton does not have; the rows of 5.5 are exactly the input's
     targets = {r.get("target"): r for r in inc}
     na = [r for r in _l(x.p.get("not_assessed")) if isinstance(r, dict)]
