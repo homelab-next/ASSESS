@@ -1,0 +1,19 @@
+# What a check of each kind is before anything is written for it, and what leaves an answer open (design 2.4, 4.3).
+# The sentences are fixed: a skeleton states the claim of its kind and shows the ATT&CK name beside it as data. A test holds
+# `unknown.lines` together with the fenced block `lint-list: unknown-conditions` of docs/design.md.
+author = "model:assistant"
+
+[claim]
+state = "The measure is in force on everything in its scope, and what it was to stop is stopped."
+detect = "A detection for the technique is deployed, and the telemetry it needs arrives from the scope."
+
+[unknown]
+lines = [
+  "No result is recorded for this check.",
+  "The result names another plan or another version of the check.",
+  "The look covered only a part of the scope.",
+  "An expected evidence has no locator.",
+  "The look was not shown to be able to see what it looked for.",
+  "The step this check re-tests is not recorded done.",
+  "The run was invalid: an input differed, a record did not arrive, or the look itself failed.",
+]

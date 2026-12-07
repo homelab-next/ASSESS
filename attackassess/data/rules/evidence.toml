@@ -1,0 +1,37 @@
+# The evidence words (design 2.6) and what each item of this slice requires of them. A written item may require more,
+# never less; `prior-step` is required exactly where the step has a `not_before`. A test holds the words and the rows
+# together with the fenced blocks `lint-words: evidence` and `lint-table: evidence-required` of docs/design.md.
+author = "model:assistant"
+
+[words]
+observation = "a dated reading of the state, on each entity of the scope"
+reach = "proof that the look could have seen it: something known to be there, found by the same look in the same place"
+prior-step = "the line of the other plan's ledger that records the step in not_before done"
+record = "an entry in a system of record that says who did or decided what, and when"
+rule = "the identity of a deployed detection for the technique"
+telemetry = "records of the evidence the hunt plan requires, arriving from the scope"
+period = "the start and the end of what was watched, in UTC"
+
+[[required]]
+items = ["state:claim", "state:verify-*", "state:M*"]
+words = ["observation", "reach"]
+
+[[required]]
+items = ["restore:claim"]
+words = ["record", "observation"]
+
+[[required]]
+items = ["detect:T*"]
+words = ["rule", "telemetry", "reach"]
+
+[[required]]
+items = ["sustain:watch"]
+words = ["observation", "reach", "period"]
+
+[[required]]
+items = ["sustain:exit"]
+words = ["record", "period"]
+
+[[required]]
+items = ["sustain:temporary"]
+words = ["record", "observation"]

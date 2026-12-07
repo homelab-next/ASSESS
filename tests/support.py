@@ -105,5 +105,32 @@ def design_block(mark):
     raise KeyError(f"no block marked {mark!r} in docs/design.md")
 
 
+def make_data(items=None, records=None, rules=None, fixture=True):
+    """A data folder for a test: the package's own rules, the skeleton index of the small STIX fixture (the whole shipped
+    index where fixture is false), then invented files.
+
+    items: {"state:M1001": toml text}; records: {"state:M1001": text, "rules": text}; rules: {"kinds": text}.
+    """
+    import json
+    from attackassess import build
+    from attackassess.files import DATA
+    data = tmp() / "data"
+    shutil.copytree(DATA / "rules", data / "rules")
+    if fixture:
+        bundle = json.loads((REPO / "tests" / "fixtures" / "stix-small.json").read_text(encoding="utf-8"))
+        found = build.index(bundle)
+        build.write(found, build.meta(bundle, b"fixture", found), data / "attack")
+    else:
+        shutil.copytree(DATA / "attack", data / "attack")
+    for folder, group in (("items", items or {}), ("records", records or {})):
+        for name, text in group.items():
+            path = data / folder / (name.replace(":", ".", 1) + ".toml")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+    for name, text in (rules or {}).items():
+        (data / "rules" / f"{name}.toml").write_text(text, encoding="utf-8")
+    return data
+
+
 class Case(unittest.TestCase):
     pass
