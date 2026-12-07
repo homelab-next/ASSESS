@@ -5,6 +5,7 @@ import re
 import unicodedata
 
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}")
+_FORM = re.compile(r"x-[0-9a-f]{16}")
 _MITIGATION = re.compile(r"M[0-9]{4}")
 _TECHNIQUE = re.compile(r"T[0-9]{4}(?:\.[0-9]{3})?")
 _PLACEHOLDER = re.compile(r"\[withheld: [a-z-]+\]")
@@ -22,19 +23,25 @@ LOOK_ALIKES = str.maketrans({
 def one_line(value, cap=300):
     """(one printable line, whether it was cut). A value that is not a text gives ("", False).
 
-    NFKC; every white-space character, a new line included, becomes one space; control and format characters (a
-    zero-width space, a right-to-left mark) and lone surrogates are removed; the line is cut at cap, exactly there: a space
-    the cut leaves at its end is kept (the linter, written apart from the design alone, reads the cut so).
+    The reading order of design 1.3: NFKC; the format characters (category Cf) removed first; white space folded to one
+    space; the other control characters and lone surrogates removed (a space they stood between is then two); stripped; cut
+    at cap, exactly there: a space the cut leaves at its end is kept (the linter, written apart from the design alone,
+    reads the cut so).
     """
     if not isinstance(value, str):
         return "", False
-    value = unicodedata.normalize("NFKC", value)
-    kept = "".join(" " if c.isspace() else c for c in value
-                   if c.isspace() or unicodedata.category(c) not in ("Cc", "Cf", "Cs"))
-    line = " ".join(kept.split())
+    line = one_line_whole(value, keep_surrogates=False)
     if len(line) <= cap:
         return line, False
     return line[:cap], True
+
+
+def one_line_whole(value, keep_surrogates):
+    """The one line of a text with no cut; a lone surrogate is kept where `keep_surrogates` (it hashes by its code point)."""
+    value = unicodedata.normalize("NFKC", value)
+    value = " ".join("".join(c for c in value if unicodedata.category(c) != "Cf").split())
+    drop = ("Cc",) if keep_surrogates else ("Cc", "Cs")
+    return "".join(c for c in value if unicodedata.category(c) not in drop).strip()
 
 
 def hides_format(value):
@@ -70,7 +77,7 @@ def safe_id(value):
     hex digits of the SHA-256 of its text, so the same text is always the same and two texts that differ in a hidden
     character are two."""
     text = value if isinstance(value, str) else repr(value)
-    if _ID.fullmatch(text):
+    if _ID.fullmatch(text) and not _FORM.fullmatch(text):
         return text
     return "x-" + hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()[:16]
 

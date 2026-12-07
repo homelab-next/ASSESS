@@ -67,7 +67,7 @@ def register(handover, rules):
             text, after = row["text"], row["after_step"]
             action = None
             step = clear.steps.get(after) if after is not None else None
-            if step is not None and row["shown"] and step.get("title") == text and step.get("target") == row["target"] \
+            if step is not None and row["shown"] and step.get("title") == text and (step.get("target") or "incident") == row["target"] \
                     and step.get("action") in _VERIFY:
                 action = step["action"]
             restore = row["kind"] == "restore" or row["restore"]

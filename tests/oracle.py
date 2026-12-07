@@ -86,10 +86,12 @@ def _surrogate(text):
 def one_line(text):
     """(the one line, whether a format character was taken out of the raw text)."""
     fmt = any(unicodedata.category(c) == "Cf" for c in text)
+    # design 1.3, in this order: NFKC; format characters out; white space folded; other control characters out; stripped
     text = unicodedata.normalize("NFKC", text)
-    text = "".join(" " if c.isspace() else c for c in text)
-    text = "".join(c for c in text if unicodedata.category(c) not in ("Cc", "Cf"))
-    return " ".join(text.split()), fmt
+    text = "".join(c for c in text if unicodedata.category(c) != "Cf")
+    text = " ".join(text.split())
+    text = "".join(c for c in text if unicodedata.category(c) != "Cc")
+    return text.strip(), fmt
 
 
 def folded(text):
@@ -186,8 +188,8 @@ class Names:
 
 
 def _collides(line, lines):
-    """True where some other text's `x-` form is this very text (two texts, one form)."""
-    return line.startswith("x-") and any(("x-" + _hash(o)[:16]) == line for o in lines if o != line)
+    """True where the line is itself of the shape of an `x-` form (design 1.3: it takes the `x-` form of its own line)."""
+    return re.fullmatch(r"x-[0-9a-f]{16}", line) is not None
 
 
 class Reading:
@@ -338,6 +340,9 @@ class Reading:
             if raw is None:
                 continue
             line, fmt = one_line(raw)
+            if line == "":
+                self.nontext += 1               # a blank sentence is dropped with a count (design 1.3)
+                continue
             exits.setdefault(_hash(line), (line, fmt))
         for key, (line, fmt) in exits.items():
             self.exits.append(dict(source="clear:exit", target="plan", line=line, after=None, key=key,
@@ -494,6 +499,16 @@ class Reading:
         dates = [d for d in dates if d]
         return max(dates) if dates else None
 
+    def period_end(self):
+        """The date the period ends, or None with no usable date or where it would pass the year 2999 (design 1.3)."""
+        day = self.usable_date()
+        end = day + datetime.timedelta(days=self.days) if day else None
+        return end if end is not None and end.year <= 2999 else None
+
+    def out_of_range(self):
+        day = self.usable_date()
+        return day is not None and self.period_end() is None
+
     def expect_incomplete(self):
         """True or False; None where the only candidate is a right-form ID the skeleton lacks in a list of mitigations
         not planned (1.4 and 5.5 differ on whether that is a row of not_assessed that holds the plan back)."""
@@ -519,6 +534,8 @@ class Reading:
                 out.add("severity")
             if not self.undetected_stated:
                 out.add("undetected-not-stated")
+            if self.out_of_range():
+                out.add("date-out-of-range")
         if self.nontext:
             out.add("non-text-dropped")
         return out
@@ -1071,8 +1088,8 @@ def _period(plan, rd, steps, decs, g, bad):
         bad("A14", "a period over 3650 days is not said to be capped")
     if period.get("ends_when") != SENT_ENDS_WHEN:
         bad("A14", "the period's ends_when is not the fixed sentence")
-    day = rd.usable_date()
-    want = (day + datetime.timedelta(days=rd.days)).isoformat() if day else None
+    end = rd.period_end()
+    want = end.isoformat() if end else None
     if period.get("not_before") != want:
         bad("A14", "the period's not_before is not the latest usable date plus the days")
     both = sorted(set(rd.watched) | set(rd.also_watch))
@@ -1209,7 +1226,7 @@ def _incomplete(plan, rd, steps, decs, g, bad):
 def _defaults(plan, rd, bad):
     got = [r.get("what") for r in _list(plan.get("defaults")) if isinstance(r, dict)]
     eight = {"no-input", "hash-not-verified", "pair-not-verified", "no-date", "monitor-days", "severity",
-             "undetected-not-stated", "non-text-dropped"}
+             "undetected-not-stated", "non-text-dropped", "date-out-of-range"}
     want = rd.default_whats()
     for w in sorted(want - set(got)):
         bad("A02", "the default %s is not listed where the input gives rise to it" % w)

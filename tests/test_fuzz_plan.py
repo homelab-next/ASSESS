@@ -31,11 +31,6 @@ INDEX = json.loads((REPO / "attackassess" / "data" / "attack" / "index.json").re
 # test_known_findings runs each one and fails once it no longer shows a problem, so the entry is then removed.
 # ASSESS_FUZZ_RAW=1 runs every seed, known or not.
 KNOWN = {}
-KNOWN.update({seed: "F1" for seed in (12, 22, 27, 37, 54, 65, 66, 72, 73, 77, 87, 120, 129)})
-KNOWN.update({seed: "F2" for seed in (0, 4, 5, 8, 11, 19, 28, 45, 47, 50, 70, 79, 89, 92, 99, 107, 131, 133, 147)})
-KNOWN.update({55: "F3"})
-KNOWN.update({seed: "F4" for seed in (29, 43, 51, 52, 57, 101, 130)})
-KNOWN.update({64: "F5", 71: "F6"})
 if os.environ.get("ASSESS_FUZZ_RAW"):
     KNOWN = {}
 
@@ -235,52 +230,41 @@ class Findings(unittest.TestCase):
     WHERE_PAIR = ["a|b.sh", "x-bf2ff3ef0fefbeed"]            # two texts, one form: the second is the first's `x-` form
     BIDI = "bidi \u202e text \u202c here"
 
-    @unittest.expectedFailure
     def test_F1_a_period_ending_after_the_year_2999_is_served(self):
         self.assertEqual(fixture_problems(lambda c, h: None, as_of="2999-12-31"), [])
 
-    @unittest.expectedFailure
     def test_F2_two_watched_names_of_one_form_are_served(self):
         self.assertEqual(fixture_problems(
             lambda c, h: c["handover"]["assess"]["monitor"]["watched"].extend(self.WHERE_PAIR), harden=False), [])
 
-    @unittest.expectedFailure
     def test_F2_two_scope_names_of_one_form_are_served(self):
         self.assertEqual(fixture_problems(lambda c, h: h["measures"][0]["where"].extend(self.WHERE_PAIR)), [])
 
-    @unittest.expectedFailure
     def test_F3_a_lone_surrogate_in_a_version_is_served(self):
         self.assertEqual(fixture_problems(lambda c, h: c.__setitem__("version", "a\ud800b"), harden=False), [])
 
-    @unittest.expectedFailure
     def test_F4_a_format_character_in_a_name_does_not_show_as_the_plain_name(self):
         self.assertEqual(fixture_problems(
             lambda c, h: c["handover"]["assess"]["claims"][0].__setitem__("target", "device:fs-0\u200b2"), harden=False), [])
 
-    @unittest.expectedFailure
     def test_F4_a_format_character_in_an_unknown_id_does_not_show_as_a_valid_one(self):
         self.assertEqual(fixture_problems(
             lambda c, h: c["handover"]["assess"]["undetected"].append("T1003\u200b.001"), harden=False), [])
 
-    @unittest.expectedFailure
     def test_F5_an_unknown_technique_of_the_handover_is_listed_when_undetected_is_stated(self):
         self.assertEqual(fixture_problems(
             lambda c, h: c["handover"]["harden"][0]["techniques"].append("T9999"), harden=False), [])
 
-    @unittest.expectedFailure
     def test_F6_a_blank_exit_sentence_is_not_dropped_without_a_trace(self):
         self.assertEqual(fixture_problems(
             lambda c, h: c["handover"]["assess"]["monitor"]["exit"].append("   "), harden=False), [])
 
-    @unittest.expectedFailure
     def test_F8_one_reading_of_a_text_with_format_characters_between_spaces_as_an_id(self):
         self.assertEqual(fixture_problems(lambda c, h: h["measures"][0]["techniques"].append(self.BIDI)), [])
 
-    @unittest.expectedFailure
     def test_F8_one_reading_of_a_text_with_format_characters_between_spaces_as_an_action(self):
         self.assertEqual(fixture_problems(lambda c, h: h["normalize"][0].__setitem__("action", self.BIDI)), [])
 
-    @unittest.expectedFailure
     def test_F9_a_step_id_with_a_format_character_names_no_step(self):
         def change(c, h):
             for step in h["steps"]:

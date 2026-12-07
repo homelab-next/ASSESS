@@ -11,7 +11,6 @@ import difflib
 import hashlib
 import json
 import re
-import unicodedata
 
 from . import contract, text
 from .model import (CLAIMS_CAP, ENTITY_CAP, ITEM_CAP, KINDS, NORMALIZE_CAP, ROLES, SEVERITIES, STATUSES,
@@ -29,6 +28,7 @@ ATTACK_VERSION = re.compile(r"[0-9]{1,3}(?:\.[0-9]{1,3}){0,2}")
 SHA = re.compile(r"[0-9a-f]{64}")
 DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
 SURROGATE = re.compile("[\ud800-\udfff]")
+FORM = re.compile(r"x-[0-9a-f]{16}")
 # the keys that are read, and no others (design 1.1, 1.2)
 CLEAR_TOP = ("schema", "library", "version", "sha256", "record_id", "record_sha256", "record_confirmed", "attack_version",
              "as_of", "incomplete", "return_to_hunt", "declaration", "standing", "hardening", "handover", "steps")
@@ -162,10 +162,9 @@ def _whole(value):
 
 
 def _keep_line(value):
-    """The one line of a text as `text.one_line` makes it, a lone surrogate kept (it hashes by its code point)."""
-    kept = "".join(" " if c.isspace() else c for c in unicodedata.normalize("NFKC", value)
-                   if c.isspace() or unicodedata.category(c) not in ("Cc", "Cf"))
-    return " ".join(kept.split())
+    """The one line of a text as `text.one_line` makes it, with no cut and a lone surrogate kept (it hashes by its code
+    point)."""
+    return text.one_line_whole(value, keep_surrogates=True)
 
 
 def _digest(value):
@@ -289,10 +288,18 @@ class _Reader:
             self.note(f"{where}: withheld ({found})")
         return shown, found, cut, _digest(whole)
 
+    def shown(self, value):
+        """A text of a document that the plan names as it is (`version`, `record_id`): its one line cut at the cap, or None
+        where it is empty or no text; a text with a lone surrogate has no UTF-8 form and is `x-` and the hash of its one
+        line (design 1.3, I29)."""
+        if isinstance(value, str) and SURROGATE.search(value):
+            return _x(_keep_line(value))
+        return text.one_line(value, LINE_CAP)[0] or None
+
     def key(self, value):
         """The text as it is held: a text with a lone surrogate as it is (it takes the `x-` form), else as one line cut at
         the cap. Two texts that are one line are one."""
-        return value if SURROGATE.search(value) else text.one_line(value, LINE_CAP)[0]
+        return _keep_line(value) if SURROGATE.search(value) else text.one_line(value, LINE_CAP)[0]
 
     def form(self, value):
         """An ID or a target as it is held (design 1.3): the text as one line, itself where that is of the ID form, else its
@@ -302,12 +309,13 @@ class _Reader:
             return _x("\x00" + repr(value))
         found = self.forms.get(value)
         if found is None:
-            found = self.forms[value] = self.made(self.key(value))
+            found = self.forms[value] = self.made(self.key(value), text.hides_format(value))
         return found
 
-    def made(self, line):
-        """The form of one line: itself where it is of the ID form and the screen would not withhold it, else its `x-` form."""
-        if ID.fullmatch(line) and not self.screen.classes(line):
+    def made(self, line, hidden=False):
+        """The form of one line: itself where it is of the ID form, the screen would not withhold it, no format character
+        was removed from it (`hidden`) and it is not itself of the shape of an `x-` form; else its `x-` form."""
+        if not hidden and not FORM.fullmatch(line) and ID.fullmatch(line) and not self.screen.classes(line):
             return line
         return _x(line)
 
@@ -315,12 +323,11 @@ class _Reader:
         """{text: form} for texts. Texts that are one line are one; two different lines that give one form both take the
         `x-` form of their own text."""
         keys = {v: self.key(v) for v in set(values)}
-        lines = set(keys.values())
-        made = {k: self.made(k) for k in lines}
-        count = {}
-        for f in made.values():
-            count[f] = count.get(f, 0) + 1
-        return {v: (made[k] if count[made[k]] == 1 else _x(k)) for v, k in keys.items()}
+        made = {v: self.made(k, text.hides_format(v)) for v, k in keys.items()}
+        lines = {}
+        for v, f in made.items():
+            lines.setdefault(f, set()).add(keys[v])
+        return {v: (made[v] if len(lines[made[v]]) == 1 else _x(keys[v])) for v in keys}
 
     def texts(self, value, where, count=True):
         """The members of a list that are text, as a list; the others are dropped before anything is counted, and counted. A
@@ -378,7 +385,7 @@ class _Reader:
         if not verified:
             self.default("hash-not-verified", "planned, with the question of the input saying so",
                          f"the hash of the {self.side} plan is absent or is not its own", "a document that carries its own hash")
-        version = text.one_line(document.get("version"), LINE_CAP)[0] or None
+        version = self.shown(document.get("version"))
         incomplete = document.get("incomplete")
         count = _whole(incomplete) and incomplete >= 0
         if incomplete is not None and not isinstance(incomplete, list) and not count:
@@ -542,7 +549,7 @@ def _clear(reader, document):
         reader.unreadable_rows()
     return dict(
         sha256=top["sha256"], hash_ok=top["hash_ok"], version=top["version"],
-        record_id=text.one_line(record_id, LINE_CAP)[0] or None,
+        record_id=reader.shown(record_id),
         record_sha256=sha if isinstance(sha, str) and SHA.fullmatch(sha) else None,
         record_confirmed=document.get("record_confirmed") is True, as_of=top["as_of"], severity=severity,
         return_to_hunt=hunt is True, incomplete=top["incomplete"],
@@ -634,13 +641,22 @@ def _undetected(reader, assess, handover):
             if isinstance(row, dict) and isinstance(row.get("techniques"), list):
                 names.extend(row["techniques"])
     good, others = reader.ids(names, text.technique, "undetected")
+    named = []
+    if stated:
+        # what the hand-over names is not planned (the list says which are undetected), but an ID that is of a wrong form or
+        # that the skeleton does not have is a row all the same, and a non-text entry is counted (design 1.3)
+        harden = handover.get("harden")
+        for row in harden if isinstance(harden, list) else ():
+            if isinstance(row, dict) and isinstance(row.get("techniques"), list):
+                named.extend(row["techniques"])
+        named = reader.ids(named, text.technique, "undetected")[1]
     # the first TECHNIQUE_CAP of every form kept, in plain string order
     every = sorted(set(good) | set(others))
     if len(every) > TECHNIQUE_CAP:
         reader.cut("techniques", len(every) - TECHNIQUE_CAP)
         kept = set(every[:TECHNIQUE_CAP])
         good, others = [g for g in good if g in kept], [o for o in others if o in kept]
-    return good, others, stated
+    return good, sorted(set(others) | set(named)), stated
 
 
 def _monitor_block(reader, assess):
@@ -654,6 +670,8 @@ def _monitor_block(reader, assess):
         shown, found, cut, key = reader.line(v, "monitor.exit[]")
         if shown is not None:
             exits[(shown, key)] = cut
+        else:
+            reader.dropped += 1                     # a blank sentence is no check and no row, but is counted (design 1.3)
     ordered = sorted(exits)
     reader.cut("exit", len(ordered) - ITEM_CAP)
     ordered = ordered[:ITEM_CAP]
@@ -785,7 +803,8 @@ def _measures(reader, document, assess, steps):
     out = []
     for number in sorted(merged):
         after = f"verify-rollout@{number}"
-        step = steps.get(after)
+        # exactly the written ID of a step: a format character or a space at an end makes another ID (design 1.3)
+        step = steps.get(reader.written[after]) if after in reader.written else None
         defaulted = []
         if step is None:
             after, approver = None, "incident-lead"
