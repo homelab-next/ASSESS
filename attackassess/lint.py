@@ -155,31 +155,21 @@ SCREEN = (("command-shape", COMMAND_SHAPE), ("fetch-and-run", FETCH_AND_RUN), ("
           ("wipe", WIPE))
 # what the plan's shown text may hold: every class but the command shape (that one only in some fields)
 DANGER_CLASSES = SCREEN[1:]
-_COMPILED = {}
-
-
-def _rx(pattern):
-    c = _COMPILED.get(pattern)
-    if c is None:
-        c = _COMPILED[pattern] = re.compile(pattern)
-    return c
-
-
 def _any(patterns, folded):
-    return any(_rx(p).search(folded) for p in patterns)
+    return any(re.search(p, folded) for p in patterns)
 
 
 # ---------------------------------------------------------------- small readings
-HASH = re.compile(r"[0-9a-f]{64}")
-IDFORM = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}")
-MITIGATION = re.compile(r"M[0-9]{4}")
-TECHNIQUE = re.compile(r"T[0-9]{4}(\.[0-9]{3})?")
-PLACEHOLDER = re.compile(r"\[withheld: [a-z-]+\]")
-ITEM_STATE_M = re.compile(r"state:M[0-9]{4}")
-ITEM_DETECT = re.compile(r"detect:T[0-9]{4}(\.[0-9]{3})?")
-RULE_ID = re.compile(r"A(0[1-9]|1[0-9]|2[0-8])")
-SAFE_ITEM = re.compile(r"(state:M[0-9]{4}|detect:T[0-9]{4}(\.[0-9]{3})?)")
-CLAIM_ID = re.compile(r"c-[0-9a-f]{12}")
+HASH = r"[0-9a-f]{64}"
+IDFORM = r"[A-Za-z0-9][A-Za-z0-9._:@/\\-]{0,199}"
+MITIGATION = r"M[0-9]{4}"
+TECHNIQUE = r"T[0-9]{4}(\.[0-9]{3})?"
+PLACEHOLDER = r"\[withheld: [a-z-]+\]"
+ITEM_STATE_M = r"state:M[0-9]{4}"
+ITEM_DETECT = r"detect:T[0-9]{4}(\.[0-9]{3})?"
+RULE_ID = r"A(0[1-9]|1[0-9]|2[0-8])"
+SAFE_ITEM = r"(state:M[0-9]{4}|detect:T[0-9]{4}(\.[0-9]{3})?)"
+CLAIM_ID = r"c-[0-9a-f]{12}"
 WAVE_LINES = 8
 
 
@@ -263,7 +253,7 @@ def read_text(value):
 
 def safe_id(value):
     t, _ = one_line(value) if isinstance(value, str) else ("", False)
-    if IDFORM.fullmatch(t):
+    if re.fullmatch(IDFORM, t):
         return t
     return "x-" + _h(t)[:16]
 
@@ -273,7 +263,7 @@ def mitigation_id(value):
         return None
     t = value.strip(" \t")
     t = t[:1].upper() + t[1:]
-    return t if MITIGATION.fullmatch(t) else None
+    return t if re.fullmatch(MITIGATION, t) else None
 
 
 def technique_id(value):
@@ -281,7 +271,7 @@ def technique_id(value):
         return None
     t = value.strip(" \t")
     t = t[:1].upper() + t[1:]
-    return t if TECHNIQUE.fullmatch(t) else None
+    return t if re.fullmatch(TECHNIQUE, t) else None
 
 
 def _leap(y):
@@ -369,7 +359,7 @@ def sh(v):
     if isinstance(v, float):
         return "<number>"
     if isinstance(v, str):
-        if v in _SAFE or SAFE_ITEM.fullmatch(v):
+        if v in _SAFE or re.fullmatch(SAFE_ITEM, v):
             return v
         return "<text %s>" % _h(v)[:10]
     if isinstance(v, (list, tuple, set, frozenset)):
@@ -513,7 +503,7 @@ class Inputs:
                 after = None
                 if isinstance(row.get("after_step"), str):
                     a, _ = one_line(row["after_step"])
-                    after = a if IDFORM.fullmatch(a) else None
+                    after = a if re.fullmatch(IDFORM, a) else None
                 key = (target, r[0], after)
                 if key in seen:
                     continue
@@ -784,7 +774,7 @@ def _tn(v):
 
 
 def _hash(v):
-    return isinstance(v, str) and HASH.fullmatch(v) is not None
+    return isinstance(v, str) and re.fullmatch(HASH, v) is not None
 
 
 def _hashn(v):
@@ -1127,7 +1117,7 @@ def check_06(x, out):
     for e in inp.claims:
         found = None
         for c in plan_rows:
-            if c.get("target") == e["target"] and (c.get("text") == e["text"] or PLACEHOLDER.fullmatch(str(c.get("text")))) \
+            if c.get("target") == e["target"] and (c.get("text") == e["text"] or re.fullmatch(PLACEHOLDER, str(c.get("text")))) \
                     and c.get("after_step") in (e["after"], None if not e["names_step"] else e["after"]):
                 found = c
                 break
@@ -1149,7 +1139,7 @@ def check_06(x, out):
         if technique_id(c.get("target")) is None or c.get("target") not in allowed:
             out.add(6, "a clear:undetected claim names a technique the input does not give")
     for t in inp.exit:
-        if not have("clear:exit", lambda c: c.get("text") == t or PLACEHOLDER.fullmatch(str(c.get("text")))):
+        if not have("clear:exit", lambda c: c.get("text") == t or re.fullmatch(PLACEHOLDER, str(c.get("text")))):
             out.add(6, "an exit sentence has no claim")
     if len(pairs_by_source.get("clear:exit", [])) > len(inp.exit):
         out.add(6, "the register holds more exit claims than the input gives")
@@ -1182,7 +1172,7 @@ def _expected_for(x, claim):
     if src == "clear:claims":
         e = None
         for cand in inp.claims:
-            if cand["target"] == tgt and (cand["text"] == claim.get("text") or PLACEHOLDER.fullmatch(str(claim.get("text")))) \
+            if cand["target"] == tgt and (cand["text"] == claim.get("text") or re.fullmatch(PLACEHOLDER, str(claim.get("text")))) \
                     and claim.get("after_step") in (cand["after"], None):
                 e = cand
                 break
@@ -1216,7 +1206,7 @@ def check_07(x, out):
         by_claim.setdefault(c, []).append(s)
         item = s.get("item")
         known = (item in FIXED_ITEMS or item in x.items or (isinstance(item, str) and (
-            ITEM_STATE_M.fullmatch(item) or ITEM_DETECT.fullmatch(item))))
+            re.fullmatch(ITEM_STATE_M, item) or re.fullmatch(ITEM_DETECT, item))))
         if not known:
             out.add(7, "step %s has an item that is not known (%s)" % (nid(s.get("id")), sh(item)))
             continue
@@ -1225,7 +1215,7 @@ def check_07(x, out):
         sid, sub = s.get("id"), s.get("subject")
         if isinstance(sid, str) and isinstance(sub, str):
             base = "%s@%s" % (item, sub)
-            if sid != base and not (sid.startswith(base + "/") and CLAIM_ID.fullmatch(sid[len(base) + 1:])):
+            if sid != base and not (sid.startswith(base + "/") and re.fullmatch(CLAIM_ID, sid[len(base) + 1:])):
                 out.add(7, "ID of %s is not item@subject" % nid(sid))
     na_by_claim = {}
     for r in _l(p.get("not_assessed")):
@@ -1327,7 +1317,7 @@ def check_08(x, out):
         if not any(_d(e).get("required") is True for e in evs):
             out.add(8, "%s has no required evidence" % sid)
         item = s.get("item")
-        if isinstance(item, str) and ITEM_DETECT.fullmatch(item) and item not in x.items:
+        if isinstance(item, str) and re.fullmatch(ITEM_DETECT, item) and item not in x.items:
             for e in evs:
                 if _d(e).get("id") == "telemetry":
                     want = {"library": "hunt", "id": item[len("detect:"):], "sections": ["evidence"]}
@@ -1381,7 +1371,7 @@ def check_10(x, out):
         d = _doc_for(x, c)
         step = x.step_after_names(c)
         item = s.get("item")
-        if isinstance(item, str) and ITEM_STATE_M.fullmatch(item) and d is not None and d.given and \
+        if isinstance(item, str) and re.fullmatch(ITEM_STATE_M, item) and d is not None and d.given and \
                 ("verify-rollout@" + item[len("state:"):]) in d.steps:
             step = "verify-rollout@" + item[len("state:"):]
         want = {"library": c.get("library"), "step": step, "plan_sha256": d.hash if d is not None else None}
@@ -1444,7 +1434,7 @@ def check_12(x, out):
     assess_rows = {m: None for m in ()}
     planned = {}
     for s in x.steps:
-        if isinstance(s.get("item"), str) and ITEM_DETECT.fullmatch(s["item"]):
+        if isinstance(s.get("item"), str) and re.fullmatch(ITEM_DETECT, s["item"]):
             planned[s["item"][len("detect:"):]] = True
     na_subjects = {_d(r).get("subject"): _d(r).get("why") for r in _l(x.p.get("not_assessed"))}
     for t in inp.undetected:
@@ -1587,7 +1577,7 @@ def check_17(x, out):
     if inp.period:
         for t in inp.exit:
             ss = [s for s in exit_steps if _d(x.claim_by_id.get(s.get("claim"))).get("source") == "clear:exit"
-                  and (_d(x.claim_by_id.get(s.get("claim"))).get("text") == t or PLACEHOLDER.fullmatch(
+                  and (_d(x.claim_by_id.get(s.get("claim"))).get("text") == t or re.fullmatch(PLACEHOLDER, 
                       str(_d(x.claim_by_id.get(s.get("claim"))).get("text"))))]
             if not ss:
                 out.add(17, "an exit sentence has no exit step")
@@ -1654,7 +1644,7 @@ def check_19(x, out):
             for e in x.inp.claims:
                 if e["target"] == c.get("target") and e["text"] == c["text"]:
                     cut = e["cut"]
-        if PLACEHOLDER.fullmatch(c["text"]) or cut:
+        if re.fullmatch(PLACEHOLDER, c["text"]) or cut:
             dec = "decision:claim:%s" % s.get("id")
             d = x.decisions.get(dec)
             if d is None or dec not in x.anc(s.get("id")):
@@ -1698,7 +1688,7 @@ def check_20(x, out):
 
 def _cadence_for(x, s, sev_high):
     item = s.get("item")
-    if isinstance(item, str) and ITEM_STATE_M.fullmatch(item):
+    if isinstance(item, str) and re.fullmatch(ITEM_STATE_M, item):
         return max(1, CADENCE_DAYS // 2) if sev_high else CADENCE_DAYS
     return None
 
@@ -1937,7 +1927,7 @@ def check_25(x, out):
 def check_26(x, out):
     h = _d(x.p.get("handover"))
     steps = x.steps
-    st_m = [s for s in steps if isinstance(s.get("item"), str) and ITEM_STATE_M.fullmatch(s["item"])]
+    st_m = [s for s in steps if isinstance(s.get("item"), str) and re.fullmatch(ITEM_STATE_M, s["item"])]
     rows = [r for r in _l(h.get("harden")) if isinstance(r, dict)]
     for s in st_m:
         hit = [r for r in rows if r.get("step") == s.get("id")]
@@ -1950,7 +1940,7 @@ def check_26(x, out):
             out.add(26, "a handover.harden[] row is not what %s gives" % nid(s.get("id")))
     if len(rows) != len(st_m):
         out.add(26, "handover.harden[] holds %d rows for %d measure steps" % (len(rows), len(st_m)))
-    dt = [s for s in steps if isinstance(s.get("item"), str) and ITEM_DETECT.fullmatch(s["item"])]
+    dt = [s for s in steps if isinstance(s.get("item"), str) and re.fullmatch(ITEM_DETECT, s["item"])]
     hr = [r for r in _l(h.get("hunt")) if isinstance(r, dict)]
     for s in dt:
         hit = [r for r in hr if r.get("step") == s.get("id")]
