@@ -47,12 +47,33 @@ WHY_MEANS = {
     "only-suspected": "named as only suspected", "unknown-id": "an ID the skeleton does not have",
     "unusable-row": "a row that cannot be read", "over-the-cap": "left out at a cap"}
 
+# the closed lists of fields that CLEAR and HARDEN plans hold, as read by the plan tool
+CLEAR_READS = (
+    "schema", "library", "version", "sha256", "record_id", "record_sha256", "record_confirmed", "attack_version",
+    "as_of", "incomplete", "return_to_hunt", "declaration.severity", "standing.weakest", "hardening.source_sha256",
+    "handover.assess.claims[].claim", "handover.assess.claims[].target", "handover.assess.claims[].after_step",
+    "handover.assess.undetected", "handover.assess.monitor.days", "handover.assess.monitor.exit",
+    "handover.assess.monitor.watched", "handover.assess.monitor.also_watch", "handover.harden[].techniques",
+    "steps[].id", "steps[].action", "steps[].target", "steps[].title", "steps[].approver",
+)
+HARDEN_READS = (
+    "schema", "library", "version", "sha256", "as_of", "input.clear_plan_sha256", "standing.weakest", "incomplete",
+    "handover.assess[].claim", "handover.assess[].subject", "handover.assess[].after_step",
+    "measures[].mitigation", "measures[].name", "measures[].techniques", "measures[].where",
+    "normalize[].subject", "normalize[].clear_step", "normalize[].action", "normalize[].target",
+    "normalize[].owner", "normalize[].due", "normalize[].clear_lifts",
+    "steps[].id", "steps[].action", "steps[].subject", "steps[].approver",
+)
+
 SCHEMAS = {
     "library-catalogue/1": {"private": False, "maps": ["items[].status"],
                             "hash": {"field": "content_sha256", "without": ["content_sha256", "taken"]}},
     contract.DESCRIBE: {"private": False, "hash": None},
     # "private" here is of the schema; each answer says its own
     contract.ANSWER: {"private": False, "hash": None, "maps": ["trust.status", "data.items[].status"]},
+    "assess-plan/1": {"private": True, "hash": {"field": "sha256", "without": ["sha256"]}, "maps": ["standing.counts"]},
+    "clear-plan/1": {"private": True, "hash": {"field": "sha256", "without": ["sha256"]}, "reads": list(CLEAR_READS), "emitted": False},
+    "harden-plan/1": {"private": True, "hash": {"field": "sha256", "without": ["sha256"]}, "reads": list(HARDEN_READS), "emitted": False},
 }
 
 COMMANDS = (
@@ -71,10 +92,24 @@ COMMANDS = (
      "unknown": ["hash", "state:M9999", "--json"]},
     {"name": "check", "emits": contract.ANSWER, "arguments": [], "example": ["check", "--json"],
      "unknown": ["check", "--json", "--bogus"]},
+    {"name": "plan", "emits": "assess-plan/1", "arguments": ["from", "harden", "as-of", "min-status", "format"],
+     "example": ["plan", "--from", "tests/fixtures/clear/hunt-outcome-only.json", "--harden",
+                 "tests/fixtures/harden/hunt-outcome-only.json", "--as-of", "2026-12-07", "--json"],
+     "unknown": ["plan", "--from", "tests/fixtures/plans/absent.json", "--json"]},
+    {"name": "lint", "emits": contract.ANSWER, "arguments": ["plan", "from", "harden", "as-of", "min-status"],
+     "example": ["lint", "tests/fixtures/plans/hunt-outcome-only.plan.json", "--from",
+                 "tests/fixtures/clear/hunt-outcome-only.json", "--harden",
+                 "tests/fixtures/harden/hunt-outcome-only.json", "--as-of", "2026-12-07", "--json"],
+     "unknown": ["lint", "tests/fixtures/plans/absent.json", "--json"]},
+    {"name": "handover", "emits": contract.ANSWER, "arguments": ["plan", "to", "from", "harden", "as-of", "min-status"],
+     "example": ["handover", "tests/fixtures/plans/hunt-outcome-only.plan.json", "--to", "clear", "--from",
+                 "tests/fixtures/clear/hunt-outcome-only.json", "--harden",
+                 "tests/fixtures/harden/hunt-outcome-only.json", "--as-of", "2026-12-07", "--json"],
+     "unknown": ["handover", "tests/fixtures/plans/absent.json", "--to", "clear", "--json"]},
 )
 
 # the MCP server's tools, each with the command it answers as
-TOOLS = ("describe", "find", "gaps", "get", "list")
+TOOLS = ("describe", "find", "gaps", "get", "lint", "list", "plan")
 
 # design 8: what the private folder will give. Not read by any command of this stage.
 CONTEXT = {
@@ -124,7 +159,7 @@ def document():
             "why": [{"word": word, "means": WHY_MEANS[word]} for word in model.WHY],
         },
         "context": CONTEXT,
-        "private_inputs": ["--data"],
+        "private_inputs": ["--data", "--from", "--harden", "FAMILY_PRIVATE_DIR"],
         "exit": {"0": "done", "1": "refused or a failed check", "2": "input it does not know",
                  "3": "served, with something left out"},
         "limits": {"text": 60_000, "list": 200},

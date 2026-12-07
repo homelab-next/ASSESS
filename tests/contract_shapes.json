@@ -1,4 +1,536 @@
 {
+ "assess-plan/1 plan": {
+  "": [
+   "dict"
+  ],
+  "as_of": [
+   "str"
+  ],
+  "attack_version": [
+   "str"
+  ],
+  "claims": [
+   "list"
+  ],
+  "claims[]": [
+   "dict"
+  ],
+  "claims[].after_step": [
+   "NoneType",
+   "str"
+  ],
+  "claims[].id": [
+   "str"
+  ],
+  "claims[].kind": [
+   "NoneType"
+  ],
+  "claims[].library": [
+   "str"
+  ],
+  "claims[].not_assessed": [
+   "NoneType",
+   "str"
+  ],
+  "claims[].source": [
+   "str"
+  ],
+  "claims[].steps": [
+   "list"
+  ],
+  "claims[].steps[]": [
+   "str"
+  ],
+  "claims[].target": [
+   "str"
+  ],
+  "claims[].text": [
+   "str"
+  ],
+  "content_sha256": [
+   "str"
+  ],
+  "decisions": [
+   "list"
+  ],
+  "decisions[]": [
+   "dict"
+  ],
+  "decisions[].blocks": [
+   "list"
+  ],
+  "decisions[].blocks[]": [
+   "str"
+  ],
+  "decisions[].decider": [
+   "str"
+  ],
+  "decisions[].default": [
+   "str"
+  ],
+  "decisions[].id": [
+   "str"
+  ],
+  "decisions[].informed_by": [
+   "list"
+  ],
+  "decisions[].informed_by[]": [
+   "str"
+  ],
+  "decisions[].options": [
+   "list"
+  ],
+  "decisions[].options[]": [
+   "dict"
+  ],
+  "decisions[].options[].answer": [
+   "str"
+  ],
+  "decisions[].options[].means": [
+   "str"
+  ],
+  "decisions[].options[].unblocks": [
+   "list"
+  ],
+  "decisions[].options[].unblocks[]": [
+   "str"
+  ],
+  "decisions[].question": [
+   "str"
+  ],
+  "defaults": [
+   "list"
+  ],
+  "defaults[]": [
+   "dict"
+  ],
+  "defaults[].closes": [
+   "str"
+  ],
+  "defaults[].used": [
+   "str"
+  ],
+  "defaults[].what": [
+   "str"
+  ],
+  "defaults[].why": [
+   "str"
+  ],
+  "edges": [
+   "list"
+  ],
+  "edges[]": [
+   "dict"
+  ],
+  "edges[].from": [
+   "str"
+  ],
+  "edges[].kind": [
+   "str"
+  ],
+  "edges[].rule": [
+   "str"
+  ],
+  "edges[].to": [
+   "str"
+  ],
+  "edges[].why": [
+   "str"
+  ],
+  "handover": [
+   "dict"
+  ],
+  "handover.clear": [
+   "dict"
+  ],
+  "handover.clear.close": [
+   "str"
+  ],
+  "handover.clear.exit": [
+   "list"
+  ],
+  "handover.clear.exit[]": [
+   "str"
+  ],
+  "handover.clear.not_before": [
+   "str"
+  ],
+  "handover.clear.plan_sha256": [
+   "str"
+  ],
+  "handover.clear.steps": [
+   "int"
+  ],
+  "handover.harden": [
+   "list"
+  ],
+  "handover.hunt": [
+   "list"
+  ],
+  "handover.lessons": [
+   "dict"
+  ],
+  "handover.lessons.phase": [
+   "str"
+  ],
+  "handover.lessons.says": [
+   "str"
+  ],
+  "handover.lessons.schema": [
+   "str"
+  ],
+  "incomplete": [
+   "list"
+  ],
+  "input": [
+   "dict"
+  ],
+  "input.attack_version": [
+   "str"
+  ],
+  "input.clear": [
+   "dict"
+  ],
+  "input.clear.as_of": [
+   "NoneType"
+  ],
+  "input.clear.hardening_sha256": [
+   "NoneType"
+  ],
+  "input.clear.hash_ok": [
+   "bool"
+  ],
+  "input.clear.incomplete": [
+   "int"
+  ],
+  "input.clear.record_confirmed": [
+   "bool"
+  ],
+  "input.clear.record_id": [
+   "str"
+  ],
+  "input.clear.record_sha256": [
+   "str"
+  ],
+  "input.clear.return_to_hunt": [
+   "bool"
+  ],
+  "input.clear.severity": [
+   "str"
+  ],
+  "input.clear.sha256": [
+   "str"
+  ],
+  "input.clear.version": [
+   "str"
+  ],
+  "input.harden": [
+   "dict"
+  ],
+  "input.harden.as_of": [
+   "str"
+  ],
+  "input.harden.clear_plan_sha256": [
+   "str"
+  ],
+  "input.harden.hash_ok": [
+   "bool"
+  ],
+  "input.harden.incomplete": [
+   "int"
+  ],
+  "input.harden.sha256": [
+   "str"
+  ],
+  "input.harden.version": [
+   "str"
+  ],
+  "input.harden.weakest": [
+   "str"
+  ],
+  "input.pair": [
+   "str"
+  ],
+  "input.severity": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "min_status": [
+   "str"
+  ],
+  "not_assessed": [
+   "list"
+  ],
+  "not_assessed[]": [
+   "dict"
+  ],
+  "not_assessed[].claim": [
+   "str"
+  ],
+  "not_assessed[].nearest": [
+   "list"
+  ],
+  "not_assessed[].subject": [
+   "str"
+  ],
+  "not_assessed[].why": [
+   "str"
+  ],
+  "period": [
+   "dict"
+  ],
+  "period.also_watch": [
+   "list"
+  ],
+  "period.close": [
+   "str"
+  ],
+  "period.days": [
+   "int"
+  ],
+  "period.days_source": [
+   "str"
+  ],
+  "period.ends_when": [
+   "str"
+  ],
+  "period.exit": [
+   "list"
+  ],
+  "period.exit[]": [
+   "str"
+  ],
+  "period.not_before": [
+   "str"
+  ],
+  "period.watched": [
+   "list"
+  ],
+  "period.watched[]": [
+   "str"
+  ],
+  "rules_sha256": [
+   "str"
+  ],
+  "schema": [
+   "str"
+  ],
+  "sha256": [
+   "str"
+  ],
+  "standing": [
+   "dict"
+  ],
+  "standing.counts": [
+   "dict"
+  ],
+  "standing.counts.*": [
+   "int"
+  ],
+  "standing.line": [
+   "str"
+  ],
+  "standing.rules": [
+   "str"
+  ],
+  "standing.weakest": [
+   "str"
+  ],
+  "steps": [
+   "list"
+  ],
+  "steps[]": [
+   "dict"
+  ],
+  "steps[].action_effect": [
+   "str"
+  ],
+  "steps[].after": [
+   "list"
+  ],
+  "steps[].after[]": [
+   "str"
+  ],
+  "steps[].approver": [
+   "str"
+  ],
+  "steps[].because": [
+   "list"
+  ],
+  "steps[].because[]": [
+   "str"
+  ],
+  "steps[].cadence": [
+   "NoneType"
+  ],
+  "steps[].claim": [
+   "NoneType",
+   "str"
+  ],
+  "steps[].do": [
+   "str"
+  ],
+  "steps[].due": [
+   "NoneType",
+   "str"
+  ],
+  "steps[].evidence": [
+   "list"
+  ],
+  "steps[].evidence[]": [
+   "dict"
+  ],
+  "steps[].evidence[].id": [
+   "str"
+  ],
+  "steps[].evidence[].ref": [
+   "NoneType"
+  ],
+  "steps[].evidence[].required": [
+   "bool"
+  ],
+  "steps[].evidence[].what": [
+   "str"
+  ],
+  "steps[].fail": [
+   "NoneType",
+   "str"
+  ],
+  "steps[].gate": [
+   "str"
+  ],
+  "steps[].how": [
+   "NoneType"
+  ],
+  "steps[].id": [
+   "str"
+  ],
+  "steps[].item": [
+   "NoneType",
+   "str"
+  ],
+  "steps[].kind": [
+   "str"
+  ],
+  "steps[].labels_defaulted": [
+   "list"
+  ],
+  "steps[].not_before": [
+   "NoneType",
+   "dict"
+  ],
+  "steps[].not_before.library": [
+   "str"
+  ],
+  "steps[].not_before.plan_sha256": [
+   "str"
+  ],
+  "steps[].not_before.step": [
+   "NoneType",
+   "str"
+  ],
+  "steps[].pass": [
+   "NoneType",
+   "str"
+  ],
+  "steps[].phase": [
+   "str"
+  ],
+  "steps[].proves": [
+   "NoneType",
+   "str"
+  ],
+  "steps[].proves_note": [
+   "NoneType",
+   "str"
+  ],
+  "steps[].ref": [
+   "NoneType",
+   "dict"
+  ],
+  "steps[].ref.id": [
+   "str"
+  ],
+  "steps[].ref.item_sha256": [
+   "str"
+  ],
+  "steps[].ref.library": [
+   "str"
+  ],
+  "steps[].reversible": [
+   "NoneType"
+  ],
+  "steps[].scope": [
+   "dict"
+  ],
+  "steps[].scope.cut": [
+   "int"
+  ],
+  "steps[].scope.entities": [
+   "list"
+  ],
+  "steps[].scope.entities[]": [
+   "str"
+  ],
+  "steps[].scope.environment": [
+   "str"
+  ],
+  "steps[].second": [
+   "NoneType"
+  ],
+  "steps[].source": [
+   "NoneType",
+   "dict"
+  ],
+  "steps[].source.library": [
+   "str"
+  ],
+  "steps[].source.plan_sha256": [
+   "str"
+  ],
+  "steps[].source.source": [
+   "str"
+  ],
+  "steps[].status": [
+   "NoneType",
+   "str"
+  ],
+  "steps[].subject": [
+   "str"
+  ],
+  "steps[].title": [
+   "str"
+  ],
+  "steps[].unknown": [
+   "list"
+  ],
+  "steps[].unknown[]": [
+   "str"
+  ],
+  "steps[].wave": [
+   "int"
+  ],
+  "stop": [
+   "list"
+  ],
+  "stop[]": [
+   "dict"
+  ],
+  "stop[].halts": [
+   "str"
+  ],
+  "stop[].then": [
+   "str"
+  ],
+  "stop[].when": [
+   "str"
+  ],
+  "version": [
+   "str"
+  ]
+ },
  "library-answer/1 check": {
   "": [
    "dict"
@@ -185,6 +717,68 @@
    "str"
   ]
  },
+ "library-answer/1 handover": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.part": [
+   "dict"
+  ],
+  "data.part.close": [
+   "str"
+  ],
+  "data.part.exit": [
+   "list"
+  ],
+  "data.part.exit[]": [
+   "str"
+  ],
+  "data.part.not_before": [
+   "str"
+  ],
+  "data.part.plan_sha256": [
+   "str"
+  ],
+  "data.part.steps": [
+   "int"
+  ],
+  "data.to": [
+   "str"
+  ],
+  "data.verdict": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
  "library-answer/1 hash": {
   "": [
    "dict"
@@ -202,6 +796,47 @@
    "str"
   ],
   "data.sha256": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
+ "library-answer/1 lint": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.lines": [
+   "list"
+  ],
+  "data.verdict": [
    "str"
   ],
   "library": [
@@ -474,6 +1109,84 @@
   "schemas": [
    "dict"
   ],
+  "schemas.assess-plan/1": [
+   "dict"
+  ],
+  "schemas.assess-plan/1.hash": [
+   "dict"
+  ],
+  "schemas.assess-plan/1.hash.field": [
+   "str"
+  ],
+  "schemas.assess-plan/1.hash.without": [
+   "list"
+  ],
+  "schemas.assess-plan/1.hash.without[]": [
+   "str"
+  ],
+  "schemas.assess-plan/1.maps": [
+   "list"
+  ],
+  "schemas.assess-plan/1.maps[]": [
+   "str"
+  ],
+  "schemas.assess-plan/1.private": [
+   "bool"
+  ],
+  "schemas.clear-plan/1": [
+   "dict"
+  ],
+  "schemas.clear-plan/1.emitted": [
+   "bool"
+  ],
+  "schemas.clear-plan/1.hash": [
+   "dict"
+  ],
+  "schemas.clear-plan/1.hash.field": [
+   "str"
+  ],
+  "schemas.clear-plan/1.hash.without": [
+   "list"
+  ],
+  "schemas.clear-plan/1.hash.without[]": [
+   "str"
+  ],
+  "schemas.clear-plan/1.private": [
+   "bool"
+  ],
+  "schemas.clear-plan/1.reads": [
+   "list"
+  ],
+  "schemas.clear-plan/1.reads[]": [
+   "str"
+  ],
+  "schemas.harden-plan/1": [
+   "dict"
+  ],
+  "schemas.harden-plan/1.emitted": [
+   "bool"
+  ],
+  "schemas.harden-plan/1.hash": [
+   "dict"
+  ],
+  "schemas.harden-plan/1.hash.field": [
+   "str"
+  ],
+  "schemas.harden-plan/1.hash.without": [
+   "list"
+  ],
+  "schemas.harden-plan/1.hash.without[]": [
+   "str"
+  ],
+  "schemas.harden-plan/1.private": [
+   "bool"
+  ],
+  "schemas.harden-plan/1.reads": [
+   "list"
+  ],
+  "schemas.harden-plan/1.reads[]": [
+   "str"
+  ],
   "schemas.library-answer/1": [
    "dict"
   ],
@@ -527,6 +1240,15 @@
   ],
   "tools": [
    "list"
+  ],
+  "tools[]": [
+   "dict"
+  ],
+  "tools[].command": [
+   "str"
+  ],
+  "tools[].name": [
+   "str"
   ],
   "version": [
    "str"

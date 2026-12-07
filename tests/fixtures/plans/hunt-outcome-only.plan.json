@@ -1,0 +1,976 @@
+{
+ "as_of": "2026-12-07",
+ "attack_version": "20.1",
+ "claims": [
+  {
+   "after_step": null,
+   "id": "c-213ab8783e5a",
+   "kind": null,
+   "library": "harden",
+   "not_assessed": "only-suspected",
+   "source": "harden:not-planned",
+   "steps": [],
+   "target": "M1045",
+   "text": "Named and not planned: only-suspected"
+  },
+  {
+   "after_step": null,
+   "id": "c-2ae1e01ffced",
+   "kind": null,
+   "library": "harden",
+   "not_assessed": null,
+   "source": "harden:normalize",
+   "steps": [
+    "sustain:temporary@isolate-host@device:ws-0377"
+   ],
+   "target": "isolate-host@device:ws-0377",
+   "text": "The temporary measure is in force, owned and dated."
+  },
+  {
+   "after_step": null,
+   "id": "c-35bd83d55324",
+   "kind": null,
+   "library": "clear",
+   "not_assessed": null,
+   "source": "clear:exit",
+   "steps": [
+    "sustain:exit@plan/c-35bd83d55324"
+   ],
+   "target": "plan",
+   "text": "No sign of the attacker on anything watched for the whole period."
+  },
+  {
+   "after_step": null,
+   "id": "c-40265779011a",
+   "kind": null,
+   "library": "harden",
+   "not_assessed": "only-suspected",
+   "source": "harden:not-planned",
+   "steps": [],
+   "target": "M1026",
+   "text": "Named and not planned: only-suspected"
+  },
+  {
+   "after_step": null,
+   "id": "c-8cec951d6bad",
+   "kind": null,
+   "library": "harden",
+   "not_assessed": "only-suspected",
+   "source": "harden:not-planned",
+   "steps": [],
+   "target": "M1038",
+   "text": "Named and not planned: only-suspected"
+  },
+  {
+   "after_step": "verify-host@device:ws-0377",
+   "id": "c-99eaf2a2eebe",
+   "kind": null,
+   "library": "clear",
+   "not_assessed": null,
+   "source": "clear:claims",
+   "steps": [
+    "state:verify-host@device:ws-0377"
+   ],
+   "target": "device:ws-0377",
+   "text": "Verify the device is clean"
+  },
+  {
+   "after_step": null,
+   "id": "c-bc17840a4910",
+   "kind": null,
+   "library": "harden",
+   "not_assessed": "only-suspected",
+   "source": "harden:not-planned",
+   "steps": [],
+   "target": "M1042",
+   "text": "Named and not planned: only-suspected"
+  },
+  {
+   "after_step": null,
+   "id": "c-c080e3965691",
+   "kind": null,
+   "library": "clear",
+   "not_assessed": null,
+   "source": "clear:watched",
+   "steps": [
+    "sustain:watch@device:ws-0377"
+   ],
+   "target": "device:ws-0377",
+   "text": "The entity is watched for the whole period: device:ws-0377"
+  },
+  {
+   "after_step": null,
+   "id": "c-ef2ab44964cb",
+   "kind": null,
+   "library": "clear",
+   "not_assessed": null,
+   "source": "clear:exit",
+   "steps": [
+    "sustain:exit@plan/c-ef2ab44964cb"
+   ],
+   "target": "plan",
+   "text": "Each temporary measure is lifted, or kept by a named owner."
+  },
+  {
+   "after_step": null,
+   "id": "c-f4fbc5b0044d",
+   "kind": null,
+   "library": "clear",
+   "not_assessed": null,
+   "source": "clear:exit",
+   "steps": [
+    "sustain:exit@plan/c-f4fbc5b0044d"
+   ],
+   "target": "plan",
+   "text": "Every verification of the plan has passed."
+  }
+ ],
+ "content_sha256": "4264f77e728c47938527ad453ff496dadf6ab9cb0db2edc0385d9490a45e3dc0",
+ "decisions": [
+  {
+   "blocks": [
+    "hand-back@plan"
+   ],
+   "decider": "incident-lead",
+   "default": "keep watching",
+   "id": "decision:close",
+   "informed_by": [
+    "sustain:exit@plan/c-35bd83d55324",
+    "sustain:exit@plan/c-ef2ab44964cb",
+    "sustain:exit@plan/c-f4fbc5b0044d"
+   ],
+   "options": [
+    {
+     "answer": "close",
+     "means": "the period is over; what waits is the hand-back",
+     "unblocks": [
+      "hand-back@plan"
+     ]
+    },
+    {
+     "answer": "keep watching",
+     "means": "the period goes on, and the hand-back waits",
+     "unblocks": []
+    }
+   ],
+   "question": "Is the monitoring period over?"
+  },
+  {
+   "blocks": [
+    "state:verify-host@device:ws-0377",
+    "sustain:temporary@isolate-host@device:ws-0377",
+    "sustain:watch@device:ws-0377"
+   ],
+   "decider": "incident-lead",
+   "default": "do not proceed",
+   "id": "decision:input",
+   "informed_by": [],
+   "options": [
+    {
+     "answer": "proceed",
+     "means": "the plans are accepted as the ones to assess, and the checks are offered",
+     "unblocks": [
+      "state:verify-host@device:ws-0377",
+      "sustain:temporary@isolate-host@device:ws-0377",
+      "sustain:watch@device:ws-0377"
+     ]
+    },
+    {
+     "answer": "do not proceed",
+     "means": "nothing is offered",
+     "unblocks": []
+    }
+   ],
+   "question": "Confirm the plans, by their hashes, as one record. The record is not confirmed."
+  }
+ ],
+ "defaults": [
+  {
+   "closes": "handover.assess in the input",
+   "used": "an empty hand-over: every measure the plan names is planned all the same",
+   "what": "no-handover",
+   "why": "the harden plan has no hand-over, or its handover.assess is empty or damaged"
+  }
+ ],
+ "edges": [
+  {
+   "from": "decision:close",
+   "kind": "decision",
+   "rule": "A16",
+   "to": "hand-back@plan",
+   "why": "A16 every other check comes before the exit checks, the close and the hand-back"
+  },
+  {
+   "from": "decision:input",
+   "kind": "decision",
+   "rule": "A01",
+   "to": "state:verify-host@device:ws-0377",
+   "why": "A01 a person confirms the inputs before anything else"
+  },
+  {
+   "from": "decision:input",
+   "kind": "decision",
+   "rule": "A01",
+   "to": "sustain:temporary@isolate-host@device:ws-0377",
+   "why": "A01 a person confirms the inputs before anything else"
+  },
+  {
+   "from": "decision:input",
+   "kind": "decision",
+   "rule": "A01",
+   "to": "sustain:watch@device:ws-0377",
+   "why": "A01 a person confirms the inputs before anything else"
+  },
+  {
+   "from": "state:verify-host@device:ws-0377",
+   "kind": "rule",
+   "rule": "A16",
+   "to": "sustain:exit@plan/c-35bd83d55324",
+   "why": "A16 every other check comes before the exit checks, the close and the hand-back"
+  },
+  {
+   "from": "state:verify-host@device:ws-0377",
+   "kind": "rule",
+   "rule": "A16",
+   "to": "sustain:exit@plan/c-ef2ab44964cb",
+   "why": "A16 every other check comes before the exit checks, the close and the hand-back"
+  },
+  {
+   "from": "state:verify-host@device:ws-0377",
+   "kind": "rule",
+   "rule": "A16",
+   "to": "sustain:exit@plan/c-f4fbc5b0044d",
+   "why": "A16 every other check comes before the exit checks, the close and the hand-back"
+  },
+  {
+   "from": "sustain:exit@plan/c-35bd83d55324",
+   "kind": "rule",
+   "rule": "A16",
+   "to": "decision:close",
+   "why": "A16 every other check comes before the exit checks, the close and the hand-back"
+  },
+  {
+   "from": "sustain:exit@plan/c-ef2ab44964cb",
+   "kind": "rule",
+   "rule": "A16",
+   "to": "decision:close",
+   "why": "A16 every other check comes before the exit checks, the close and the hand-back"
+  },
+  {
+   "from": "sustain:exit@plan/c-f4fbc5b0044d",
+   "kind": "rule",
+   "rule": "A16",
+   "to": "decision:close",
+   "why": "A16 every other check comes before the exit checks, the close and the hand-back"
+  },
+  {
+   "from": "sustain:temporary@isolate-host@device:ws-0377",
+   "kind": "rule",
+   "rule": "A16",
+   "to": "sustain:exit@plan/c-35bd83d55324",
+   "why": "A16 every other check comes before the exit checks, the close and the hand-back"
+  },
+  {
+   "from": "sustain:temporary@isolate-host@device:ws-0377",
+   "kind": "rule",
+   "rule": "A16",
+   "to": "sustain:exit@plan/c-ef2ab44964cb",
+   "why": "A16 every other check comes before the exit checks, the close and the hand-back"
+  },
+  {
+   "from": "sustain:temporary@isolate-host@device:ws-0377",
+   "kind": "rule",
+   "rule": "A16",
+   "to": "sustain:exit@plan/c-f4fbc5b0044d",
+   "why": "A16 every other check comes before the exit checks, the close and the hand-back"
+  },
+  {
+   "from": "sustain:watch@device:ws-0377",
+   "kind": "rule",
+   "rule": "A16",
+   "to": "sustain:exit@plan/c-35bd83d55324",
+   "why": "A16 every other check comes before the exit checks, the close and the hand-back"
+  },
+  {
+   "from": "sustain:watch@device:ws-0377",
+   "kind": "rule",
+   "rule": "A16",
+   "to": "sustain:exit@plan/c-ef2ab44964cb",
+   "why": "A16 every other check comes before the exit checks, the close and the hand-back"
+  },
+  {
+   "from": "sustain:watch@device:ws-0377",
+   "kind": "rule",
+   "rule": "A16",
+   "to": "sustain:exit@plan/c-f4fbc5b0044d",
+   "why": "A16 every other check comes before the exit checks, the close and the hand-back"
+  }
+ ],
+ "handover": {
+  "clear": {
+   "close": "decision:close",
+   "exit": [
+    "sustain:exit@plan/c-35bd83d55324",
+    "sustain:exit@plan/c-ef2ab44964cb",
+    "sustain:exit@plan/c-f4fbc5b0044d"
+   ],
+   "not_before": "2027-01-06",
+   "plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+   "steps": 5
+  },
+  "harden": [],
+  "hunt": [],
+  "lessons": {
+   "phase": "assess",
+   "says": "A check that fails, or stays open, is handed back to the library that owns its subject as an improvement/1 record written by a person; this plan carries no lesson and no result.",
+   "schema": "improvement/1"
+  }
+ },
+ "incomplete": [],
+ "input": {
+  "attack_version": "20.1",
+  "clear": {
+   "as_of": null,
+   "hardening_sha256": null,
+   "hash_ok": true,
+   "incomplete": 0,
+   "record_confirmed": false,
+   "record_id": "INC-0052",
+   "record_sha256": "18b92b01e4ec1f28fa0a5616796fbfb8808369fbd44bf1e333fbe42aad1e3e82",
+   "return_to_hunt": false,
+   "severity": "LOW",
+   "sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+   "version": "0.1.0"
+  },
+  "harden": {
+   "as_of": "2026-12-07",
+   "clear_plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+   "hash_ok": true,
+   "incomplete": 0,
+   "sha256": "e0460366138b0bd84c94105845ea2d4a3b85ade5de14c95fb649d3aa301bec9d",
+   "version": "0.1.0",
+   "weakest": "skeleton"
+  },
+  "pair": "matched",
+  "severity": "LOW"
+ },
+ "library": "assess",
+ "min_status": "drafted",
+ "not_assessed": [
+  {
+   "claim": "c-40265779011a",
+   "nearest": [],
+   "subject": "M1026",
+   "why": "only-suspected"
+  },
+  {
+   "claim": "c-8cec951d6bad",
+   "nearest": [],
+   "subject": "M1038",
+   "why": "only-suspected"
+  },
+  {
+   "claim": "c-bc17840a4910",
+   "nearest": [],
+   "subject": "M1042",
+   "why": "only-suspected"
+  },
+  {
+   "claim": "c-213ab8783e5a",
+   "nearest": [],
+   "subject": "M1045",
+   "why": "only-suspected"
+  }
+ ],
+ "period": {
+  "also_watch": [],
+  "close": "decision:close",
+  "days": 30,
+  "days_source": "stated",
+  "ends_when": "The period ends when its last day is recorded with no sign of the attacker; the date below is the earliest it can end, never the day it does.",
+  "exit": [
+   "sustain:exit@plan/c-35bd83d55324",
+   "sustain:exit@plan/c-ef2ab44964cb",
+   "sustain:exit@plan/c-f4fbc5b0044d"
+  ],
+  "not_before": "2027-01-06",
+  "watched": [
+   "device:ws-0377"
+  ]
+ },
+ "rules_sha256": "73e545afc5c4930d6a10414262f03b756492c55014e5e9d12e4d5be84484c320",
+ "schema": "assess-plan/1",
+ "sha256": "6b50ba591a7264283ab6335b7f0d6ce59ffa8b0162fd6a823a60abed58130d8d",
+ "standing": {
+  "counts": {
+   "drafted": 6
+  },
+  "line": "This plan states what to check and what would show it. It states no result.",
+  "rules": "drafted",
+  "weakest": "drafted"
+ },
+ "steps": [
+  {
+   "action_effect": "read-only",
+   "after": [
+    "decision:input"
+   ],
+   "approver": "forensics",
+   "because": [
+    "A01"
+   ],
+   "cadence": null,
+   "claim": "c-99eaf2a2eebe",
+   "do": "Look on the device for each artefact the response named: files, tasks, accounts and connections. Record what was found and when. Show that the same look finds an item that is known to be there.",
+   "due": null,
+   "evidence": [
+    {
+     "id": "observation",
+     "ref": null,
+     "required": true,
+     "what": "a dated reading of the state on each entity of the scope"
+    },
+    {
+     "id": "reach",
+     "ref": null,
+     "required": true,
+     "what": "the same look finding something that is known to be there"
+    },
+    {
+     "id": "prior-step",
+     "ref": null,
+     "required": true,
+     "what": "the line of the other plan's ledger that records the step in not_before done"
+    }
+   ],
+   "fail": "At least one named artefact is found on the device.",
+   "gate": "none",
+   "how": null,
+   "id": "state:verify-host@device:ws-0377",
+   "item": "state:verify-host",
+   "kind": "state",
+   "labels_defaulted": [],
+   "not_before": {
+    "library": "clear",
+    "plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+    "step": "verify-host@device:ws-0377"
+   },
+   "pass": "Every named artefact was looked for on the device and none was found, and the known item was found by the same look.",
+   "phase": "state",
+   "proves": "in-place",
+   "proves_note": "This check shows that it is in place. It does not show that it works: that needs a test, which this plan does not hold.",
+   "ref": {
+    "id": "state:verify-host",
+    "item_sha256": "8c0bb2adabb0fefcaa2cf64e0441530a5baa6bbecae53d64f413cbab4b558931",
+    "library": "assess"
+   },
+   "reversible": null,
+   "scope": {
+    "cut": 0,
+    "entities": [
+     "device:ws-0377"
+    ],
+    "environment": "as-agreed"
+   },
+   "second": null,
+   "source": {
+    "library": "clear",
+    "plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+    "source": "clear:claims"
+   },
+   "status": "drafted",
+   "subject": "device:ws-0377",
+   "title": "CLEAR's verify-host: nothing of the incident is on the device",
+   "unknown": [
+    "No result is recorded for this check.",
+    "The result names another plan or another version of the check.",
+    "The look covered only a part of the scope.",
+    "An expected evidence has no locator.",
+    "The look was not shown to be able to see what it looked for.",
+    "The step this check re-tests is not recorded done.",
+    "The run was invalid: an input differed, a record did not arrive, or the look itself failed."
+   ],
+   "wave": 1
+  },
+  {
+   "action_effect": "read-only",
+   "after": [
+    "decision:input"
+   ],
+   "approver": "system-owner",
+   "because": [
+    "A01"
+   ],
+   "cadence": null,
+   "claim": "c-2ae1e01ffced",
+   "do": "Read the record of the measure for its owner and its due date. Read the state of the measure on each entity of its scope and note the date of the reading.",
+   "due": "2026-12-14",
+   "evidence": [
+    {
+     "id": "record",
+     "ref": null,
+     "required": true,
+     "what": "an entry in a system of record with who did or decided what, and when"
+    },
+    {
+     "id": "observation",
+     "ref": null,
+     "required": true,
+     "what": "a dated reading of the state on each entity of the scope"
+    },
+    {
+     "id": "prior-step",
+     "ref": null,
+     "required": true,
+     "what": "the line of the other plan's ledger that records the step in not_before done"
+    }
+   ],
+   "fail": "No owner or date is recorded, the date has passed, or an entity is not in the stated state.",
+   "gate": "none",
+   "how": null,
+   "id": "sustain:temporary@isolate-host@device:ws-0377",
+   "item": "sustain:temporary",
+   "kind": "sustain",
+   "labels_defaulted": [],
+   "not_before": {
+    "library": "harden",
+    "plan_sha256": "e0460366138b0bd84c94105845ea2d4a3b85ade5de14c95fb649d3aa301bec9d",
+    "step": null
+   },
+   "pass": "The record names an owner and a due date that has not passed, and each entity shows the stated state.",
+   "phase": "sustain",
+   "proves": "in-place",
+   "proves_note": "This check shows that it is in place. It does not show that it works: that needs a test, which this plan does not hold.",
+   "ref": {
+    "id": "sustain:temporary",
+    "item_sha256": "bb2cac9233ea7af232cb9d1c52e1a4f16a2e6b567bcbe03e9878c5b36692d0f8",
+    "library": "assess"
+   },
+   "reversible": null,
+   "scope": {
+    "cut": 0,
+    "entities": [
+     "device:ws-0377"
+    ],
+    "environment": "as-agreed"
+   },
+   "second": null,
+   "source": {
+    "library": "harden",
+    "plan_sha256": "e0460366138b0bd84c94105845ea2d4a3b85ade5de14c95fb649d3aa301bec9d",
+    "source": "harden:normalize"
+   },
+   "status": "drafted",
+   "subject": "isolate-host@device:ws-0377",
+   "title": "a temporary measure: its state, its owner and its date",
+   "unknown": [
+    "No result is recorded for this check.",
+    "The result names another plan or another version of the check.",
+    "The look covered only a part of the scope.",
+    "An expected evidence has no locator.",
+    "The look was not shown to be able to see what it looked for.",
+    "The step this check re-tests is not recorded done.",
+    "The run was invalid: an input differed, a record did not arrive, or the look itself failed."
+   ],
+   "wave": 1
+  },
+  {
+   "action_effect": "read-only",
+   "after": [
+    "decision:input"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "A01"
+   ],
+   "cadence": null,
+   "claim": "c-c080e3965691",
+   "do": "Read the watching record of the entity for each day of the period. Record the first and the last moment watched, in UTC. Show that the watching can see a known event on the entity.",
+   "due": null,
+   "evidence": [
+    {
+     "id": "observation",
+     "ref": null,
+     "required": true,
+     "what": "a dated reading of the state on each entity of the scope"
+    },
+    {
+     "id": "reach",
+     "ref": null,
+     "required": true,
+     "what": "the same look finding something that is known to be there"
+    },
+    {
+     "id": "period",
+     "ref": null,
+     "required": true,
+     "what": "the start and the end of what was watched, in UTC"
+    },
+    {
+     "id": "prior-step",
+     "ref": null,
+     "required": true,
+     "what": "the line of the other plan's ledger that records the step in not_before done"
+    }
+   ],
+   "fail": "A day of the period has no watching record for the entity.",
+   "gate": "none",
+   "how": null,
+   "id": "sustain:watch@device:ws-0377",
+   "item": "sustain:watch",
+   "kind": "sustain",
+   "labels_defaulted": [],
+   "not_before": {
+    "library": "clear",
+    "plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+    "step": null
+   },
+   "pass": "The record covers every day of the period for the entity, and it shows the known event.",
+   "phase": "sustain",
+   "proves": "in-place",
+   "proves_note": "This check shows that it is in place. It does not show that it works: that needs a test, which this plan does not hold.",
+   "ref": {
+    "id": "sustain:watch",
+    "item_sha256": "f97e84ad02bc62b9a204bf9626c4115aa6f77fa063f1085aea6d83bdd7cf27a5",
+    "library": "assess"
+   },
+   "reversible": null,
+   "scope": {
+    "cut": 0,
+    "entities": [
+     "device:ws-0377"
+    ],
+    "environment": "as-agreed"
+   },
+   "second": null,
+   "source": {
+    "library": "clear",
+    "plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+    "source": "clear:watched"
+   },
+   "status": "drafted",
+   "subject": "device:ws-0377",
+   "title": "an entity watched for the whole monitoring period",
+   "unknown": [
+    "No result is recorded for this check.",
+    "The result names another plan or another version of the check.",
+    "The look covered only a part of the scope.",
+    "An expected evidence has no locator.",
+    "The look was not shown to be able to see what it looked for.",
+    "The step this check re-tests is not recorded done.",
+    "The run was invalid: an input differed, a record did not arrive, or the look itself failed."
+   ],
+   "wave": 1
+  },
+  {
+   "action_effect": "read-only",
+   "after": [
+    "state:verify-host@device:ws-0377",
+    "sustain:temporary@isolate-host@device:ws-0377",
+    "sustain:watch@device:ws-0377"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "A16"
+   ],
+   "cadence": null,
+   "claim": "c-35bd83d55324",
+   "do": "Read the record that answers the criterion, with the dates it covers. Record where it is and the period it covers.",
+   "due": null,
+   "evidence": [
+    {
+     "id": "record",
+     "ref": null,
+     "required": true,
+     "what": "an entry in a system of record with who did or decided what, and when"
+    },
+    {
+     "id": "period",
+     "ref": null,
+     "required": true,
+     "what": "the start and the end of what was watched, in UTC"
+    },
+    {
+     "id": "prior-step",
+     "ref": null,
+     "required": true,
+     "what": "the line of the other plan's ledger that records the step in not_before done"
+    }
+   ],
+   "fail": "A record shows the criterion unmet on a day of the period.",
+   "gate": "none",
+   "how": null,
+   "id": "sustain:exit@plan/c-35bd83d55324",
+   "item": "sustain:exit",
+   "kind": "sustain",
+   "labels_defaulted": [],
+   "not_before": {
+    "library": "clear",
+    "plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+    "step": null
+   },
+   "pass": "A record answers the criterion for every day of the period.",
+   "phase": "sustain",
+   "proves": "in-place",
+   "proves_note": "This check shows that it is in place. It does not show that it works: that needs a test, which this plan does not hold.",
+   "ref": {
+    "id": "sustain:exit",
+    "item_sha256": "005d82b8a4e0510b991dbc7f58f71af972da74aaadb4c567804609a8afdc5822",
+    "library": "assess"
+   },
+   "reversible": null,
+   "scope": {
+    "cut": 0,
+    "entities": [],
+    "environment": "as-agreed"
+   },
+   "second": null,
+   "source": {
+    "library": "clear",
+    "plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+    "source": "clear:exit"
+   },
+   "status": "drafted",
+   "subject": "plan",
+   "title": "one exit criterion of the monitoring period",
+   "unknown": [
+    "No result is recorded for this check.",
+    "The result names another plan or another version of the check.",
+    "The look covered only a part of the scope.",
+    "An expected evidence has no locator.",
+    "The look was not shown to be able to see what it looked for.",
+    "The step this check re-tests is not recorded done.",
+    "The run was invalid: an input differed, a record did not arrive, or the look itself failed."
+   ],
+   "wave": 2
+  },
+  {
+   "action_effect": "read-only",
+   "after": [
+    "state:verify-host@device:ws-0377",
+    "sustain:temporary@isolate-host@device:ws-0377",
+    "sustain:watch@device:ws-0377"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "A16"
+   ],
+   "cadence": null,
+   "claim": "c-ef2ab44964cb",
+   "do": "Read the record that answers the criterion, with the dates it covers. Record where it is and the period it covers.",
+   "due": null,
+   "evidence": [
+    {
+     "id": "record",
+     "ref": null,
+     "required": true,
+     "what": "an entry in a system of record with who did or decided what, and when"
+    },
+    {
+     "id": "period",
+     "ref": null,
+     "required": true,
+     "what": "the start and the end of what was watched, in UTC"
+    },
+    {
+     "id": "prior-step",
+     "ref": null,
+     "required": true,
+     "what": "the line of the other plan's ledger that records the step in not_before done"
+    }
+   ],
+   "fail": "A record shows the criterion unmet on a day of the period.",
+   "gate": "none",
+   "how": null,
+   "id": "sustain:exit@plan/c-ef2ab44964cb",
+   "item": "sustain:exit",
+   "kind": "sustain",
+   "labels_defaulted": [],
+   "not_before": {
+    "library": "clear",
+    "plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+    "step": null
+   },
+   "pass": "A record answers the criterion for every day of the period.",
+   "phase": "sustain",
+   "proves": "in-place",
+   "proves_note": "This check shows that it is in place. It does not show that it works: that needs a test, which this plan does not hold.",
+   "ref": {
+    "id": "sustain:exit",
+    "item_sha256": "005d82b8a4e0510b991dbc7f58f71af972da74aaadb4c567804609a8afdc5822",
+    "library": "assess"
+   },
+   "reversible": null,
+   "scope": {
+    "cut": 0,
+    "entities": [],
+    "environment": "as-agreed"
+   },
+   "second": null,
+   "source": {
+    "library": "clear",
+    "plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+    "source": "clear:exit"
+   },
+   "status": "drafted",
+   "subject": "plan",
+   "title": "one exit criterion of the monitoring period",
+   "unknown": [
+    "No result is recorded for this check.",
+    "The result names another plan or another version of the check.",
+    "The look covered only a part of the scope.",
+    "An expected evidence has no locator.",
+    "The look was not shown to be able to see what it looked for.",
+    "The step this check re-tests is not recorded done.",
+    "The run was invalid: an input differed, a record did not arrive, or the look itself failed."
+   ],
+   "wave": 2
+  },
+  {
+   "action_effect": "read-only",
+   "after": [
+    "state:verify-host@device:ws-0377",
+    "sustain:temporary@isolate-host@device:ws-0377",
+    "sustain:watch@device:ws-0377"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "A16"
+   ],
+   "cadence": null,
+   "claim": "c-f4fbc5b0044d",
+   "do": "Read the record that answers the criterion, with the dates it covers. Record where it is and the period it covers.",
+   "due": null,
+   "evidence": [
+    {
+     "id": "record",
+     "ref": null,
+     "required": true,
+     "what": "an entry in a system of record with who did or decided what, and when"
+    },
+    {
+     "id": "period",
+     "ref": null,
+     "required": true,
+     "what": "the start and the end of what was watched, in UTC"
+    },
+    {
+     "id": "prior-step",
+     "ref": null,
+     "required": true,
+     "what": "the line of the other plan's ledger that records the step in not_before done"
+    }
+   ],
+   "fail": "A record shows the criterion unmet on a day of the period.",
+   "gate": "none",
+   "how": null,
+   "id": "sustain:exit@plan/c-f4fbc5b0044d",
+   "item": "sustain:exit",
+   "kind": "sustain",
+   "labels_defaulted": [],
+   "not_before": {
+    "library": "clear",
+    "plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+    "step": null
+   },
+   "pass": "A record answers the criterion for every day of the period.",
+   "phase": "sustain",
+   "proves": "in-place",
+   "proves_note": "This check shows that it is in place. It does not show that it works: that needs a test, which this plan does not hold.",
+   "ref": {
+    "id": "sustain:exit",
+    "item_sha256": "005d82b8a4e0510b991dbc7f58f71af972da74aaadb4c567804609a8afdc5822",
+    "library": "assess"
+   },
+   "reversible": null,
+   "scope": {
+    "cut": 0,
+    "entities": [],
+    "environment": "as-agreed"
+   },
+   "second": null,
+   "source": {
+    "library": "clear",
+    "plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
+    "source": "clear:exit"
+   },
+   "status": "drafted",
+   "subject": "plan",
+   "title": "one exit criterion of the monitoring period",
+   "unknown": [
+    "No result is recorded for this check.",
+    "The result names another plan or another version of the check.",
+    "The look covered only a part of the scope.",
+    "An expected evidence has no locator.",
+    "The look was not shown to be able to see what it looked for.",
+    "The step this check re-tests is not recorded done.",
+    "The run was invalid: an input differed, a record did not arrive, or the look itself failed."
+   ],
+   "wave": 2
+  },
+  {
+   "action_effect": "read-only",
+   "after": [
+    "decision:close"
+   ],
+   "approver": "incident-lead",
+   "because": [
+    "A16"
+   ],
+   "cadence": null,
+   "claim": null,
+   "do": "A person hands the results of the checks to the libraries that own their subjects.",
+   "due": null,
+   "evidence": [],
+   "fail": null,
+   "gate": "none",
+   "how": null,
+   "id": "hand-back@plan",
+   "item": null,
+   "kind": "conclude",
+   "labels_defaulted": [],
+   "not_before": null,
+   "pass": null,
+   "phase": "conclude",
+   "proves": null,
+   "proves_note": null,
+   "ref": null,
+   "reversible": null,
+   "scope": {
+    "cut": 0,
+    "entities": [],
+    "environment": "as-agreed"
+   },
+   "second": null,
+   "source": null,
+   "status": null,
+   "subject": "plan",
+   "title": "Hand the results on",
+   "unknown": [],
+   "wave": 4
+  }
+ ],
+ "stop": [
+  {
+   "halts": "closing the period and relying on that subject",
+   "then": "hand back to the library that owns it",
+   "when": "a check fails"
+  },
+  {
+   "halts": "that check",
+   "then": "it is not this plan's, list it for a later slice or a lab",
+   "when": "a check would have to change something to be answered"
+  },
+  {
+   "halts": "everything",
+   "then": "back to the response",
+   "when": "attacker activity is seen again"
+  },
+  {
+   "halts": "results against the old one, now stale",
+   "then": "plan again",
+   "when": "a new CLEAR or HARDEN plan exists for the record"
+  }
+ ],
+ "version": "0.1.0"
+}

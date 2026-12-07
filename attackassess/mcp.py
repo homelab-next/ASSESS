@@ -1,15 +1,16 @@
 """The items as a Model Context Protocol server over stdio: read-only, standard library only.
 
-    python3 -m attackassess.mcp [--data DIR]          (installed: assessplan-mcp)
+    python3 -m attackassess.mcp [--data DIR] [--context DIR]   (installed: assessplan-mcp)
 
 It speaks the stateless protocol of 2026-07-28 (server/discover; every request carries _meta) and, for clients that
 open with "initialize", 2025-11-25 and 2025-06-18. Messages are JSON-RPC 2.0, one a line. stdout holds protocol only;
 everything else goes to stderr. No input makes it exit; it exits when stdin closes.
 
 No tool takes a path, a folder, a person's name or an answer: the data folder is the one the operator started the
-server with. Nothing is ever written, run or fetched. Every result starts with how far the item can be trusted, and
-beside the text has structuredContent: the library-answer/1 that the command line's --json prints, or for
-assess_describe the library-describe/1 document.
+server with, and the private folder is the server's environment or its --context flag. Nothing is ever written, run or
+fetched. Every result starts with how far the item can be trusted, and beside the text has structuredContent: the
+library-answer/1 that the command line's --json prints, or for assess_describe the library-describe/1 document.
+The server also makes and checks a plan from documents handed over as objects; no tool takes a path, a folder or a name.
 """
 
 import argparse
@@ -23,9 +24,10 @@ import traceback
 from collections import Counter, deque
 
 from . import __version__, cli, contract, describe, render, status
+from . import serve as serving
 from .files import DATA
 from .library import Library, UnknownId, UnknownPlatform, UnknownSection
-from .model import KINDS, SECTIONS, STATUSES
+from .model import KINDS, SECTIONS, STATUSES, BadInput
 
 MODERN = "2026-07-28"
 # the handshake revisions, the newest first
@@ -39,6 +41,7 @@ TEXT_CAP = 60_000                # characters of one tool answer
 ERROR_CAP = 600
 ID_CAP = 200
 CALLS_PER_MINUTE = 600
+DOCUMENT_CAP = 500_000           # bytes of one encoded document argument
 
 PARSE_ERROR, INVALID_REQUEST, NO_METHOD, INVALID_PARAMS, INTERNAL = -32700, -32600, -32601, -32602, -32603
 UNSUPPORTED_VERSION = -32022
@@ -103,12 +106,46 @@ def limit_argument(arguments, default, most):
     return value
 
 
+def _encode_document(value, expected_schema, name):
+    """Encode a document argument to bytes, checking type, schema and size."""
+    if not isinstance(value, dict):
+        raise ToolError(f"{name} must be an object with a schema field", private=True)
+    if value.get("schema") != expected_schema:
+        raise ToolError(f"{name} must have schema {expected_schema!r}", private=True)
+    try:
+        raw = json.dumps(value, allow_nan=False).encode("utf-8")
+    except (ValueError, RecursionError, UnicodeError):
+        raise ToolError(f"{name} cannot be encoded", private=True) from None
+    if len(raw) > DOCUMENT_CAP:
+        raise ToolError(f"{name} is larger than {DOCUMENT_CAP} bytes", code="too-large", private=True)
+    return raw
+
+
+def _check_as_of(arguments):
+    value = arguments.get("as_of")
+    if value is None:
+        return None
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        raise ToolError("as_of must be a date string in YYYY-MM-DD format", private=True)
+    return value
+
+
+def _check_min_status(arguments):
+    value = arguments.get("min_status")
+    if value is None:
+        return "drafted"
+    if not isinstance(value, str) or value not in STATUSES:
+        raise ToolError(f"min_status must be one of: {', '.join(STATUSES)}", private=True)
+    return value
+
+
 class Tools:
-    def __init__(self, data_dir, private=False):
-        """private: whether the answers may hold more than the package's own data."""
+    def __init__(self, data_dir, private=False, flag=None):
+        """private: whether the answers may hold more than the package's own data. flag: the --context value, kept but never used."""
         self.library, self.private = Library(data_dir), private
+        self.flag = flag
         self._words = None
-        self.meta = None          # what the last call says beside its answer; none in this stage
+        self.meta = None          # what the last call says beside its answer
 
     def line(self, item_id):
         item = self.library.item(item_id)
@@ -224,6 +261,69 @@ class Tools:
             lines.append(f"and {len(found) - limit} more, not shown at limit {limit}")
         return "\n".join(lines), cli.gaps_answer(self.library, found, limit, self.private)
 
+    def assess_plan(self, arguments):
+        """Build a plan from the two documents handed over as objects; read only, private."""
+        clear_bytes = _encode_document(arguments["clear_plan"], "clear-plan/1", "clear_plan") \
+            if arguments.get("clear_plan") is not None else None
+        harden_bytes = _encode_document(arguments["harden_plan"], "harden-plan/1", "harden_plan") \
+            if arguments.get("harden_plan") is not None else None
+        as_of = _check_as_of(arguments)
+        min_status = _check_min_status(arguments)
+        try:
+            built_plan, verdict, lines = serving.build(
+                self.library, clear_bytes, harden_bytes, as_of=as_of, min_status=min_status)
+        except BadInput as error:
+            raise ToolError(str(error), private=True) from None
+        if built_plan is None:
+            raise ToolError(
+                "the plan breaks an invariant, so it is not served",
+                code="rejected", problems=lines, private=True)
+        structured = json.loads(contract.dumps(built_plan))
+        if verdict == serving.INCOMPLETE:
+            self.meta = {"private": True, "exit": 3,
+                         "notes": ["incomplete: the list at the top of the plan is what is missing"]}
+        else:
+            self.meta = {"private": True, "exit": 0, "notes": []}
+        text = (f"status: {built_plan['standing']['weakest']} "
+                "(the weakest content the plan rests on)\n"
+                + render.plan_text(built_plan, [] if verdict == serving.CLEAN else lines))
+        return text, structured
+
+    def assess_lint(self, arguments):
+        """Judge a plan against the inputs it was made from; read only, private."""
+        if arguments.get("plan") is None:
+            raise ToolError("plan is required and must be an object with schema assess-plan/1", private=True)
+        plan_bytes = _encode_document(arguments["plan"], "assess-plan/1", "plan")
+        clear_bytes = _encode_document(arguments["clear_plan"], "clear-plan/1", "clear_plan") \
+            if arguments.get("clear_plan") is not None else None
+        harden_bytes = _encode_document(arguments["harden_plan"], "harden-plan/1", "harden_plan") \
+            if arguments.get("harden_plan") is not None else None
+        as_of = _check_as_of(arguments)
+        min_status = _check_min_status(arguments)
+        try:
+            document = json.loads(plan_bytes.decode("utf-8"))
+        except (ValueError, RecursionError, UnicodeError):
+            raise ToolError("the plan cannot be parsed", private=True) from None
+        try:
+            verdict, lines, notes = serving.lint_plan(
+                document, clear_bytes, harden_bytes, self.library, as_of=as_of, min_status=min_status)
+        except BadInput as error:
+            raise ToolError(str(error), private=True) from None
+        head = "status: none (no item is in this answer)"
+        if verdict == serving.REFUSED:
+            raise ToolError(
+                "the plan breaks an invariant, so it is not served",
+                head=head, code="rejected", problems=lines, private=True)
+        structured = contract.answer("lint", {"verdict": verdict, "lines": lines}, notes=notes, private=True)
+        if verdict == serving.INCOMPLETE:
+            self.meta = {"private": True, "exit": 3,
+                         "notes": ["incomplete: the plan is served with its list of what is missing"] + notes}
+        else:
+            self.meta = {"private": True, "exit": 0, "notes": notes}
+        text = head + "\n" + verdict + "\n" + "\n".join(
+            " ".join(clean(str(line), 300).split()) for line in lines[:50])
+        return text, structured
+
 
 def _tool(name, description, properties, required=()):
     schema = {"type": "object", "properties": properties, "additionalProperties": False}
@@ -241,6 +341,10 @@ def _limit(default, most):
     return {"type": "integer", "minimum": 1, "maximum": most, "description": f"at most this many; {default} if absent"}
 
 
+def _object(description):
+    return {"type": "object", "description": description}
+
+
 # in a fixed order, so that a client can cache the list
 TOOL_LIST = [
     _tool("assess_describe", "What this library emits: its schemas, tools, status words and sections, as "
@@ -254,12 +358,25 @@ TOOL_LIST = [
           {"id": _string("an item ID, for example state:M1032 or detect:T1053.005"),
            "section": _string("every section that has text if absent", enum=list(SECTIONS)),
            "platform": _string("an ATT&CK platform the item lists, for example Windows")}, ["id"]),
+    _tool("assess_lint", "Judge a plan against the inputs it was made from. Read only; the answer is private.",
+          {"plan": _object("the plan to judge, as an assess-plan/1 object"),
+           "clear_plan": _object("a clear-plan/1 object the plan was made from"),
+           "harden_plan": _object("a harden-plan/1 object the plan was made from"),
+           "as_of": _string("the date the plan is for, YYYY-MM-DD", maxLength=10),
+           "min_status": _string("hold checks whose item is below this status", enum=list(STATUSES))},
+          ["plan"]),
     _tool("assess_list", "Item IDs and titles that match every filter given, each with its status per platform.",
           {"kind": _string("an item kind", enum=list(KINDS)),
            "technique": _string("an ATT&CK technique ID, for example T1021.001"),
            "mitigation": _string("an ATT&CK mitigation ID, for example M1032"),
            "platform": _string("for example Linux"),
            "status": _string("a trust status", enum=list(STATUSES)), "limit": _limit(200, 200)}),
+    _tool("assess_plan", "Build an assessment plan from a clear plan and a hardening plan handed over as objects. "
+                         "Read only; the answer is private.",
+          {"clear_plan": _object("a clear-plan/1 object"),
+           "harden_plan": _object("a harden-plan/1 object"),
+           "as_of": _string("the date the plan is for, YYYY-MM-DD", maxLength=10),
+           "min_status": _string("hold checks whose item is below this status", enum=list(STATUSES))}),
 ]
 TOOL_LIST.sort(key=lambda tool: tool["name"])
 ARGUMENTS = {tool["name"]: set(tool["inputSchema"]["properties"]) for tool in TOOL_LIST}
@@ -275,9 +392,9 @@ class Unavailable:
         return fail
 
 
-def load_tools(data_dir, private):
+def load_tools(data_dir, private, flag=None):
     try:
-        return Tools(data_dir, private)
+        return Tools(data_dir, private, flag)
     except Exception:
         log(traceback.format_exc())
         return Unavailable()
@@ -452,13 +569,14 @@ def serve(server, source, sink):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="assessplan-mcp", description="The items as an MCP server over stdio.")
     parser.add_argument("--data", help="a data folder other than the package's")
+    parser.add_argument("--context", help="the private folder the plan tool reads, also FAMILY_PRIVATE_DIR; never a tool's argument")
     args = parser.parse_args(argv)
     # the protocol keeps the real stdout; anything else that is printed goes to stderr
     sys.stdout.flush()
     sink = os.fdopen(os.dup(sys.stdout.fileno()), "wb")
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
     sys.stdout = sys.stderr
-    tools = load_tools(args.data or DATA, args.data is not None)
+    tools = load_tools(args.data or DATA, args.data is not None, args.context)
     log(f"serving {len(tools.library.ids())} items, read-only" if isinstance(tools, Tools)
         else "the library could not be loaded: every call is answered with an error")
     try:
