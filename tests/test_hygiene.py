@@ -124,8 +124,9 @@ class Hygiene(unittest.TestCase):
                     self.assertIn(part, text)
 
     def test_the_readme_says_what_cannot_be_trusted(self):
-        head = "\n".join((REPO / "README.md").read_text(encoding="utf-8").splitlines()[:25]).casefold()
-        for part in ("skeleton", "nothing is reviewed", "draft", "never an instruction", "takes no action", "runs nothing"):
+        head = "\n".join((REPO / "README.md").read_text(encoding="utf-8").splitlines()[:40]).casefold()
+        for part in ("skeleton", "nothing is reviewed", "draft", "never an instruction", "takes no action", "runs nothing",
+                     "real incident", "not built", "not usable beyond exercises", "assessplan-mcp"):
             with self.subTest(part=part):
                 self.assertIn(part, head)
 
