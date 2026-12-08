@@ -129,3 +129,45 @@ the code.
 
 The slice is therefore **not marked usable**: the README says "NOT usable beyond exercises". A person-signed review of the
 rules is still needed.
+
+## Stage C gate (2026-12-08)
+
+The adversarial reviews that the plan names for Task 26 (the fold) and Task 28 (stage C: green by absence through any path, a
+hold dropped, a lesson invented; and a re-run of review 2 of Task 24 over the new commands) were **not run**. The owner decided
+to limit review cost.
+
+What stands in their place: the property test over 2,000 seeded sets of records, written before `attackassess/standing.py`
+(`tests/test_standing_property.py`: no crash, no word above `pass-stated`, a `pass-stated` check only where an independent
+reading finds a whole, current, complete pass, nothing added that is no pass makes one, removing a pass, an evidence or a
+locator never raises a standing); one test for each row of design 4.2 and each line of 4.3; and the round trip with the real
+CLEAR and HARDEN plans (`tests/test_round_trip.py`). These are deterministic checks written by the author of the code. They
+are not a review by a reader who did not write it. The independent linter (`attackassess/lint.py`) was not changed.
+
+The slice is **not usable beyond exercises**: a person-signed review of the rules is still needed, and no agent can supply it.
+
+Points settled in the build (a person may rule otherwise from the design text):
+
+- **The form of the commands.** `fold PLAN RESULT...` and `handback PLAN RESULT...` take the result files, or folders read in
+  the order of their names, as arguments, not the design's `--plan` and `--results`. `improvement new` and `check` keep the
+  design's flags. A result file that cannot be read refuses the whole command (exit 2): a record left out could have been a
+  fail. `fold` exits 0: it is a reading; the exit 3 is the hand-back's.
+- **`standing.of(step, records, plan_sha256=None)`.** The plan's hash is a third argument; `fold` always gives it (and gives
+  one that matches nothing where the plan holds none, so no record is current). Without it only the version of the check is
+  compared. A check is a step of the plan that names an item (has a `ref`); a decision step and `hand-back` are no check.
+- **The decider.** A record is read by itself first (stale, fail, unknown, pass-stated). The latest by `ended` decides, a time
+  that cannot be read being later than any; except that a record that is not a stated pass that stands, written after the
+  last one that is, decides. A `fail` stays `fail` whatever else is wrong with the record (a doubtful fail is a fail), unless
+  it names another plan (then `stale`, as the table's order says).
+- **"Removing a record never raises a standing" (plan, Task 26).** It cannot hold of every record: by design 4.2 a record that is
+  no pass, written after the last pass, decides, so taking it away shows the pass before it. The property test holds it for
+  the removal of a record that stands as a pass, an evidence and a locator, and holds that adding anything that is no
+  stated pass never makes a check `pass-stated`.
+- **Open in the hand-back.** `close.open` counts every check that is not `pass-stated` (open and failed together), so no count
+  can read as closable while a fail stands. A plan with no check is open (exit 3): nothing is shown. A temporary measure
+  that is open but not failed gets its own sentence ("not shown to be in the state its owner decided"); the design words only
+  the fail.
+- **`improvement/1`.** ASSESS's check follows the contract's own vocabulary: `library` is `clear`, `hunt` or `harden`, and it
+  was not widened. The template carries `id` and `author` (CLEAR's check requires both; the contract text names neither), the
+  `id` made from the plan's hash and the step's ID, and `author` the placeholder text CLEAR's own template uses. The
+  sibling lessons library (LEARN) reads `improvement/1` files as CLEAR writes them and keeps one from a library it does not
+  know with a note: the lessons library takes these records.

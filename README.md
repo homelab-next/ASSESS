@@ -17,7 +17,8 @@ show it. Is the state what was said? Would the detections be seen? Was the resto
 Use it on invented cases only. Do not rely on it in a real incident.
 
 A person-signed review of the rules (A01 to A28 and I01 to I29 of `docs/design.md`) is still needed. No agent can
-supply it. The adversarial reviews planned for this slice were not run (see `docs/notes.md`, "Task 24 gate").
+supply it. The adversarial reviews planned for the planner and for stage C were not run (see `docs/notes.md`, "Task 24
+gate" and "Stage C gate").
 
 ## What is built
 
@@ -31,13 +32,29 @@ supply it. The adversarial reviews planned for this slice were not run (see `doc
   wrote.
 - The library by ID: `get`, `list`, `gaps`, `hash`, `check`, `catalogue`, `describe`.
 
-## What is NOT built yet (Stage C)
+## What Stage C adds
 
-- Folding results into standings.
-- The hand-back to CLEAR, HARDEN, HUNT and the lessons repository.
-- Lessons templates.
+- **The fold** (`fold PLAN RESULT...`, and the read-only MCP tool `assess_fold`): the result files of a plan, read in the
+  order given (a folder in the order of its names), become one word for each check: `not-run`, `stale`, `unknown`, `fail`
+  or `pass-stated`, and the five counts, never a rate. Nothing unanswered, partial, stale or invalid counts as
+  `pass-stated`, and a record that is a stated pass of a part of the scope, or of a check whose scope was cut, or with a
+  required locator empty, is `unknown`. The word of a check is never stored in the plan.
+- **The hand-back** (`handback PLAN RESULT...`): one sealed document, `assess-handback/1`, with a hold row for each
+  check that is not `pass-stated`, in words for CLEAR, HARDEN or HUNT, the counts, and an improvement row for each fail. It
+  holds no text of any result's note and releases nothing: a person answers every decision. The exit is 3 while anything is
+  open or failed and 0 only when every check is `pass-stated`.
+- **Lessons templates** (`improvement new`, `improvement check`): an `improvement/1` record for a failed or open check,
+  with `lessons` left empty for a person to write; `check` refuses an empty one.
+- **The executor's part** is in `docs/executor.md`.
 
-Until then, a result file is checked and nothing more: no standing is computed from it.
+`pass-stated` is the highest word and it is a claim written in a file: a result file says what whoever wrote it said. The
+slice is **not usable beyond exercises**. A person-signed review of the rules is still needed, and no agent can supply it.
+
+## What is NOT built yet
+
+- `passed`: a record that a person accepted and the caller authenticated. The word is declared and reachable nowhere.
+- A reader of the hand-back in CLEAR, HARDEN or HUNT. The shape is a proposal to them, not a requirement.
+- Anything that runs a check. ASSESS plans checks and folds the files a person or an executor wrote.
 
 ## Status words of an item
 
@@ -104,7 +121,21 @@ assessplan result check tests/fixtures/results/pass-part.toml --plan tests/fixtu
 #> result: stated pass, folds to unknown: scope is not whole
 ```
 
-A stated pass with a part scope is not an error of the file. It is reported as folding to unknown. Nothing folds it yet.
+A stated pass with a part scope is not an error of the file. It is reported as folding to unknown, and the fold does so:
+
+```
+assessplan fold tests/fixtures/fold/plan.json tests/fixtures/fold/pass.toml tests/fixtures/fold/fail.toml
+#> counts: pass-stated 1, fail 1, unknown 0, stale 0, not-run 0
+assessplan handback tests/fixtures/fold/plan.json tests/fixtures/fold/pass.toml tests/fixtures/fold/fail.toml
+# exit 3
+#> "schema": "assess-handback/1"
+assessplan improvement new --plan tests/fixtures/fold/plan.json --result tests/fixtures/fold/fail.toml > improvement.toml
+assessplan improvement check improvement.toml
+#> lessons: is empty
+# exit 1
+assessplan improvement check tests/fixtures/fold/improvement.toml --plan tests/fixtures/fold/plan.json
+#> clean
+```
 
 Read the plan with a private folder:
 
@@ -118,7 +149,8 @@ folder from a caller.
 
 ## More
 
-`docs/design.md` is the design, `docs/decisions.md` the decisions, `docs/plan.md` the build plan, `docs/testing.md` how
+`docs/design.md` is the design, `docs/decisions.md` the decisions, `docs/plan.md` the build plan, `docs/executor.md` what an
+executor does with a plan and what it never does, `docs/testing.md` how
 the suite works and what it does not prove, `docs/contract.md` the contract shared with the sibling libraries.
 
 ## MITRE ATT&CK

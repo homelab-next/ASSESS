@@ -25,6 +25,19 @@ planner and the linter are not imported by the tests that judge them.
 - **The temp-folder guard.** Tests make folders only through `tests/support.py` (`tmp`, `scratch`), in `/dev/shm` or
   `TMPDIR`, remove them by their exact path, and `tests/test_tmp_hygiene.py` shows that nothing is left even when a
   process is stopped.
+- **The fold and its property test.** `tests/test_standing.py` holds one test for each row of design 4.2 and each line of 4.3.
+  `tests/test_standing_property.py` folds 2,000 seeded sets of records, half of them hostile (odd types, duplicates, records
+  for no step, another plan's hash, hostile text), and holds: no crash, the five counts add to the checks, no word above
+  `pass-stated`, a `pass-stated` check only where an independent reading written in the test finds a whole, current,
+  complete pass, adding a record that is no such pass never makes a check `pass-stated`, and removing a pass, an evidence
+  or a locator never raises a standing. It was written before `attackassess/standing.py`.
+- **The hand-back and the lessons records.** `tests/test_handback.py` and `tests/test_improvement.py`: each hold row and its
+  sentence, no `release` key anywhere, the exit, the same bytes; `lessons` empty in a new template and refused by `check`.
+  Where CLEAR is beside this repository, its own `improvement check` is run as a read only subprocess on a filled template.
+- **The round trip.** `tests/test_round_trip.py`: where CLEAR and HARDEN are beside this repository (skipped where not), each
+  of CLEAR's shipped scenarios becomes a CLEAR plan, a HARDEN plan and an ASSESS plan, which the linter reads, which folds
+  and hands back. The siblings are run as subprocesses without bytecode and a snapshot of their files is taken before and
+  after. A stored fixture that is not what a sibling writes now is a note on standard error naming the scenario.
 - **Documents.** `tests/test_docs.py` runs every command of the README, checks the contract text by its hash, and checks
   that every `lint-` block of the design, every rule A01 to A28 and every invariant I01 to I29 is named by a test.
 
@@ -50,4 +63,6 @@ leaf sweep take longer than the default run.
 - No real incident, real executor or real private folder was used. Plans were made from invented inputs and from CLEAR's
   and HARDEN's shipped plans only.
 - It does not prove an item is true. Every item is a skeleton or a model's draft that no person has read.
-- The three adversarial reviews of Task 24 were not run (`docs/notes.md`, "Task 24 gate").
+- The three adversarial reviews of Task 24 were not run (`docs/notes.md`, "Task 24 gate"), nor the reviews of stage C
+  ("Stage C gate"). The property test and the round trip stand in their place; they are not a reader who did not write the code.
+- `pass-stated` is a claim written in a file. The fold shows what the files say, never that it is true.

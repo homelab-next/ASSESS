@@ -50,7 +50,8 @@ class Readme(unittest.TestCase):
                       "not usable beyond exercises", "person-signed review"):
             self.assertIn(words, first)
         self.assertIn("## What is NOT built yet", README)
-        for word in ("Folding results", "hand-back", "Lessons templates", "Stage C"):
+        self.assertIn("## What Stage C adds", README)
+        for word in ("`fold PLAN RESULT...`", "assess-handback/1", "Lessons templates", "docs/executor.md"):
             self.assertIn(word, README)
 
     def test_every_command_runs_as_written_and_gives_what_it_shows(self):
@@ -69,7 +70,7 @@ class Readme(unittest.TestCase):
                     self.assertIn(text, out, line)
 
     def test_no_private_data_in_the_documents(self):
-        for name in ("README.md", "NOTICE", "docs/testing.md", "docs/contract.md"):
+        for name in ("README.md", "NOTICE", "docs/testing.md", "docs/contract.md", "docs/executor.md"):
             text = (REPO / name).read_text(encoding="utf-8")
             self.assertNotRegex(text, r"/home/|/Users/|\b(?:10|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+", name)
 
