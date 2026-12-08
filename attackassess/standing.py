@@ -111,20 +111,29 @@ def _hash(record):
         return contract.sha256(results.shown(record))
 
 
-def fold(plan, records):
-    """{"steps": {id: {standing, result_sha256, why}}, "counts": {the five words}} over the checks of a plan: its steps
-    that name an item. Nothing is read but the two arguments; nothing is changed or stored."""
+def checks(plan):
+    """[(name, step)] of the checks of a plan, in its order: the steps that name an item. A name is the step's ID, or its `x-` form
+    where the ID is no plain name; a name is held once."""
     steps = plan.get("steps") if isinstance(plan, dict) else None
-    sha = plan.get("sha256") if isinstance(plan, dict) else None
-    given = records if isinstance(records, (list, tuple)) else ()
-    out = {}
-    counts = {word: 0 for word in WORDS}
+    found, seen = [], set()
     for step in steps if isinstance(steps, list) else ():
         if not isinstance(step, dict) or not isinstance(step.get("id"), str) or not isinstance(step.get("ref"), dict):
             continue
         name = text.safe_id(step["id"])
-        if name in out:
-            continue
+        if name not in seen:
+            seen.add(name)
+            found.append((name, step))
+    return found
+
+
+def fold(plan, records):
+    """{"steps": {id: {standing, result_sha256, why}}, "counts": {the five words}} over the checks of a plan: its steps
+    that name an item. Nothing is read but the two arguments; nothing is changed or stored."""
+    sha = plan.get("sha256") if isinstance(plan, dict) else None
+    given = records if isinstance(records, (list, tuple)) else ()
+    out = {}
+    counts = {word: 0 for word in WORDS}
+    for name, step in checks(plan):
         word, line, record = _decide(step, given, sha if results._hex(sha) else "")
         out[name] = {"standing": word, "result_sha256": _hash(record) if record is not None else None, "why": line}
         counts[word] += 1
