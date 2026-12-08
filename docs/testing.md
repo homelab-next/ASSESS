@@ -37,7 +37,7 @@ planner and the linter are not imported by the tests that judge them.
 - **The round trip.** `tests/test_round_trip.py`: where CLEAR and HARDEN are beside this repository (skipped where not), each
   of CLEAR's shipped scenarios becomes a CLEAR plan, a HARDEN plan and an ASSESS plan, which the linter reads, which folds
   and hands back. The siblings are run as subprocesses without bytecode and a snapshot of their files is taken before and
-  after. A stored fixture that is not what a sibling writes now is a note on standard error naming the scenario.
+  after. A stored fixture that is not what a sibling writes now is a note on standard error naming the scenario. `python3 -B -m tests.make_fixtures` regenerates every stored CLEAR and HARDEN plan from the siblings as they are (read only, output byte-stable); with `--check` it only reports.
 - **Documents.** `tests/test_docs.py` runs every command of the README, checks the contract text by its hash, and checks
   that every `lint-` block of the design, every rule A01 to A28 and every invariant I01 to I29 is named by a test.
 

@@ -171,3 +171,20 @@ Points settled in the build (a person may rule otherwise from the design text):
   `id` made from the plan's hash and the step's ID, and `author` the placeholder text CLEAR's own template uses. The
   sibling lessons library (LEARN) reads `improvement/1` files as CLEAR writes them and keeps one from a library it does not
   know with a note: the lessons library takes these records.
+
+## 2026-12-08: Fixtures refreshed
+
+The five stored HARDEN plans in `tests/fixtures/harden` were regenerated with `tests/make_fixtures.py` (the CLEAR plans beside
+them were already what CLEAR writes). What changed in HARDEN's output, the same in all five scenarios: HARDEN no longer takes the
+plan's date from CLEAR's plan (its decision F3). With no `--as-of`, `as_of` and `input.as_of` are now `null` (were CLEAR's
+date), each `normalize[]` row's `due` and `due_start` are `null` and each `decisions[]` row's `due` is `null` (were dates;
+`due_in_days` and the period text are unchanged), and `defaults` holds the one entry `no-date` where it held `due-start` and
+`no-clear-date`; `sha256` follows. No field was added, removed or given a new meaning. ASSESS's reader already takes a `null`
+date as none (`attackassess/intake.py` reads `as_of` and `due` only where they are real dates), so nothing is ignored and no code
+changed.
+
+The same five HARDEN plans are also stored in the shipped scenario folders (`attackassess/data/scenarios/NAME/harden-plan.json`)
+and as the small stored ASSESS plan (`tests/fixtures/plans/hunt-outcome-only.plan.json`); `tests/make_fixtures.py` makes these
+again too. Expected values that moved with the dates: `side.as_of` and one normalize `due` in `tests/test_intake_harden.py` are
+now `None`, and `tests/contract_shapes.json` records `input.harden.as_of` and `steps[].due` as `null` alone, as the sample
+plan no longer holds a date there (the contract's types for the two keys, text or `null`, are unchanged).

@@ -343,11 +343,11 @@
    "version": "0.1.0"
   },
   "harden": {
-   "as_of": "2026-12-07",
+   "as_of": null,
    "clear_plan_sha256": "66c28751c806f591f6d5d2c22cdd6f8a11bd8e0b778da6d8d1d7ea4ea5e204c3",
    "hash_ok": true,
    "incomplete": 0,
-   "sha256": "e0460366138b0bd84c94105845ea2d4a3b85ade5de14c95fb649d3aa301bec9d",
+   "sha256": "b068cf15192d7bf34f68a04525c1fc368a9cec8b6f427e728bbd85d994fa52b7",
    "version": "0.1.0",
    "weakest": "skeleton"
   },
@@ -400,7 +400,7 @@
  },
  "rules_sha256": "73e545afc5c4930d6a10414262f03b756492c55014e5e9d12e4d5be84484c320",
  "schema": "assess-plan/1",
- "sha256": "6b50ba591a7264283ab6335b7f0d6ce59ffa8b0162fd6a823a60abed58130d8d",
+ "sha256": "5f960a30c3ed1ef3cacd27f694e54f058532694b85bbd1211407c3791296d0cb",
  "standing": {
   "counts": {
    "drafted": 6
@@ -504,7 +504,7 @@
    "cadence": null,
    "claim": "c-2ae1e01ffced",
    "do": "Read the record of the measure for its owner and its due date. Read the state of the measure on each entity of its scope and note the date of the reading.",
-   "due": "2026-12-14",
+   "due": null,
    "evidence": [
     {
      "id": "record",
@@ -534,7 +534,7 @@
    "labels_defaulted": [],
    "not_before": {
     "library": "harden",
-    "plan_sha256": "e0460366138b0bd84c94105845ea2d4a3b85ade5de14c95fb649d3aa301bec9d",
+    "plan_sha256": "b068cf15192d7bf34f68a04525c1fc368a9cec8b6f427e728bbd85d994fa52b7",
     "step": null
    },
    "pass": "The record names an owner and a due date that has not passed, and each entity shows the stated state.",
@@ -557,7 +557,7 @@
    "second": null,
    "source": {
     "library": "harden",
-    "plan_sha256": "e0460366138b0bd84c94105845ea2d4a3b85ade5de14c95fb649d3aa301bec9d",
+    "plan_sha256": "b068cf15192d7bf34f68a04525c1fc368a9cec8b6f427e728bbd85d994fa52b7",
     "source": "harden:normalize"
    },
    "status": "drafted",

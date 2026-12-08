@@ -335,7 +335,7 @@
    "dict"
   ],
   "input.harden.as_of": [
-   "str"
+   "NoneType"
   ],
   "input.harden.clear_plan_sha256": [
    "str"
@@ -480,8 +480,7 @@
    "str"
   ],
   "steps[].due": [
-   "NoneType",
-   "str"
+   "NoneType"
   ],
   "steps[].evidence": [
    "list"

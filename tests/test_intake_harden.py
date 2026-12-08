@@ -64,7 +64,7 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(side.incomplete_rows, [])
         self.assertTrue(side.hash_ok)
         self.assertEqual(side.sha256, doc()["sha256"])
-        self.assertEqual((side.version, side.as_of, side.weakest, side.incomplete), ("0.1.0", "2026-12-07", "skeleton", 0))
+        self.assertEqual((side.version, side.as_of, side.weakest, side.incomplete), ("0.1.0", None, "skeleton", 0))
         self.assertEqual(side.clear_plan_sha256, clear_doc()["sha256"])
         self.assertEqual(measure(side, "M1018")["where"], ["device:fs-02", "persistence:scheduled-task/\\exampleupdater@fs-02", "user:adm.kline"])
         self.assertEqual(measure(side, "M1018")["techniques"], ["T1021.001", "T1053.005"])
@@ -91,7 +91,7 @@ class Fixtures(unittest.TestCase):
         side = read(doc())
         row = [r for r in side.normalize if r["action"] == "block-endpoint"][0]
         self.assertEqual((row["key"], row["owner"], row["due"], row["clear_lifts"]),
-                         ("block-endpoint@endpoint:updates.example.net", "network-admin", "2026-12-14", False))
+                         ("block-endpoint@endpoint:updates.example.net", "network-admin", None, False))
         self.assertEqual(set(row), {"key", "subject", "clear_step", "action", "target", "owner", "due", "clear_lifts",
                                     "labels_defaulted"})
         self.assertEqual(row["subject"], "block-endpoint@endpoint:updates.example.net")

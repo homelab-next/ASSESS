@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-07",
+ "as_of": null,
  "attack_version": "20.1",
  "content_sha256": "2ed97082e629a26f9adf8b7de42477813e8a57a8d84a9f6e7ea16539c9e36ffe",
  "decisions": [
@@ -832,7 +832,7 @@
     "lift@block-endpoint@endpoint:updates.example.net",
     "verify-adopt@block-endpoint@endpoint:updates.example.net"
    ],
-   "due": "2026-12-14"
+   "due": null
   },
   {
    "id": "decision:normalize:disable-account@user:adm.kline",
@@ -871,7 +871,7 @@
     "adopt@disable-account@user:adm.kline",
     "verify-adopt@disable-account@user:adm.kline"
    ],
-   "due": "2026-12-21"
+   "due": null
   },
   {
    "id": "decision:normalize:disable-account@user:m.ortiz",
@@ -910,7 +910,7 @@
     "adopt@disable-account@user:m.ortiz",
     "verify-adopt@disable-account@user:m.ortiz"
    ],
-   "due": "2026-12-21"
+   "due": null
   },
   {
    "id": "decision:normalize:isolate-host@device:fs-02",
@@ -949,7 +949,7 @@
     "adopt@isolate-host@device:fs-02",
     "verify-adopt@isolate-host@device:fs-02"
    ],
-   "due": "2026-12-14"
+   "due": null
   },
   {
    "id": "decision:normalize:isolate-host@device:ws-0142",
@@ -988,7 +988,7 @@
     "adopt@isolate-host@device:ws-0142",
     "verify-adopt@isolate-host@device:ws-0142"
    ],
-   "due": "2026-12-14"
+   "due": null
   },
   {
    "id": "decision:normalize:quarantine-mail@incident",
@@ -1028,7 +1028,7 @@
     "lift@quarantine-mail@incident",
     "verify-adopt@quarantine-mail@incident"
    ],
-   "due": "2026-12-14"
+   "due": null
   },
   {
    "id": "decision:rollout:M1018",
@@ -1427,16 +1427,10 @@
  ],
  "defaults": [
   {
-   "what": "due-start",
-   "used": "the period counts from the date of this plan, as the response plan has no date",
-   "why": "the response plan states no start for a temporary measure",
-   "closes": "the start of each temporary measure, from the executor's record"
-  },
-  {
-   "what": "no-clear-date",
-   "used": "the period counts from the date of this plan",
-   "why": "the response plan has no date that is a real date",
-   "closes": "as_of in the response plan"
+   "what": "no-date",
+   "used": "no plan date: nothing can be overdue, and no due date is counted from a plan date",
+   "why": "there is no --as-of, and the date of the response plan is never the date of this plan",
+   "closes": "--as-of YYYY-MM-DD"
   }
  ],
  "edges": [
@@ -3560,7 +3554,7 @@
   "severity": "LOW",
   "return_to_hunt": false,
   "clear_incomplete": 0,
-  "as_of": "2026-12-07",
+  "as_of": null,
   "clear_as_of": null
  },
  "library": "harden",
@@ -4047,8 +4041,8 @@
    "title": "Block the attacker's address or name",
    "state": "assumed-in-force",
    "owner": "network-admin",
-   "due": "2026-12-14",
-   "due_start": "2026-12-07",
+   "due": null,
+   "due_start": null,
    "due_in_days": 7,
    "period_why": "7 days: emergency workaround, NIST RS.MI.N1: block-endpoint stands shorter than the default, as it is the more dangerous to forget",
    "overdue": false,
@@ -4068,8 +4062,8 @@
    "title": "Disable the account",
    "state": "assumed-in-force",
    "owner": "identity-admin",
-   "due": "2026-12-21",
-   "due_start": "2026-12-07",
+   "due": null,
+   "due_start": null,
    "due_in_days": 14,
    "period_why": "14 days: the rules' default, NIST SP 800-61r3: a temporary workaround removed within two weeks",
    "overdue": false,
@@ -4096,8 +4090,8 @@
    "title": "Disable the account",
    "state": "assumed-in-force",
    "owner": "identity-admin",
-   "due": "2026-12-21",
-   "due_start": "2026-12-07",
+   "due": null,
+   "due_start": null,
    "due_in_days": 14,
    "period_why": "14 days: the rules' default, NIST SP 800-61r3: a temporary workaround removed within two weeks",
    "overdue": false,
@@ -4117,8 +4111,8 @@
    "title": "Isolate the device from the network",
    "state": "assumed-in-force",
    "owner": "system-owner",
-   "due": "2026-12-14",
-   "due_start": "2026-12-07",
+   "due": null,
+   "due_start": null,
    "due_in_days": 7,
    "period_why": "7 days: emergency workaround, NIST RS.MI.N1: isolate-host stands shorter than the default, as it is the more dangerous to forget",
    "overdue": false,
@@ -4147,8 +4141,8 @@
    "title": "Isolate the device from the network",
    "state": "assumed-in-force",
    "owner": "system-owner",
-   "due": "2026-12-14",
-   "due_start": "2026-12-07",
+   "due": null,
+   "due_start": null,
    "due_in_days": 7,
    "period_why": "7 days: emergency workaround, NIST RS.MI.N1: isolate-host stands shorter than the default, as it is the more dangerous to forget",
    "overdue": false,
@@ -4177,8 +4171,8 @@
    "title": "Quarantine the message in every mailbox",
    "state": "assumed-in-force",
    "owner": "system-owner",
-   "due": "2026-12-14",
-   "due_start": "2026-12-07",
+   "due": null,
+   "due_start": null,
    "due_in_days": 7,
    "period_why": "7 days: the shortest period of the rules, because what this row is cannot be told",
    "overdue": false,
@@ -4194,7 +4188,7 @@
  "not_planned": [],
  "rules_sha256": "9132e75905bc6e1251d65c3047f265ac2b03e7be0c724421eaf9790c1525fa84",
  "schema": "harden-plan/1",
- "sha256": "bfc2be50cfef39879a6643fa0285fe1ed318f9be284813cc4433545921d4ff83",
+ "sha256": "fdee41644ef76a08dcd048f2a72759e9383af850cb4a4d7b75e50aac5e16a424",
  "standing": {
   "weakest": "skeleton",
   "counts": {

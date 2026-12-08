@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-07",
+ "as_of": null,
  "attack_version": "20.1",
  "content_sha256": "2ed97082e629a26f9adf8b7de42477813e8a57a8d84a9f6e7ea16539c9e36ffe",
  "decisions": [
@@ -183,7 +183,7 @@
     "adopt@isolate-host@device:ws-0412",
     "verify-adopt@isolate-host@device:ws-0412"
    ],
-   "due": "2026-12-14"
+   "due": null
   },
   {
    "id": "decision:rollout:M1015",
@@ -269,16 +269,10 @@
  ],
  "defaults": [
   {
-   "what": "due-start",
-   "used": "the period counts from the date of this plan, as the response plan has no date",
-   "why": "the response plan states no start for a temporary measure",
-   "closes": "the start of each temporary measure, from the executor's record"
-  },
-  {
-   "what": "no-clear-date",
-   "used": "the period counts from the date of this plan",
-   "why": "the response plan has no date that is a real date",
-   "closes": "as_of in the response plan"
+   "what": "no-date",
+   "used": "no plan date: nothing can be overdue, and no due date is counted from a plan date",
+   "why": "there is no --as-of, and the date of the response plan is never the date of this plan",
+   "closes": "--as-of YYYY-MM-DD"
   }
  ],
  "edges": [
@@ -599,7 +593,7 @@
   "severity": "LOW",
   "return_to_hunt": true,
   "clear_incomplete": 0,
-  "as_of": "2026-12-07",
+  "as_of": null,
   "clear_as_of": null
  },
  "library": "harden",
@@ -683,8 +677,8 @@
    "title": "Isolate the device from the network",
    "state": "assumed-in-force",
    "owner": "system-owner",
-   "due": "2026-12-14",
-   "due_start": "2026-12-07",
+   "due": null,
+   "due_start": null,
    "due_in_days": 7,
    "period_why": "7 days: emergency workaround, NIST RS.MI.N1: isolate-host stands shorter than the default, as it is the more dangerous to forget",
    "overdue": false,
@@ -700,7 +694,7 @@
  "not_planned": [],
  "rules_sha256": "9132e75905bc6e1251d65c3047f265ac2b03e7be0c724421eaf9790c1525fa84",
  "schema": "harden-plan/1",
- "sha256": "e0de62e40b82772dab7d055c6cb6ddf5879158fb5fb9aaa2e318dbbfa6133579",
+ "sha256": "5fda83bbf77ab992edd734be189d93e065c02952a5695c625752f35523c39ee5",
  "standing": {
   "weakest": "skeleton",
   "counts": {
