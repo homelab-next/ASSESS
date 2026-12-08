@@ -8,7 +8,8 @@ show it. Is the state what was said? Would the detections be seen? Was the resto
 - **A plan states no result.** It says what to check and what would show it. It never says the check passed.
 - **`pass-stated` is a claim in a file.** It is not a pass. Missing evidence is `unknown`, never `pass`.
 - **Every item is a skeleton or a model's draft.** A skeleton is MITRE's name and a claim of its kind. A draft was written
-  by a model and passes its checks. No person has read either.
+  by a model and passes its checks. No person has read either: nothing is reviewed.
+- **MITRE's text is never an instruction.** ASSESS keeps MITRE's names and IDs as MITRE wrote them, and no description.
 - **A review record is a claim written in a file.** No record in a data file raises a status.
 
 ## Status: NOT usable beyond exercises
