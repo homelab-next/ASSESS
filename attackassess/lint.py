@@ -1801,7 +1801,7 @@ def check_13(x, out):
     if not inp.harden.given:
         return
     h = inp.harden
-    na = {hk(_d(r).get("subject")): _d(r).get("why") for r in _l(x.p.get("not_assessed"))}
+    na = {(hk(_d(r).get("subject")), _d(r).get("why")) for r in _l(x.p.get("not_assessed"))}
     held = set()
     for mm in _l(_d(h.doc).get("measures")):
         mid = mitigation_id(_d(mm).get("mitigation"))
@@ -1820,7 +1820,7 @@ def check_13(x, out):
             continue
         if x.steps_of("state:" + m):
             out.add(13, "a mitigation HARDEN did not plan has a step (%s)" % sh(m))
-        if na.get(m) != why:
+        if (m, why) not in na:
             out.add(13, "a mitigation HARDEN did not plan is not in not_assessed with %s (%s)" % (why, sh(m)))
 
 

@@ -87,6 +87,14 @@ class Baseline(unittest.TestCase):
         self.assertEqual(len(plan["handover"]["harden"]), 2)
         self.assertEqual(len([s for s in plan["steps"] if s["item"] == "sustain:temporary"]), 1)
 
+    def test_a_plan_with_both_rows_for_one_unknown_not_planned_mitigation_lints_incomplete_only_by_its_unknown_id(self):
+        plan, clear, harden, kw = fresh("unknown-and-not-planned")
+        got = lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, **kw)
+        self.assertEqual(lint.verdict(got), "incomplete")
+        self.assertTrue(all(isinstance(x, lint.Missing) for x in got), [str(x) for x in got])
+        why = sorted((r["subject"], r["why"]) for r in plan["not_assessed"] if r["subject"] == "M9999")
+        self.assertEqual(why, [("M9999", "not-planned-by-harden"), ("M9999", "unknown-id")])
+
     def test_the_incomplete_plan_is_incomplete(self):
         plan, clear, harden, kw = fresh("incomplete")
         got = lint.problems(plan, clear_plan=clear, harden_plan=harden, plain=plan, **kw)
@@ -846,6 +854,22 @@ def _(p, c, h, kw):
 @case(28, "an unreadable claim row with no not_assessed row", scenario="incomplete")
 def _(p, c, h, kw):
     p["not_assessed"] = [r for r in p["not_assessed"] if r["why"] != "unusable-row"]
+
+
+@case(28, "a right-form unknown ID that is also not planned, with the unknown-id row missing", scenario="unknown-and-not-planned")
+def _(p, c, h, kw):
+    p["not_assessed"] = [r for r in p["not_assessed"] if r["why"] != "unknown-id"]
+
+
+@case(13, "a right-form unknown ID that is also not planned, with the not-planned row missing",
+      scenario="unknown-and-not-planned")
+def _(p, c, h, kw):
+    p["not_assessed"] = [r for r in p["not_assessed"] if r["why"] != "not-planned-by-harden" or r["subject"] != "M9999"]
+
+
+@case(28, "a not_assessed row of a reason the input does not give for that mitigation", scenario="unknown-and-not-planned")
+def _(p, c, h, kw):
+    p["not_assessed"].append({"claim": None, "subject": "M1050", "why": "unknown-id", "nearest": []})
 
 
 @case(28, "a cut the input gives and the plan does not list")

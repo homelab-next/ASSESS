@@ -811,6 +811,14 @@ def scenarios():
     c7, h7 = dropped_row_inputs()
     out["dropped-rows"] = (build(c7, h7, index=INDEX), c7, h7, {"index": INDEX})
     out["undetected-not-stated"] = (build(c3, harden_doc(c3)), c3, harden_doc(c3), {"index": INDEX})
+    h9 = harden_doc(None)
+    h9["measures"] = h9["measures"] + [{"mitigation": "M9999", "techniques": ["T1021.001"], "where": ["device:fs-02"]}]
+    h9["not_planned"] = h9["not_planned"] + [{"mitigation": "M9999"}]
+    h9["if_confirmed"] = h9["if_confirmed"] + [{"mitigation": "M9999"}]
+    h9 = seal(h9)
+    c9 = clear_doc(hardening_sha256=raw_sha(h9))
+    out["unknown-and-not-planned"] = (build(c9, h9, harden_bytes_sha256=raw_sha(h9), index=INDEX), c9, h9,
+                                      {"index": INDEX, "harden_bytes_sha256": raw_sha(h9)})
     return out
 
 
