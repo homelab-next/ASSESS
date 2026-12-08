@@ -1,4 +1,111 @@
 {
+ "assess-handback/1 handback": {
+  "": [
+   "dict"
+  ],
+  "close": [
+   "dict"
+  ],
+  "close.decision": [
+   "str"
+  ],
+  "close.open": [
+   "int"
+  ],
+  "close.says": [
+   "str"
+  ],
+  "counts": [
+   "dict"
+  ],
+  "counts.fail": [
+   "int"
+  ],
+  "counts.not-run": [
+   "int"
+  ],
+  "counts.pass-stated": [
+   "int"
+  ],
+  "counts.stale": [
+   "int"
+  ],
+  "counts.unknown": [
+   "int"
+  ],
+  "holds": [
+   "list"
+  ],
+  "holds[]": [
+   "dict"
+  ],
+  "holds[].library": [
+   "str"
+  ],
+  "holds[].says": [
+   "str"
+  ],
+  "holds[].standing": [
+   "str"
+  ],
+  "holds[].step": [
+   "str"
+  ],
+  "holds[].subject": [
+   "str"
+  ],
+  "improvements": [
+   "list"
+  ],
+  "improvements[]": [
+   "dict"
+  ],
+  "improvements[].kind": [
+   "str"
+  ],
+  "improvements[].library": [
+   "str"
+  ],
+  "improvements[].phase": [
+   "str"
+  ],
+  "improvements[].step": [
+   "str"
+  ],
+  "improvements[].subject": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "plan_sha256": [
+   "str"
+  ],
+  "results": [
+   "list"
+  ],
+  "results[]": [
+   "dict"
+  ],
+  "results[].result_sha256": [
+   "str"
+  ],
+  "results[].standing": [
+   "str"
+  ],
+  "results[].step": [
+   "str"
+  ],
+  "schema": [
+   "str"
+  ],
+  "sha256": [
+   "str"
+  ],
+  "version": [
+   "str"
+  ]
+ },
  "assess-plan/1 plan": {
   "": [
    "dict"
@@ -894,6 +1001,86 @@
    "str"
   ]
  },
+ "library-answer/1 improvement": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.problems": [
+   "list"
+  ],
+  "data.record": [
+   "dict"
+  ],
+  "data.record.author": [
+   "str"
+  ],
+  "data.record.evidence": [
+   "list"
+  ],
+  "data.record.evidence[]": [
+   "str"
+  ],
+  "data.record.id": [
+   "str"
+  ],
+  "data.record.kind": [
+   "str"
+  ],
+  "data.record.lessons": [
+   "str"
+  ],
+  "data.record.library": [
+   "str"
+  ],
+  "data.record.phase": [
+   "str"
+  ],
+  "data.record.plan_sha256": [
+   "str"
+  ],
+  "data.record.schema": [
+   "str"
+  ],
+  "data.record.steps": [
+   "list"
+  ],
+  "data.record.steps[]": [
+   "str"
+  ],
+  "data.record.subject": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
  "library-answer/1 lint": {
   "": [
    "dict"
@@ -1268,6 +1455,24 @@
   ],
   "schemas": [
    "dict"
+  ],
+  "schemas.assess-handback/1": [
+   "dict"
+  ],
+  "schemas.assess-handback/1.hash": [
+   "dict"
+  ],
+  "schemas.assess-handback/1.hash.field": [
+   "str"
+  ],
+  "schemas.assess-handback/1.hash.without": [
+   "list"
+  ],
+  "schemas.assess-handback/1.hash.without[]": [
+   "str"
+  ],
+  "schemas.assess-handback/1.private": [
+   "bool"
   ],
   "schemas.assess-plan/1": [
    "dict"

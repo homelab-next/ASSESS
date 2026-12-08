@@ -16,7 +16,7 @@ import traceback
 
 from pathlib import Path
 
-from . import context, contract, files, render, results, serve, standing, status, text
+from . import context, contract, files, handback, improvement, render, results, serve, standing, status, text
 from .library import Library, UnknownId, UnknownPlatform, UnknownSection
 from .intake import MAX_BYTES
 from .model import KINDS, SECTIONS, STATUSES, BadInput, Rejected
@@ -24,7 +24,7 @@ from .model import KINDS, SECTIONS, STATUSES, BadInput, Rejected
 PLAN_BYTES = 16 * 1024 * 1024
 
 COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe", "plan", "lint", "handover", "result", "scenarios",
-            "fold")
+            "fold", "handback", "improvement")
 NOTE_CAP = 3
 # the result files one fold reads: no executor writes more than a file for each check, and a plan holds under 3,000
 RECORD_CAP = 5000
@@ -349,6 +349,44 @@ def run_fold(args):
     return None, 0
 
 
+def run_handback(args):
+    """handback: the hold rows for CLEAR, HARDEN and HUNT, and the improvements to write, from a plan and its result files.
+    Exit 3 while anything is open or failed, 0 only when every check is a stated pass that stands."""
+    plan = read_plan(args.plan)
+    document = handback.build(plan, standing.fold(plan, read_records(args.results)))
+    emit(document)
+    return None, 3 if handback.is_open(document) else 0
+
+
+def run_improvement(args):
+    """improvement new: the template of a record for a result; improvement check: the lines of a filled one."""
+    plan = read_plan(args.plan)
+    if args.action == "new":
+        data, lines = results.load(args.result)
+        if data is None:
+            raise BadInput("the result file cannot be read")
+        body = improvement.template(plan, data)
+        if args.json:
+            return contract.answer("improvement", {"step": data["step"], "template": body}, private=True), 0
+        write(body)
+        return None, 0
+    data, lines = improvement.load(args.file)
+    if data is None:
+        if args.json:
+            return contract.failure("improvement", "rejected", "the improvement file cannot be read", problems=lines, private=True), 1
+        write("\n".join(lines) + "\n")
+        return None, 1
+    stale = improvement.stale_note(data, plan)
+    lines = lines + ([stale] if stale is not None else [])
+    errors = [str(line) for line in lines if not isinstance(line, results.Note)]
+    notes = [str(line) for line in lines if isinstance(line, results.Note)]
+    code = 1 if errors else 0
+    if args.json:
+        return contract.answer("improvement", {"record": improvement.shown(data), "problems": errors}, notes=notes, private=True), code
+    write("\n".join(errors + notes) + "\n" if lines else "clean\n")
+    return None, code
+
+
 def run_result(args):
     """result new: the template of a step; result check: the lines of a result file, against a plan where one is given."""
     plan = read_plan(args.plan)
@@ -393,7 +431,7 @@ def run_scenarios(library, args, private):
 
 
 # the commands of results and the hand-back: they read no data folder, and what they print is private
-STAGE_C = {"result": run_result, "fold": run_fold}
+STAGE_C = {"result": run_result, "fold": run_fold, "handback": run_handback, "improvement": run_improvement}
 RUNNERS = {"scenarios": run_scenarios, "plan": run_plan, "lint": run_lint, "handover": run_handover, "get": run_get, "list": run_list, "gaps": run_gaps, "hash": run_hash, "check": run_check}
 
 
@@ -585,6 +623,21 @@ def parser(kind=argparse.ArgumentParser):
     folded = add("fold", "the standing of every check of a plan over result files: the five counts, never a rate")
     folded.add_argument("plan")
     folded.add_argument("results", nargs="*", help="result files, or folders of them read in the order of their names")
+
+    back = add("handback", "what to hand back to CLEAR, HARDEN and HUNT from a plan and its result files; exit 3 while any is open")
+    back.add_argument("plan")
+    back.add_argument("results", nargs="*", help="result files, or folders of them read in the order of their names")
+
+    lesson = add("improvement", "an improvement/1 record to hand back to a library: make a template or check one")
+    lesson_sub = lesson.add_subparsers(dest="action", required=True, parser_class=kind)
+    lesson_new = lesson_sub.add_parser("new", allow_abbrev=False)
+    lesson_new.add_argument("--plan", required=True)
+    lesson_new.add_argument("--result", required=True)
+    lesson_new.add_argument("--json", action="store_true", help="as library-answer/1, for a program")
+    lesson_check = lesson_sub.add_parser("check", allow_abbrev=False)
+    lesson_check.add_argument("file")
+    lesson_check.add_argument("--plan", default=None)
+    lesson_check.add_argument("--json", action="store_true", help="as library-answer/1, for a program")
 
     return top
 

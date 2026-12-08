@@ -590,11 +590,13 @@ class Describe(unittest.TestCase):
             "normalize[].owner", "normalize[].due", "normalize[].clear_lifts",
             "steps[].id", "steps[].action", "steps[].subject", "steps[].approver"])
         self.assertEqual(set(self.said["schemas"]), {"library-catalogue/1", "library-describe/1", "library-answer/1",
-                                                     "assess-plan/1", "assess-result/1", "clear-plan/1", "harden-plan/1"})
+                                                     "assess-plan/1", "assess-result/1", "assess-handback/1", "clear-plan/1",
+                                                 "harden-plan/1"})
 
     def test_the_plan_commands_are_listed_with_their_examples_and_an_unknown_that_runs(self):
         names = {c["name"]: c for c in self.said["commands"]}
-        self.assertEqual(list(names), ["describe", "catalogue", "get", "list", "gaps", "hash", "check", "plan", "lint", "handover", "result", "fold"])
+        self.assertEqual(list(names), ["describe", "catalogue", "get", "list", "gaps", "hash", "check", "plan", "lint", "handover", "result", "fold", "handback",
+                                     "improvement"])
         inputs = ["--from", "tests/fixtures/clear/hunt-outcome-only.json", "--harden", "tests/fixtures/harden/hunt-outcome-only.json",
                   "--as-of", "2026-12-07"]
         absent = "tests/fixtures/plans/absent.json"
@@ -641,12 +643,12 @@ class Shapes(unittest.TestCase):
     SIX_DIGEST = "2ae8d8870a7e2eadb3df1821f36de327374050a41dd7e3ae0a17358d275be87c"
     DESCRIBE_DIGEST = "1abfaf32af9ba4fbe6bcde861919de7e9078c47f054053cd62e9e85e4142e6b9"
     # the paths describe gained with the plan commands, and nothing else
-    ADDED = ("schemas.assess-plan/1", "schemas.assess-result/1", "schemas.clear-plan/1",
+    ADDED = ("schemas.assess-plan/1", "schemas.assess-result/1", "schemas.assess-handback/1", "schemas.clear-plan/1",
              "schemas.harden-plan/1", "tools[]")
     STAGE_A = SIX + ["library-describe/1 describe"]
     NEW = ["assess-plan/1 plan", "library-answer/1 handover", "library-answer/1 lint"]
     # stage C adds the commands of results and the hand-back
-    STAGE_C = ["library-answer/1 fold", "library-answer/1 result"]
+    STAGE_C = ["library-answer/1 fold", "library-answer/1 result", "library-answer/1 improvement", "assess-handback/1 handback"]
 
     @classmethod
     def setUpClass(cls):

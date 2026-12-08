@@ -1,0 +1,19 @@
+# An improvement: what a check that failed or stayed open taught about a library's content. One subject to a file.
+# ASSESS wrote what it knows from the plan and the result. A person writes the lessons: none was learned here.
+# Name places by step id or locator, never by a path on a disk.
+schema = "improvement/1"
+id = "IMP-cd8040b60bd6"
+author = "an invented person"
+library = "clear"
+kind = "plan-defect"
+phase = "assess"
+subject = "sustain:exit@plan/c-35bd83d55324"
+plan_sha256 = "68d63240318f165493f29815d00eeffbfb0247bd0b31c00c966715e8ecb34302"
+steps = ["sustain:exit@plan/c-35bd83d55324"]
+evidence = ["loc-period", "loc-observation"]
+lessons = "the exit check named a period the monitoring did not cover"
+# lacked = "what the plan did not have"
+
+# [[proposal]]                   # a change of content, for each library it concerns
+# library = "clear"
+# change = "what to change, in words"

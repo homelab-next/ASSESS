@@ -74,6 +74,7 @@ SCHEMAS = {
     "assess-plan/1": {"private": True, "hash": {"field": "sha256", "without": ["sha256"]}, "maps": ["standing.counts"]},
     # a TOML record an executor writes from a template this library prints; it is read, never emitted
     "assess-result/1": {"private": True, "hash": None, "emitted": False, "format": "toml"},
+    "assess-handback/1": {"private": True, "hash": {"field": "sha256", "without": ["sha256"]}},
     "clear-plan/1": {"private": True, "hash": {"field": "sha256", "without": ["sha256"]}, "reads": list(CLEAR_READS), "emitted": False},
     "harden-plan/1": {"private": True, "hash": {"field": "sha256", "without": ["sha256"]}, "reads": list(HARDEN_READS), "emitted": False},
 }
@@ -117,6 +118,15 @@ COMMANDS = (
      "example": ["fold", "tests/fixtures/fold/plan.json", "tests/fixtures/fold/pass.toml",
                  "tests/fixtures/fold/fail.toml", "--json"],
      "unknown": ["fold", "tests/fixtures/results/absent.json", "--json"]},
+    {"name": "handback", "emits": "assess-handback/1", "arguments": ["plan", "results"],
+     "example": ["handback", "tests/fixtures/fold/plan.json", "tests/fixtures/fold/pass.toml", "tests/fixtures/fold/fail.toml",
+                 "--json"],
+     "unknown": ["handback", "tests/fixtures/results/absent.json", "--json"]},
+    {"name": "improvement", "emits": contract.ANSWER, "arguments": ["action", "plan", "result", "file"],
+     "example": ["improvement", "check", "tests/fixtures/fold/improvement.toml", "--plan", "tests/fixtures/fold/plan.json",
+                 "--json"],
+     "unknown": ["improvement", "check", "tests/fixtures/fold/improvement.toml", "--plan",
+                 "tests/fixtures/results/absent.json", "--json"]},
 )
 
 # the MCP server's tools, each with the command it answers as
