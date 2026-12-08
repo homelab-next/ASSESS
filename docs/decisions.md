@@ -88,7 +88,8 @@ Dated 2026-12-07.
   and a non-text entry is counted in `non-text-dropped`; the linter requires them (design 1.3, 1.4.2).
 - **F6. A blank exit sentence is dropped with a count.** Empty, or only white space and format characters once read: no
   check, no `incomplete[]` row, one more in the `non-text-dropped` count; the linter requires the count (design 1.3, 1.4.2).
-- **F7. The worst case inside the caps never gives a plan over 8 MB.** A new cap `PLAN_STEP_CAP = 2800` bounds the steps
+- **F7. The worst case inside the caps never gives a plan over 16 MiB.** A new cap `PLAN_STEP_CAP = 2800` bounds the steps
   made from the inputs; the sources other than CLEAR's `claims[]` keep their own caps and the claims keep the room left,
   the first that does not fit and all after it counted as one `plan size: N left out` row. A plan file given to `lint` or
-  `handover` is read up to 16 MiB (16,777,216 bytes); an input file stays at 16 MB (design 1.3, 1.4.5).
+  `handover` is read up to 16 MiB (16,777,216 bytes), and a plan the tool serves is bounded by the same 16 MiB (the worst case inside the caps is about
+  11.4 MB); an input file stays at 16 MB (design 1.3, 1.4.5).

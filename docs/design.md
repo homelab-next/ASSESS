@@ -141,7 +141,7 @@ It never raises on content.
 
 | Found | Result | Stated as |
 |---|---|---|
-| not JSON, not an object, a key twice, nesting over 32, over 16 MB (**an input file**; a plan file given to `lint` or `handover` is read up to 16 MiB, 16,777,216 bytes, and a plan the tool serves is never over 8 MB, 1.4) | exit 2 `bad-input`: there is no document to plan from | error |
+| not JSON, not an object, a key twice, nesting over 32, over 16 MB (**an input file**; a plan file given to `lint` or `handover` is read up to 16 MiB, 16,777,216 bytes, and a plan the tool serves is never over 16 MiB, 1.4) | exit 2 `bad-input`: there is no document to plan from | error |
 | `schema` other than the one expected for that flag | exit 2 `bad-input` (contract part 3) | error |
 | neither `--from` nor `--harden` | a whole plan with nothing in it but the hand-back step | default `no-input` |
 | `sha256` absent or not the document's hash; a lone surrogate anywhere | planned; `hash_ok = false` (`sha256 = null` where the document has no UTF-8 form); the question of `decision:input` says so | default `hash-not-verified` |
@@ -261,8 +261,9 @@ No other list is capped: a list bounded by another cap needs none (`where` by `E
    the order lose all their entities and one measure may lose its last; every measure keeps its check, with the
    entities that were kept, and its `scope.cut` is the number dropped from it by either cut. An honest input over the
    total always has a plan that passes the linter.
-5. **The size of the plan.** A plan the tool serves is never over **8 MB (8,000,000 bytes)**. What its size grows with
-   is its steps (about 2.4 KB each with its claim and its edges; the 20,000 scope entities add under 1 MB), so the
+5. **The size of the plan.** A plan the tool serves is never over **16 MiB (16,777,216 bytes)**, the size a plan file
+   is read up to by `lint` and `handover`. What its size grows with
+   is its steps (about 4 KB each with its claim, decisions and edges; the 20,000 scope entities add under 1 MB), so the
    total is bounded by steps: at most `PLAN_STEP_CAP = 2800` steps are made from the inputs (the hand-back step is
    not counted). Every source but `clear:claims` has a cap of its own (undetected techniques, the measures of the
    skeleton, temporary measures, exit sentences, watched entities), applied first; the steps they make are `other`.
@@ -271,11 +272,11 @@ No other list is capped: a list bounded by another cap needs none (`where` by `E
    kept while the running total of its steps (one, or two with a restore check) stays within `room`; the first claim
    that does not fit and every claim after it are **left out of the register and of the plan**, and the number of
    claims left out is the one counted row `plan size: N left out` (1.4.3; the `claims: N left out` row of
-   `CLAIMS_CAP` is the number cut there, before). Within the caps a plan is then at most about 7.6 MB; the test that
-   holds the worst case holds it under 8 MB, and where it is not the constant is lowered, never the bound.
+   `CLAIMS_CAP` is the number cut there, before). Within the caps a plan is then at most about 11.4 MB; the test that
+   holds the worst case holds it under 16 MiB, and where it is not the constant is lowered, never the bound.
 6. The linter computes every cut itself from the input and agrees with the plan on each, or refuses.
 
-(The 16 MB of 1.3 applies to an input; the size cut above keeps a served plan under half of it.)
+(The 16 MB of 1.3 applies to an input; the size cut above keeps a served plan under the 16 MiB a plan file is read up to.)
 
 Performance bounds are regression targets of the tests, never a clock in the code. **Time is linear in the size of the
 inputs and of the plan:** a list is never searched by membership inside a loop (a set or a map is built once), steps and

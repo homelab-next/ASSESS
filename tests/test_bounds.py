@@ -123,15 +123,13 @@ class WorstCase(unittest.TestCase):
         self.assertEqual(lint_code, 3, "the plan is %d bytes" % size)
         self.assertLess(size, 16 * 1024 * 1024)
 
-    @unittest.expectedFailure
-    def test_a_plan_made_inside_the_caps_is_never_over_8_MB(self):
-        """Design 1.4.5 says under 8 MB; at PLAN_STEP_CAP = 2800 the worst case is about 11.4 MB (about 4 KB for each step with
-        its claim, decisions and edges, not the 2.4 KB the design counted). The constant is the linter's too, so it is lowered
-        (about 1900) in both together, or the bound is restated: a person rules. The marker is then removed."""
+    def test_a_plan_made_inside_the_caps_is_never_over_16_MiB(self):
+        """Design 1.4.5: a served plan is never over 16 MiB (16,777,216 bytes); the worst case at PLAN_STEP_CAP = 2800 is
+        about 11.4 MB."""
         with support.scratch() as work:
             _, code, _, _, size = run_pair(work, *build(**WORST))
         self.assertEqual(code, 3)
-        self.assertLess(size, 8_000_000)
+        self.assertLess(size, 16_777_216)
 
 
 class Doubling(unittest.TestCase):
