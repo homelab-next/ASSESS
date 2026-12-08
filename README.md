@@ -14,7 +14,8 @@ show it. Is the state what was said? Would the detections be seen? Was the resto
 
 ## Status: NOT usable beyond exercises
 
-Use it on invented cases only. Do not rely on it in a real incident.
+Use it on invented cases only. Do not rely on it in a real incident. What is not built is listed under "What is NOT built
+yet": no check is run by it, and `passed` is reachable nowhere.
 
 A person-signed review of the rules (A01 to A28 and I01 to I29 of `docs/design.md`) is still needed. No agent can
 supply it. The adversarial reviews planned for the planner and for stage C were not run (see `docs/notes.md`, "Task 24
