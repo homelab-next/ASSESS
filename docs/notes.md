@@ -116,3 +116,16 @@ judgement is from the design text; a person rules.
   screened. A person may rule that the block shows a form or a hash.
 - The shuffle: a plan names the hash of each document, which a shuffle of the lists changes, so "the same bytes" can only be
   held up to the input hashes and the plan's own; the fuzz compares the plans with those set aside.
+
+## Task 24 gate (2026-12-07)
+
+The three adversarial reviews that the plan names for Task 24 (plan safety; hostile input and surfaces; publication and
+honesty) were **not run**. The owner decided on 2026-12-07 to limit review cost.
+
+What stands in their place: the independent oracle (`tests/oracle.py`, which names each rule A01 to A28), the 1,500-input
+fuzz (findings above), the leaf-mutation sweeps of the linter and of the scenarios, and the round trip with real CLEAR and
+HARDEN plans. These are deterministic checks written from the design. They are not a review by a reader who did not write
+the code.
+
+The slice is therefore **not marked usable**: the README says "NOT usable beyond exercises". A person-signed review of the
+rules is still needed.
