@@ -70,8 +70,10 @@ SCHEMAS = {
                             "hash": {"field": "content_sha256", "without": ["content_sha256", "taken"]}},
     contract.DESCRIBE: {"private": False, "hash": None},
     # "private" here is of the schema; each answer says its own
-    contract.ANSWER: {"private": False, "hash": None, "maps": ["trust.status", "data.items[].status"]},
+    contract.ANSWER: {"private": False, "hash": None, "maps": ["trust.status", "data.items[].status", "data.steps"]},
     "assess-plan/1": {"private": True, "hash": {"field": "sha256", "without": ["sha256"]}, "maps": ["standing.counts"]},
+    # a TOML record an executor writes from a template this library prints; it is read, never emitted
+    "assess-result/1": {"private": True, "hash": None, "emitted": False, "format": "toml"},
     "clear-plan/1": {"private": True, "hash": {"field": "sha256", "without": ["sha256"]}, "reads": list(CLEAR_READS), "emitted": False},
     "harden-plan/1": {"private": True, "hash": {"field": "sha256", "without": ["sha256"]}, "reads": list(HARDEN_READS), "emitted": False},
 }
@@ -106,10 +108,19 @@ COMMANDS = (
                  "tests/fixtures/clear/hunt-outcome-only.json", "--harden",
                  "tests/fixtures/harden/hunt-outcome-only.json", "--as-of", "2026-12-07", "--json"],
      "unknown": ["handover", "tests/fixtures/plans/absent.json", "--to", "clear", "--json"]},
+    {"name": "result", "emits": contract.ANSWER, "arguments": ["action", "plan", "step", "file"],
+     "example": ["result", "check", "tests/fixtures/results/valid-pass.toml", "--plan", "tests/fixtures/results/plan.json",
+                 "--json"],
+     "unknown": ["result", "check", "tests/fixtures/results/valid-pass.toml", "--plan", "tests/fixtures/results/absent.json",
+                 "--json"]},
+    {"name": "fold", "emits": contract.ANSWER, "arguments": ["plan", "results"],
+     "example": ["fold", "tests/fixtures/fold/plan.json", "tests/fixtures/fold/pass.toml",
+                 "tests/fixtures/fold/fail.toml", "--json"],
+     "unknown": ["fold", "tests/fixtures/results/absent.json", "--json"]},
 )
 
 # the MCP server's tools, each with the command it answers as
-TOOLS = ("describe", "find", "gaps", "get", "lint", "list", "plan")
+TOOLS = ("describe", "find", "fold", "gaps", "get", "lint", "list", "plan")
 
 # design 8: what the private folder gives; only `plan` reads it.
 CONTEXT = {

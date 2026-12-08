@@ -575,6 +575,80 @@
    "str"
   ]
  },
+ "library-answer/1 fold": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.counts": [
+   "dict"
+  ],
+  "data.counts.fail": [
+   "int"
+  ],
+  "data.counts.not-run": [
+   "int"
+  ],
+  "data.counts.pass-stated": [
+   "int"
+  ],
+  "data.counts.stale": [
+   "int"
+  ],
+  "data.counts.unknown": [
+   "int"
+  ],
+  "data.plan_sha256": [
+   "str"
+  ],
+  "data.steps": [
+   "dict"
+  ],
+  "data.steps.*": [
+   "dict"
+  ],
+  "data.steps.*.result_sha256": [
+   "str"
+  ],
+  "data.steps.*.standing": [
+   "str"
+  ],
+  "data.steps.*.why": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "notes[]": [
+   "str"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
  "library-answer/1 gaps": {
   "": [
    "dict"
@@ -923,6 +997,92 @@
    "str"
   ]
  },
+ "library-answer/1 result": {
+  "": [
+   "dict"
+  ],
+  "command": [
+   "str"
+  ],
+  "cut": [
+   "bool"
+  ],
+  "data": [
+   "dict"
+  ],
+  "data.problems": [
+   "list"
+  ],
+  "data.record": [
+   "dict"
+  ],
+  "data.record.ended": [
+   "str"
+  ],
+  "data.record.evidence": [
+   "list"
+  ],
+  "data.record.evidence[]": [
+   "dict"
+  ],
+  "data.record.evidence[].id": [
+   "str"
+  ],
+  "data.record.evidence[].locator": [
+   "str"
+  ],
+  "data.record.evidence[].sha256": [
+   "str"
+  ],
+  "data.record.item_sha256": [
+   "str"
+  ],
+  "data.record.note": [
+   "str"
+  ],
+  "data.record.plan_sha256": [
+   "str"
+  ],
+  "data.record.result": [
+   "str"
+  ],
+  "data.record.runner": [
+   "str"
+  ],
+  "data.record.schema": [
+   "str"
+  ],
+  "data.record.scope": [
+   "str"
+  ],
+  "data.record.started": [
+   "str"
+  ],
+  "data.record.step": [
+   "str"
+  ],
+  "library": [
+   "str"
+  ],
+  "notes": [
+   "list"
+  ],
+  "ok": [
+   "bool"
+  ],
+  "private": [
+   "bool"
+  ],
+  "schema": [
+   "str"
+  ],
+  "trust": [
+   "NoneType"
+  ],
+  "version": [
+   "str"
+  ]
+ },
  "library-catalogue/1 catalogue": {
   "": [
    "dict"
@@ -1131,6 +1291,21 @@
    "str"
   ],
   "schemas.assess-plan/1.private": [
+   "bool"
+  ],
+  "schemas.assess-result/1": [
+   "dict"
+  ],
+  "schemas.assess-result/1.emitted": [
+   "bool"
+  ],
+  "schemas.assess-result/1.format": [
+   "str"
+  ],
+  "schemas.assess-result/1.hash": [
+   "NoneType"
+  ],
+  "schemas.assess-result/1.private": [
    "bool"
   ],
   "schemas.clear-plan/1": [

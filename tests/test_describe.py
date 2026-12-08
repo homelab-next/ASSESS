@@ -72,7 +72,7 @@ class Document(unittest.TestCase):
                                 ("handback", "handback.py"), ("scenarios", "scenarios.py")):
             if not (package / module).is_file():
                 self.assertNotIn(command, names)
-        self.assertEqual(names, {"describe", "catalogue", "get", "list", "gaps", "hash", "check", "plan", "lint", "handover"})
+        self.assertEqual(names, {"describe", "catalogue", "get", "list", "gaps", "hash", "check", "plan", "lint", "handover", "result", "fold"})
 
     def test_it_reads_no_data_folder_and_names_nothing_private(self):
         code, out, _ = run("describe", "--json")

@@ -10,7 +10,8 @@ No tool takes a path, a folder, a person's name or an answer: the data folder is
 server with, and the private folder is the server's environment or its --context flag. Nothing is ever written, run or
 fetched. Every result starts with how far the item can be trusted, and beside the text has structuredContent: the
 library-answer/1 that the command line's --json prints, or for assess_describe the library-describe/1 document.
-The server also makes and checks a plan from documents handed over as objects; no tool takes a path, a folder or a name.
+The server also makes and checks a plan, and folds result records into the standing of its checks, from documents handed over
+as objects; no tool takes a path, a folder or a name, and none records a result.
 """
 
 import argparse
@@ -23,7 +24,7 @@ import time
 import traceback
 from collections import Counter, deque
 
-from . import __version__, cli, context, contract, describe, render, status
+from . import __version__, cli, context, contract, describe, render, standing, status
 from . import serve as serving
 from .files import DATA
 from .library import Library, UnknownId, UnknownPlatform, UnknownSection
@@ -291,6 +292,34 @@ class Tools:
                 + render.plan_text(built_plan, [] if verdict == serving.CLEAN else lines))
         return text, structured
 
+    def assess_fold(self, arguments):
+        """Fold result records handed over as objects into the standing of every check of a plan; read only, private. No
+        tool records a result: a record is data, and the answer is a pure function of the two arguments."""
+        if arguments.get("plan") is None:
+            raise ToolError("plan is required and must be an object with schema assess-plan/1", private=True)
+        plan_bytes = _encode_document(arguments["plan"], "assess-plan/1", "plan")
+        records = arguments.get("records")
+        if not isinstance(records, list) or not all(isinstance(one, dict) for one in records):
+            raise ToolError("records is required and must be a list of objects", private=True)
+        if len(records) > cli.RECORD_CAP:
+            raise ToolError(f"records holds more than {cli.RECORD_CAP} records", code="too-large", private=True)
+        try:
+            size = len(json.dumps(records, allow_nan=False).encode("utf-8"))
+        except (ValueError, RecursionError, UnicodeError):
+            raise ToolError("records cannot be encoded", private=True) from None
+        if size > DOCUMENT_CAP * 4:
+            raise ToolError("records is larger than the server reads", code="too-large", private=True)
+        plan = json.loads(plan_bytes.decode("utf-8"))
+        folded = standing.fold(plan, records)
+        sha = plan.get("sha256")
+        data = {"plan_sha256": sha if cli.results._hex(sha) else None, **folded}
+        structured = contract.answer("fold", data, private=True)
+        self.meta = {"private": True, "exit": 0, "notes": []}
+        counts = folded["counts"]
+        text = ("status: none (no item is in this answer)\ncounts: " + ", ".join(f"{word} {n}" for word, n in counts.items())
+                + "\n" + "\n".join(f"{name} {value['standing']}: {value['why']}" for name, value in folded["steps"].items()))
+        return text, structured
+
     def assess_lint(self, arguments):
         """Judge a plan against the inputs it was made from; read only, private."""
         if arguments.get("plan") is None:
@@ -354,6 +383,13 @@ TOOL_LIST = [
     _tool("assess_find", "Item IDs ranked by plain keyword match of free text against titles and the names of the "
                          "techniques or mitigations they are tied to. No model; synonyms are not matched.",
           {"query": _string("words to look for", maxLength=500), "limit": _limit(10, 50)}, ["query"]),
+    _tool("assess_fold", "Fold result records handed over as objects into the standing of every check of a plan: five "
+                         "counts and a word for each check, never a rate. Read only; records nothing; the answer is private. "
+                         "pass-stated is a claim written in a file.",
+          {"plan": _object("the plan, as an assess-plan/1 object"),
+           "records": {"type": "array", "items": {"type": "object"}, "maxItems": cli.RECORD_CAP,
+                       "description": "the assess-result/1 records, in the order they were written"}},
+          ["plan", "records"]),
     _tool("assess_gaps", "The items with nothing written for them, counted by kind.", {"limit": _limit(200, 200)}),
     _tool("assess_get", "One section of a check by ID, after its trust status per platform. A check states what to look "
                         "at and what evidence would show it; it states no result.",

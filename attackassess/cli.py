@@ -14,15 +14,20 @@ import re
 import sys
 import traceback
 
-from . import context, contract, render, results, serve, status, text
+from pathlib import Path
+
+from . import context, contract, files, render, results, serve, standing, status, text
 from .library import Library, UnknownId, UnknownPlatform, UnknownSection
 from .intake import MAX_BYTES
 from .model import KINDS, SECTIONS, STATUSES, BadInput, Rejected
 
 PLAN_BYTES = 16 * 1024 * 1024
 
-COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe", "plan", "lint", "handover", "result", "scenarios")
+COMMANDS = ("get", "list", "gaps", "hash", "check", "catalogue", "describe", "plan", "lint", "handover", "result", "scenarios",
+            "fold")
 NOTE_CAP = 3
+# the result files one fold reads: no executor writes more than a file for each check, and a plan holds under 3,000
+RECORD_CAP = 5000
 
 
 # the answers; the MCP server answers with these too
@@ -293,17 +298,60 @@ def run_handover(library, args, private):
     return None, code
 
 
+def read_plan(path):
+    """The plan file as a dict of schema assess-plan/1, or BadInput; None where no file is named."""
+    if path is None:
+        return None
+    given = read_file(path, "the plan file", PLAN_BYTES)
+    try:
+        plan = json.loads(given.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise BadInput("the plan file is not JSON") from None
+    if not isinstance(plan, dict) or plan.get("schema") != "assess-plan/1":
+        raise BadInput("the plan file is no assess-plan/1")
+    return plan
+
+
+def read_records(paths):
+    """The records of the result files named, in the order given; a folder gives its `.toml` files in the order of their
+    names. A file that cannot be read refuses the whole: a record left out could have been a fail. Never names a path."""
+    named = []
+    for given in paths:
+        one = Path(given)
+        named += [e for e in files.folder(one, one) if e.suffix == ".toml"] if one.is_dir() else [one]
+        if len(named) > RECORD_CAP:
+            raise BadInput(f"more than {RECORD_CAP} result files")
+    records = []
+    for number, path in enumerate(named, 1):
+        data, _ = results.load(path)
+        if data is None:
+            raise BadInput(f"result file {number} cannot be read")
+        records.append(data)
+    return records
+
+
+def run_fold(args):
+    """fold: the standing of every check of a plan over the result files named; the five counts, never a rate."""
+    plan = read_plan(args.plan)
+    records = read_records(args.results)
+    folded = standing.fold(plan, records)
+    sha = plan.get("sha256")
+    data = {"plan_sha256": sha if results._hex(sha) else None, **folded}
+    checks = {s["id"] for s in plan.get("steps", []) if isinstance(s, dict) and isinstance(s.get("id"), str)
+              and isinstance(s.get("ref"), dict)} if isinstance(plan.get("steps"), list) else set()
+    unmatched = sum(1 for r in records if not (isinstance(r, dict) and r.get("step") in checks))
+    notes = [f"{len(records)} result files read; {unmatched} name no check of the plan"] if records else []
+    if args.json:
+        return contract.answer("fold", data, notes=notes, private=True), 0
+    lines = [f"{name} {value['standing']}: {value['why']}" for name, value in folded["steps"].items()]
+    lines.append("counts: " + ", ".join(f"{word} {n}" for word, n in folded["counts"].items()))
+    write("\n".join(lines + notes) + "\n")
+    return None, 0
+
+
 def run_result(args):
     """result new: the template of a step; result check: the lines of a result file, against a plan where one is given."""
-    plan = None
-    if args.plan is not None:
-        given = read_file(args.plan, "the plan file", PLAN_BYTES)
-        try:
-            plan = json.loads(given.decode("utf-8"))
-        except (ValueError, RecursionError):
-            raise BadInput("the plan file is not JSON") from None
-        if not isinstance(plan, dict) or plan.get("schema") != "assess-plan/1":
-            raise BadInput("the plan file is no assess-plan/1")
+    plan = read_plan(args.plan)
     if args.action == "new":
         body = results.template(plan, args.step)
         if args.json:
@@ -344,6 +392,8 @@ def run_scenarios(library, args, private):
     return None, 1 if failed else 0
 
 
+# the commands of results and the hand-back: they read no data folder, and what they print is private
+STAGE_C = {"result": run_result, "fold": run_fold}
 RUNNERS = {"scenarios": run_scenarios, "plan": run_plan, "lint": run_lint, "handover": run_handover, "get": run_get, "list": run_list, "gaps": run_gaps, "hash": run_hash, "check": run_check}
 
 
@@ -393,7 +443,7 @@ def refusal(args, error):
 def execute(args):
     command = args.command
     # an answer is private where the data folder is not the package's
-    private = args.data is not None or command == "result"
+    private = args.data is not None or command in STAGE_C
     wants = getattr(args, "json", False)
 
     def refuse(code, message, **more):
@@ -408,8 +458,8 @@ def execute(args):
             from . import describe
             emit(describe.document())
             return 0
-        if command == "result":
-            document, code = run_result(args)
+        if command in STAGE_C:
+            document, code = STAGE_C[command](args)
             if document is not None:
                 emit(document)
             return code
@@ -531,6 +581,10 @@ def parser(kind=argparse.ArgumentParser):
     res_check.add_argument("file")
     res_check.add_argument("--plan", default=None)
     res_check.add_argument("--json", action="store_true", help="as library-answer/1, for a program")
+
+    folded = add("fold", "the standing of every check of a plan over result files: the five counts, never a rate")
+    folded.add_argument("plan")
+    folded.add_argument("results", nargs="*", help="result files, or folders of them read in the order of their names")
 
     return top
 

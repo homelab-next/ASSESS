@@ -25,7 +25,7 @@ INCOMPLETE_NOTE_LINT = "incomplete: the plan is served with its list of what is 
 REFUSED_SAID = "the plan breaks an invariant, so it is not served"
 NO_ITEM = "status: none (no item is in this answer)"
 BOTH = ("assess_plan", "assess_lint")
-TOOLS = ["assess_describe", "assess_find", "assess_gaps", "assess_get", "assess_lint", "assess_list", "assess_plan"]
+TOOLS = ["assess_describe", "assess_find", "assess_fold", "assess_gaps", "assess_get", "assess_lint", "assess_list", "assess_plan"]
 
 
 def clear_doc(name="phished-workstation"):
@@ -141,7 +141,7 @@ class Tools(unittest.TestCase):
 
     def test_the_server_names_no_tool_that_records_anything(self):
         for name in self.tools:
-            for word in ("record", "accept", "decide", "approve", "fold", "result", "write", "save", "run", "send"):
+            for word in ("record", "accept", "decide", "approve", "result", "write", "save", "run", "send"):
                 self.assertNotIn(word, name)
 
     def test_a_key_that_names_a_place_a_person_or_an_answer_is_refused_and_never_echoed(self):
@@ -543,7 +543,7 @@ class Nothing(unittest.TestCase):
         text = (REPO / "attackassess" / "mcp.py").read_text(encoding="utf-8")
         import re
         self.assertIsNone(re.search(r"\bsubprocess\b|\burllib\b|\bsocket\b|\bhttp\b", text))
-        for word in ("assess_fold", "assess_result", "assess_accept", "assess_decide", "assess_handback", "assess_record"):
+        for word in ("assess_result", "assess_accept", "assess_decide", "assess_handback", "assess_record"):
             self.assertNotIn(word, text)
 
     def test_an_answer_about_a_data_folder_is_private_and_does_not_name_it(self):
@@ -590,11 +590,11 @@ class Describe(unittest.TestCase):
             "normalize[].owner", "normalize[].due", "normalize[].clear_lifts",
             "steps[].id", "steps[].action", "steps[].subject", "steps[].approver"])
         self.assertEqual(set(self.said["schemas"]), {"library-catalogue/1", "library-describe/1", "library-answer/1",
-                                                     "assess-plan/1", "clear-plan/1", "harden-plan/1"})
+                                                     "assess-plan/1", "assess-result/1", "clear-plan/1", "harden-plan/1"})
 
     def test_the_plan_commands_are_listed_with_their_examples_and_an_unknown_that_runs(self):
         names = {c["name"]: c for c in self.said["commands"]}
-        self.assertEqual(list(names), ["describe", "catalogue", "get", "list", "gaps", "hash", "check", "plan", "lint", "handover"])
+        self.assertEqual(list(names), ["describe", "catalogue", "get", "list", "gaps", "hash", "check", "plan", "lint", "handover", "result", "fold"])
         inputs = ["--from", "tests/fixtures/clear/hunt-outcome-only.json", "--harden", "tests/fixtures/harden/hunt-outcome-only.json",
                   "--as-of", "2026-12-07"]
         absent = "tests/fixtures/plans/absent.json"
@@ -620,7 +620,7 @@ class Describe(unittest.TestCase):
 
     def test_the_tools_and_the_vocabularies_and_the_inputs_that_are_private(self):
         self.assertEqual(self.said["tools"], [{"name": f"assess_{c}", "command": c}
-                                              for c in ("describe", "find", "gaps", "get", "lint", "list", "plan")])
+                                              for c in ("describe", "find", "fold", "gaps", "get", "lint", "list", "plan")])
         vocab = self.said["vocab"]
         self.assertEqual(sorted(vocab), sorted(["status", "status_scope", "kinds", "kinds_later", "sections", "action_effect",
                                                 "reversible", "gates", "roles", "phases", "evidence", "results", "standings",
@@ -641,16 +641,19 @@ class Shapes(unittest.TestCase):
     SIX_DIGEST = "2ae8d8870a7e2eadb3df1821f36de327374050a41dd7e3ae0a17358d275be87c"
     DESCRIBE_DIGEST = "1abfaf32af9ba4fbe6bcde861919de7e9078c47f054053cd62e9e85e4142e6b9"
     # the paths describe gained with the plan commands, and nothing else
-    ADDED = ("schemas.assess-plan/1", "schemas.clear-plan/1", "schemas.harden-plan/1", "tools[]")
+    ADDED = ("schemas.assess-plan/1", "schemas.assess-result/1", "schemas.clear-plan/1",
+             "schemas.harden-plan/1", "tools[]")
     STAGE_A = SIX + ["library-describe/1 describe"]
     NEW = ["assess-plan/1 plan", "library-answer/1 handover", "library-answer/1 lint"]
+    # stage C adds the commands of results and the hand-back
+    STAGE_C = ["library-answer/1 fold", "library-answer/1 result"]
 
     @classmethod
     def setUpClass(cls):
         cls.shapes = json.loads(cls.PATH.read_text(encoding="utf-8"))
 
     def test_the_entries_are_the_old_seven_and_the_new_three(self):
-        self.assertEqual(sorted(self.shapes), sorted(self.STAGE_A + self.NEW))
+        self.assertEqual(sorted(self.shapes), sorted(self.STAGE_A + self.NEW + self.STAGE_C))
 
     def test_the_old_entries_are_what_stage_a_wrote_and_describe_only_gained_paths(self):
         self.assertEqual(hashlib.sha256(contract.canonical({k: self.shapes[k] for k in self.SIX})).hexdigest(), self.SIX_DIGEST)

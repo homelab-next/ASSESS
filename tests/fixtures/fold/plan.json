@@ -1,0 +1,115 @@
+{
+ "library": "assess",
+ "schema": "assess-plan/1",
+ "sha256": "68d63240318f165493f29815d00eeffbfb0247bd0b31c00c966715e8ecb34302",
+ "steps": [
+  {
+   "claim": "c-aaaaaaaaaaaa",
+   "do": "EXAMPLE-DO",
+   "evidence": [
+    {
+     "id": "observation",
+     "ref": null,
+     "required": true,
+     "what": "example"
+    },
+    {
+     "id": "reach",
+     "ref": null,
+     "required": true,
+     "what": "example"
+    },
+    {
+     "id": "prior-step",
+     "ref": null,
+     "required": true,
+     "what": "example"
+    }
+   ],
+   "fail": "EXAMPLE-FAIL",
+   "how": null,
+   "id": "state:verify-host@device:fs-02",
+   "item": "state:verify-host",
+   "kind": "state",
+   "pass": "EXAMPLE-PASS",
+   "ref": {
+    "id": "state:verify-host",
+    "item_sha256": "32a6831338a9a567e8b0791ce3b282683af6e7740f49e66c254d1d0c15120a6c",
+    "library": "assess"
+   },
+   "scope": {
+    "cut": 0,
+    "entities": [
+     "device:fs-02"
+    ],
+    "environment": "as-agreed"
+   },
+   "source": {
+    "library": "clear",
+    "plan_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "source": "clear:claims"
+   },
+   "title": "EXAMPLE-TITLE"
+  },
+  {
+   "claim": "c-aaaaaaaaaaaa",
+   "do": "EXAMPLE-DO",
+   "evidence": [
+    {
+     "id": "period",
+     "ref": null,
+     "required": true,
+     "what": "example"
+    },
+    {
+     "id": "observation",
+     "ref": null,
+     "required": true,
+     "what": "example"
+    }
+   ],
+   "fail": "EXAMPLE-FAIL",
+   "how": null,
+   "id": "sustain:exit@plan/c-35bd83d55324",
+   "item": "sustain:exit",
+   "kind": "sustain",
+   "pass": "EXAMPLE-PASS",
+   "ref": {
+    "id": "sustain:exit",
+    "item_sha256": "243698055ef4eed49c2d9c8529644ede6d0e4096adc83b8c022c594a72a705bb",
+    "library": "assess"
+   },
+   "scope": {
+    "cut": 0,
+    "entities": [],
+    "environment": "as-agreed"
+   },
+   "source": {
+    "library": "clear",
+    "plan_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "source": "clear:exit"
+   },
+   "title": "EXAMPLE-TITLE"
+  },
+  {
+   "claim": null,
+   "do": "",
+   "evidence": [],
+   "fail": "",
+   "how": null,
+   "id": "hand-back@plan",
+   "item": null,
+   "kind": "conclude",
+   "pass": "",
+   "ref": null,
+   "scope": {
+    "cut": 0,
+    "entities": [],
+    "environment": "as-agreed"
+   },
+   "source": null,
+   "title": "hand back"
+  }
+ ],
+ "version": "0"
+}

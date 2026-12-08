@@ -68,3 +68,34 @@ def record(step_id, result="pass", the_plan=None, **over):
 
 def copy_of(value):
     return copy.deepcopy(value)
+
+
+def toml_of(data):
+    """A record as the TOML a person would write: texts, and one [[evidence]] for each entry."""
+    import json
+
+    def one(key, value):
+        return f"{key} = {json.dumps(value, ensure_ascii=True)}"
+    lines = [one(k, v) for k, v in data.items() if k != "evidence"]
+    for entry in data.get("evidence", []):
+        lines += ["", "[[evidence]]"] + [one(k, v) for k, v in entry.items()]
+    return "\n".join(lines) + "\n"
+
+
+def write_plan(folder, the_plan=None):
+    import json
+    from pathlib import Path
+    path = Path(folder) / "plan.json"
+    path.write_text(json.dumps(the_plan or PLAN), encoding="utf-8")
+    return str(path)
+
+
+def write_records(folder, records, prefix="r"):
+    """The paths of the record files written, in the order given (names sort the same way)."""
+    from pathlib import Path
+    paths = []
+    for number, one in enumerate(records):
+        path = Path(folder) / f"{prefix}{number:03d}.toml"
+        path.write_text(toml_of(one), encoding="utf-8")
+        paths.append(str(path))
+    return paths

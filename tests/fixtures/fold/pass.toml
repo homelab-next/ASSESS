@@ -1,0 +1,25 @@
+schema = "assess-result/1"
+step = "state:verify-host@device:fs-02"
+plan_sha256 = "68d63240318f165493f29815d00eeffbfb0247bd0b31c00c966715e8ecb34302"
+item_sha256 = "32a6831338a9a567e8b0791ce3b282683af6e7740f49e66c254d1d0c15120a6c"
+result = "pass"
+scope = "whole"
+runner = "person:analyst-a"
+started = "2026-12-07T09:30:00Z"
+ended = "2026-12-07T09:45:00Z"
+note = "read it"
+
+[[evidence]]
+id = "observation"
+locator = "loc-observation"
+sha256 = ""
+
+[[evidence]]
+id = "reach"
+locator = "loc-reach"
+sha256 = ""
+
+[[evidence]]
+id = "prior-step"
+locator = "loc-prior-step"
+sha256 = ""

@@ -15,7 +15,7 @@ from .support import REPO, make_data, run
 INIT = {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}}
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "items"
 HIDDEN_PATH = "/" + "ho" + "me/someone/x"
-TOOLS = ["assess_describe", "assess_find", "assess_gaps", "assess_get", "assess_lint", "assess_list", "assess_plan"]
+TOOLS = ["assess_describe", "assess_find", "assess_fold", "assess_gaps", "assess_get", "assess_lint", "assess_list", "assess_plan"]
 
 
 def call(name, arguments=None, number=1):
@@ -90,7 +90,7 @@ class Tools(unittest.TestCase):
             for name in tool["inputSchema"]["properties"]:
                 self.assertNotIn(name, banned)
         for text in (describe.document()["tools"]):
-            self.assertNotIn(text["command"], ("fold", "result", "improvement"))
+            self.assertNotIn(text["command"], ("result", "improvement", "handback"))
 
     def test_structured_content_equals_the_command(self):
         pairs = [("assess_get", {"id": "state:M1032", "section": "claim"}, ["get", "state:M1032", "--section", "claim", "--json"]),
@@ -274,7 +274,7 @@ class Protocol(unittest.TestCase):
 
     def test_the_source_has_no_tool_that_writes_a_result_or_takes_an_answer(self):
         text = (Path(mcp.__file__)).read_text(encoding="utf-8")
-        for word in ("assess_fold", "assess_result", "assess_accept", "assess_decide"):
+        for word in ("assess_result", "assess_accept", "assess_decide", "assess_handback"):
             self.assertNotIn(word, text)
         self.assertIsNone(re.search(r"\bsubprocess\b|\burllib\b|\bsocket\b", text))
 

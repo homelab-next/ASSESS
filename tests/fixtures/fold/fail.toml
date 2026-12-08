@@ -1,0 +1,20 @@
+schema = "assess-result/1"
+step = "sustain:exit@plan/c-35bd83d55324"
+plan_sha256 = "68d63240318f165493f29815d00eeffbfb0247bd0b31c00c966715e8ecb34302"
+item_sha256 = "243698055ef4eed49c2d9c8529644ede6d0e4096adc83b8c022c594a72a705bb"
+result = "fail"
+scope = "part"
+runner = "person:analyst-a"
+started = "2026-12-07T09:30:00Z"
+ended = "2026-12-07T09:45:00Z"
+note = "the period was cut short"
+
+[[evidence]]
+id = "period"
+locator = "loc-period"
+sha256 = ""
+
+[[evidence]]
+id = "observation"
+locator = "loc-observation"
+sha256 = ""
