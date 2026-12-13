@@ -1,7 +1,7 @@
-"""The documents hold: every command of the README runs as written, the contract text is the shared one, every `lint-`
+"""The documents hold: every command of the README and of docs/commands.md runs as written, the contract text is the shared one, every `lint-`
 block of the design is used by a test, and every rule and invariant of the design is named by a test file.
 
-README fenced blocks: a line that starts with `assessplan ` or `python3 -m attackassess` is run (in order, in one new
+README and docs/commands.md fenced blocks: a line that starts with `assessplan ` or `python3 -m attackassess` is run (in order, in one new
 folder that holds a link `tests` to this repository's tests, so the shipped data is read and the output files are kept
 out of the tree). The line `# exit N` after a command is the exit code it must give (default 0); each line
 `#> text` after it is a line its output must hold."""
@@ -17,6 +17,8 @@ from tests import support
 
 REPO = support.REPO
 README = (REPO / "README.md").read_text(encoding="utf-8")
+COMMANDS = (REPO / "docs" / "commands.md").read_text(encoding="utf-8")
+STATUS = (REPO / "docs" / "status.md").read_text(encoding="utf-8")
 DESIGN = (REPO / "docs" / "design.md").read_text(encoding="utf-8")
 CONTRACT_SHA256 = "5eb842598e888c64c2c3abb2bf6ff0943d065bf6f1b5cb374bc280e6dbe17dfb"
 COMMAND = re.compile(r"(assessplan |python3 -m attackassess)")
@@ -25,7 +27,7 @@ COMMAND = re.compile(r"(assessplan |python3 -m attackassess)")
 def readme_commands():
     """[(command line, expected exit, [output lines])] over every fenced block of the README, in order."""
     found = []
-    for block in re.findall(r"^```\n(.*?)\n```", README, re.S | re.M):
+    for block in re.findall(r"^```\n(.*?)\n```", README + "\n" + COMMANDS, re.S | re.M):
         for line in block.split("\n"):
             if COMMAND.match(line):
                 found.append([line, 0, []])
@@ -44,15 +46,23 @@ def test_files():
 
 class Readme(unittest.TestCase):
     def test_the_first_screen_says_what_it_must(self):
-        first = README.split("## What is built")[0].lower()
+        first = README.split("## Try it")[0].lower()
         for words in ("assess runs nothing", "a plan states no result", "`pass-stated` is a claim in a file",
                       "every item is a skeleton or a model's draft", "a review record is a claim written in a file",
                       "not usable beyond exercises", "person-signed review"):
             self.assertIn(words, first)
-        self.assertIn("## What is NOT built yet", README)
-        self.assertIn("## What Stage C adds", README)
+        self.assertIn("## What is NOT built yet", STATUS)
+        self.assertIn("## What Stage C adds", STATUS)
         for word in ("`fold PLAN RESULT...`", "assess-handback/1", "Lessons templates", "docs/executor.md"):
+            self.assertIn(word, STATUS)
+        for word in ("docs/status.md", "docs/commands.md", "docs/executor.md", "docs/family.md", "Apache License 2.0",
+                     "unittest discover"):
             self.assertIn(word, README)
+        for heading in ("Status: NOT usable beyond exercises", "Try it", "Commands", "What it does not do",
+                        "In the family", "Read more"):
+            self.assertIn(f"## {heading}\n", README)
+        for page in re.findall(r"`(docs/[\w./-]+\.md)`", README):
+            self.assertTrue((REPO / page).is_file(), page)
 
     def test_every_command_runs_as_written_and_gives_what_it_shows(self):
         commands = readme_commands()
@@ -70,7 +80,8 @@ class Readme(unittest.TestCase):
                     self.assertIn(text, out, line)
 
     def test_no_private_data_in_the_documents(self):
-        for name in ("README.md", "NOTICE", "docs/testing.md", "docs/contract.md", "docs/executor.md"):
+        for name in ("README.md", "NOTICE", "docs/testing.md", "docs/contract.md", "docs/executor.md", "docs/status.md",
+                     "docs/commands.md", "docs/licences.md"):
             text = (REPO / name).read_text(encoding="utf-8")
             self.assertNotRegex(text, r"/home/|/Users/|\b(?:10|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+", name)
 

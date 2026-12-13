@@ -114,8 +114,13 @@ class Hygiene(unittest.TestCase):
     def test_no_email_address(self):
         self.assertEqual([name for name, text in tracked() if name not in PROBES and EMAIL.search(text)], [])
 
-    def test_mitres_notice_is_in_the_notice_and_the_readme(self):
-        for name in ("NOTICE", "README.md"):
+    def test_the_readme_names_the_mitre_source_and_the_page_of_the_notice(self):
+        text = (REPO / "README.md").read_text(encoding="utf-8")
+        for part in ("Enterprise 20.1", "https://attack.mitre.org", "docs/licences.md"):
+            self.assertIn(part, text)
+
+    def test_mitres_notice_is_in_the_notice_and_the_licences_page(self):
+        for name in ("NOTICE", "docs/licences.md"):
             text = (REPO / name).read_text(encoding="utf-8")
             for part in ("Enterprise 20.1", "https://attack.mitre.org", "Copyright 2015-2026, The MITRE Corporation",
                          "This work is reproduced and distributed with the permission of The MITRE Corporation.",
