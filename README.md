@@ -84,3 +84,6 @@ ASSESS reads a CLEAR response plan and a HARDEN hardening plan, and hands claims
   Apache License 2.0 (`LICENSE`, `NOTICE`).
 
 Tests: `python3 -m unittest discover -t . -s tests` from the repository's folder.
+
+Before a push: `tools/check` (the privacy scan, the copies, the suite).
+Pre-push hook: `tools/install-prepush-hook.sh`.
