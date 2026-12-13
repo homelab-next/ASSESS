@@ -127,11 +127,12 @@ class Command(unittest.TestCase):
         sys.path.insert(0, str(STRAT2TASK))
         try:
             from strat2task import catalogue as theirs
+            from strat2task import model as their_model
         finally:
             sys.path.remove(str(STRAT2TASK))
         self.assertEqual(theirs.problems(FOUND), [])
         self.assertEqual(theirs.problems(catalogue.build(LIBRARY, "2026-12-06")), [])
-        self.assertIn("assess", theirs.LIBRARIES)
+        self.assertIn("assess", their_model.SNAPSHOT_LIBRARIES)     # the libraries whose snapshot Strat2Task takes; it was catalogue.LIBRARIES
 
 
 if __name__ == "__main__":
